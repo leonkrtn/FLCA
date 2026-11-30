@@ -15,7 +15,9 @@ import { SchreibenKnopf } from "./schreiben";
 
 /**
  * Lesebereich: eine Unterhaltung (ältere Mails eingeklappt, die neueste offen, mitzitierter Verlauf abgeschnitten
- * und aufklappbar) oder in der Einzelansicht eine Mail ganz. Daneben am großen Bildschirm der Kunde aus der Kartei.
+ * und aufklappbar) oder in der Einzelansicht eine Mail ganz. Dazu der Kunde aus der Kartei: als Spalte daneben erst,
+ * wenn der Lesebereich selbst breit genug ist (Container, nicht Bildschirm: neben Menü, Ordnern und Liste bliebe am
+ * iPad sonst kaum Platz für die Mail), darunter als kompakte Zeile unter dem Kopf.
  */
 export async function Lesebereich({
   z,
@@ -45,41 +47,45 @@ export async function Lesebereich({
   const kunde = await kundeZuAdresse(z, gegenueber ?? "");
   const zurueck = mobil ? ansichtHref(basis, { ...ansicht, g: "" }) : ansichtHref(basis, ansicht, { g: "" });
   const zuweisbar = z.firma && mails.some((m) => m.postfach === null);
+  const kundeDaten = { kunde, adresse: gegenueber ?? "", name: letzteEingang.richtung === "eingang" ? letzteEingang.von_name : "", ort, z };
 
   return (
-    <div className="grid min-h-0 gap-0 xl:grid-cols-[minmax(0,1fr)_17rem]">
-      <div className="min-w-0">
-        {ungelesen ? <AlsGelesen gespraech={einzeln ? undefined : ansicht.g} mail={einzeln ? ansicht.g : undefined} /> : null}
-        <div className={`sticky top-0 z-10 border-b border-linie bg-weiss px-4 pb-2 pt-3 ${mobil ? "" : "md:px-6"}`}>
-          {!mobil ? <h2 className="mb-2 text-xl font-semibold leading-tight">{letzte.betreff || "(ohne Betreff)"}</h2> : null}
-          <LeseAktionen
-            ziel={einzeln ? { mails: [ansicht.g] } : { gespraeche: [ansicht.g] }}
-            ordner={ansicht.o}
-            antwortAuf={letzteEingang.id}
-            weiterleiten={letzte.id}
-            druckHref={`/druck/mail/${ansicht.g}${einzeln ? "?e=1" : ""}`}
-            zurueck={zurueck}
-            stand={{
-              gekennzeichnet: mails.some((m) => m.gekennzeichnet),
-              angeheftet: mails.some((m) => m.angeheftet),
-              kategorien: [...new Set(mails.flatMap((m) => m.kategorien))],
-              zugewiesen_an: mails.find((m) => m.zugewiesen_an)?.zugewiesen_an ?? null,
-              imPapierkorb: ansicht.o === "papierkorb",
-              archiviert: mails.some((m) => m.ordner === "archiv") && !mails.some((m) => m.ordner === "eingang" || m.ordner === "sonstige"),
-              eingang: mails.some((m) => m.richtung === "eingang"),
-            }}
-            kategorien={kategorien}
-            personen={personen}
-            zuweisbar={zuweisbar}
-          />
+    <div className="@container">
+      <div className="grid min-h-0 gap-0 @[60rem]:grid-cols-[minmax(0,1fr)_17rem]">
+        <div className="min-w-0">
+          {ungelesen ? <AlsGelesen gespraech={einzeln ? undefined : ansicht.g} mail={einzeln ? ansicht.g : undefined} /> : null}
+          <div className={`sticky top-0 z-10 border-b border-linie bg-weiss px-4 pb-2 pt-3 ${mobil ? "" : "md:px-6"}`}>
+            {!mobil ? <h2 className="mb-2 line-clamp-2 break-words text-xl font-semibold leading-tight" title={letzte.betreff || undefined}>{letzte.betreff || "(ohne Betreff)"}</h2> : null}
+            <LeseAktionen
+              ziel={einzeln ? { mails: [ansicht.g] } : { gespraeche: [ansicht.g] }}
+              ordner={ansicht.o}
+              antwortAuf={letzteEingang.id}
+              weiterleiten={letzte.id}
+              druckHref={`/druck/mail/${ansicht.g}${einzeln ? "?e=1" : ""}`}
+              zurueck={zurueck}
+              stand={{
+                gekennzeichnet: mails.some((m) => m.gekennzeichnet),
+                angeheftet: mails.some((m) => m.angeheftet),
+                kategorien: [...new Set(mails.flatMap((m) => m.kategorien))],
+                zugewiesen_an: mails.find((m) => m.zugewiesen_an)?.zugewiesen_an ?? null,
+                imPapierkorb: ansicht.o === "papierkorb",
+                archiviert: mails.some((m) => m.ordner === "archiv") && !mails.some((m) => m.ordner === "eingang" || m.ordner === "sonstige"),
+                eingang: mails.some((m) => m.richtung === "eingang"),
+              }}
+              kategorien={kategorien}
+              personen={personen}
+              zuweisbar={zuweisbar}
+            />
+          </div>
+          <KundenZeile {...kundeDaten} />
+          <div className={`grid gap-3 p-3 ${mobil ? "" : "md:p-4"}`}>
+            {mails.map((m, i) => (
+              <Nachricht key={m.id} m={m} offen={i === mails.length - 1 || (m.richtung === "eingang" && !m.gelesen_am) || mails.length <= 2} kuerzen={!einzeln && mails.length > 1} mobil={mobil} />
+            ))}
+          </div>
         </div>
-        <div className={`grid gap-3 p-3 ${mobil ? "" : "md:p-4"}`}>
-          {mails.map((m, i) => (
-            <Nachricht key={m.id} m={m} offen={i === mails.length - 1 || (m.richtung === "eingang" && !m.gelesen_am) || mails.length <= 2} kuerzen={!einzeln && mails.length > 1} mobil={mobil} />
-          ))}
-        </div>
+        <KundenSpalte {...kundeDaten} />
       </div>
-      <KundenSpalte kunde={kunde} adresse={gegenueber ?? ""} name={letzteEingang.richtung === "eingang" ? letzteEingang.von_name : ""} ort={ort} z={z} />
     </div>
   );
 }
@@ -143,7 +149,7 @@ function Nachricht({ m, offen, kuerzen, mobil }: { m: MailZeile; offen: boolean;
             })}
           </ul>
         ) : null}
-        <div className="flex flex-wrap gap-2">
+        <div className="knopfreihe knopfreihe-frei">
           <SchreibenKnopf art="antwort" mailId={m.id}>Antworten</SchreibenKnopf>
           <SchreibenKnopf art="weiter" mailId={m.id}>Weiterleiten</SchreibenKnopf>
         </div>
@@ -152,13 +158,72 @@ function Nachricht({ m, offen, kuerzen, mobil }: { m: MailZeile; offen: boolean;
   );
 }
 
-/** Kunde zur Adresse des Gegenübers: Fahrzeuge, nächster Termin, offene Rechnungen und Knöpfe zum Anlegen. */
-function KundenSpalte({ kunde, adresse, name, ort, z }: { kunde: Awaited<ReturnType<typeof kundeZuAdresse>>; adresse: string; name: string; ort: "admin" | "app" | "team"; z: Zugang }) {
-  if (!darf(z.rolle, "kunden") || !adresse) return null;
+type KundenDaten = { kunde: Awaited<ReturnType<typeof kundeZuAdresse>>; adresse: string; name: string; ort: "admin" | "app" | "team"; z: Zugang };
+
+/** Ziele für Kundenspalte und Kundenzeile, damit beide dasselbe verlinken. */
+function kundenLinks({ kunde, adresse, name, ort, z }: KundenDaten) {
   const pfad = ort === "app" ? "/app" : "/admin";
+  return {
+    pfad,
+    termin: kunde && darf(z.rolle, "termine") ? (ort === "app" ? `/app/neu?kunde=${kunde.id}` : `/admin/termine/neu?kunde=${kunde.id}`) : null,
+    notiz: kunde && darf(z.rolle, "notizen") ? `${pfad}/notizen/neu?kunde=${kunde.id}` : null,
+    anlegen: ort === "app" ? `/app/kunden/neu` : `/admin/kunden?neu=1&name=${encodeURIComponent(name)}&email=${encodeURIComponent(adresse)}`,
+  };
+}
+
+/** Kunde als Zeile unter dem Kopf, solange der Lesebereich für die Spalte daneben zu schmal ist. */
+function KundenZeile(d: KundenDaten) {
+  const { kunde, adresse, z } = d;
+  if (!darf(z.rolle, "kunden") || !adresse) return null;
+  const l = kundenLinks(d);
+  const k = "knopf knopf-rahmen knopf-klein";
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-linie bg-papier px-4 py-2 text-sm @[60rem]:hidden">
+      {kunde ? (
+        <>
+          <p className="grid min-w-0 flex-1 basis-56 gap-0.5">
+            <span className="truncate">
+              <Link href={`${l.pfad}/kunden/${kunde.id}`} className="-my-2 py-2 font-semibold hover:underline">{kunde.name}</Link>
+              <span className="zahlen text-grau"> · Nr. {kunde.nummer}{kunde.firma ? ` · ${kunde.firma}` : ""}</span>
+            </span>
+            {kunde.fahrzeuge.length || kunde.naechsterTermin || kunde.offen.length ? (
+              <span className="truncate text-grau">
+                {kunde.fahrzeuge.map((f) => f.kennzeichen).join(", ")}
+                {kunde.fahrzeuge.length && kunde.naechsterTermin ? " · " : ""}
+                {kunde.naechsterTermin ? `Termin ${datumZeit(kunde.naechsterTermin.beginn)}${kunde.naechsterTermin.status === "angefragt" ? " (Anfrage)" : ""}` : ""}
+                {kunde.offen.length ? (
+                  <span className="font-semibold text-rot">
+                    {kunde.fahrzeuge.length || kunde.naechsterTermin ? " · " : ""}Offen <span className="zahlen">{euro(kunde.offen.reduce((s, r) => s + r.offen_cent, 0))}</span>
+                  </span>
+                ) : null}
+              </span>
+            ) : null}
+          </p>
+          {l.termin || l.notiz ? (
+            <div className="knopfreihe knopfreihe-frei">
+              {l.termin ? <Link href={l.termin} className={k}>Termin anlegen</Link> : null}
+              {l.notiz ? <Link href={l.notiz} className={k}>Notiz anlegen</Link> : null}
+            </div>
+          ) : null}
+        </>
+      ) : (
+        <>
+          <p className="min-w-0 flex-1 basis-56 break-words text-grau">{adresse} ist nicht in der Kartei.</p>
+          <Link href={l.anlegen} className={k}>Kunde anlegen</Link>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Kunde zur Adresse des Gegenübers: Fahrzeuge, nächster Termin, offene Rechnungen und Knöpfe zum Anlegen. */
+function KundenSpalte(d: KundenDaten) {
+  const { kunde, adresse, z } = d;
+  if (!darf(z.rolle, "kunden") || !adresse) return null;
+  const { pfad, termin, notiz, anlegen } = kundenLinks(d);
   const k = "knopf knopf-rahmen knopf-klein w-full";
   return (
-    <aside className="border-t border-linie bg-papier p-4 text-sm xl:border-l xl:border-t-0">
+    <aside className="hidden border-l border-linie bg-papier p-4 text-sm @[60rem]:block">
       {kunde ? (
         <div className="grid gap-3">
           <div>
@@ -195,15 +260,15 @@ function KundenSpalte({ kunde, adresse, name, ort, z }: { kunde: Awaited<ReturnT
             </div>
           ) : null}
           <div className="grid gap-2">
-            {darf(z.rolle, "termine") ? <Link href={ort === "app" ? `/app/neu?kunde=${kunde.id}` : `/admin/termine/neu?kunde=${kunde.id}`} className={k}>Termin anlegen</Link> : null}
-            {darf(z.rolle, "notizen") ? <Link href={`${pfad}/notizen/neu?kunde=${kunde.id}`} className={k}>Notiz anlegen</Link> : null}
+            {termin ? <Link href={termin} className={k}>Termin anlegen</Link> : null}
+            {notiz ? <Link href={notiz} className={k}>Notiz anlegen</Link> : null}
           </div>
         </div>
       ) : (
         <div className="grid gap-2">
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-grau">Kunde</p>
           <p className="text-grau">{adresse} ist nicht in der Kartei.</p>
-          <Link href={ort === "app" ? `/app/kunden/neu` : `/admin/kunden?neu=1&name=${encodeURIComponent(name)}&email=${encodeURIComponent(adresse)}`} className={k}>Kunde anlegen</Link>
+          <Link href={anlegen} className={k}>Kunde anlegen</Link>
         </div>
       )}
     </aside>

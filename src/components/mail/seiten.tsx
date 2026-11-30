@@ -103,13 +103,21 @@ export async function PostfachSeite({ ort, sp, neu }: { ort: Ort; sp: Such; neu?
     );
   }
 
-  // Am Rechner: drei Spalten. Schmaler (Tablet, Handy im Browser): Liste, und mit geöffneter Mail nur die Mail.
+  // Am Rechner: drei Spalten. Ist eine Mail offen, braucht sie den Platz: unter 2xl (iPad quer, Laptop) klappt die
+  // Ordnerspalte zum Auswahlmenü über der Liste ein und die Liste wird schmaler. Schmaler als lg (Tablet hoch, Handy
+  // im Browser): Liste, und mit geöffneter Mail nur die Mail.
+  const offen = Boolean(ansicht.g);
+  const spalten = offen
+    ? "lg:grid-cols-[18rem_minmax(0,1fr)] 2xl:grid-cols-[13.5rem_18rem_minmax(0,1fr)]"
+    : "lg:grid-cols-[13.5rem_minmax(19rem,24rem)_minmax(0,1fr)]";
+  // Wo die Ordnerspalte fehlt, steht die Ordnerauswahl über der Liste.
+  const ohneOrdnerspalte = offen ? "2xl:hidden" : "lg:hidden";
   return (
     <div className="vollbreite -mx-4 -my-6 md:-mx-8 lg:-mx-10 lg:-my-10">
       {auto}
       <Hinweis />
-      <div className="grid lg:h-dvh lg:grid-cols-[13.5rem_minmax(19rem,24rem)_minmax(0,1fr)]">
-        <aside className="hidden min-h-0 overflow-y-auto border-r border-linie bg-boden px-2 pt-4 lg:block">
+      <div className={`grid lg:h-dvh ${spalten}`}>
+        <aside className={`hidden min-h-0 overflow-y-auto border-r border-linie bg-boden px-2 pt-4 ${offen ? "2xl:block" : "lg:block"}`}>
           <div className="px-1">{neuKnopf("knopf knopf-dunkel w-full")}</div>
           <OrdnerLeiste
             ansicht={ansicht}
@@ -124,12 +132,16 @@ export async function PostfachSeite({ ort, sp, neu }: { ort: Ort; sp: Such; neu?
           />
         </aside>
         <section className={`${ansicht.g ? "hidden lg:flex" : "flex"} min-h-0 flex-col border-r border-linie bg-weiss`}>
+          {/* Neben offener Mail ist die Liste schmal: Titel eine Stufe kleiner, „Neue Mail“ neben der Ordnerauswahl. */}
           <div className="flex items-center justify-between gap-2 px-3 pb-1 pt-4 lg:pt-4">
-            <h1 className="schmal truncate text-2xl leading-none">{titel}</h1>
-            <span className="lg:hidden">{neuKnopf("knopf knopf-dunkel knopf-klein")}</span>
+            <h1 className={`schmal truncate leading-none ${offen ? "text-xl" : "text-2xl"}`}>{titel}</h1>
+            <span className="shrink-0 lg:hidden">{neuKnopf("knopf knopf-dunkel knopf-klein")}</span>
           </div>
-          <div className="px-3 pb-2 lg:hidden">
-            <OrdnerMenue ansicht={ansicht} basis={basis} firma={z.firma} zahlenFirma={zahlenFirma} zahlenIch={zahlenIch} kategorien={g.kategorien} />
+          <div className={`flex items-center gap-2 px-3 pb-2 ${ohneOrdnerspalte}`}>
+            <div className="min-w-0 flex-1">
+              <OrdnerMenue ansicht={ansicht} basis={basis} firma={z.firma} zahlenFirma={zahlenFirma} zahlenIch={zahlenIch} kategorien={g.kategorien} />
+            </div>
+            {offen ? <span className="hidden shrink-0 lg:block">{neuKnopf("knopf knopf-dunkel knopf-klein")}</span> : null}
           </div>
           <ListenKopf ansicht={ansicht} basis={basis} mobil={false} />
           {listeEl}
