@@ -18,6 +18,29 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-11-30 · Mail am iPad: geöffnete Mail in einem schmalen Streifen
+
+- **Stand:** behoben
+- **Wo:** `src/components/mail/seiten.tsx` (Spalten der Verwaltung), `src/components/mail/lesen.tsx` (Kunde, Kopf,
+  Knöpfe)
+- **Was man sah:** (vom Nutzer gemeldet, Screenshot iPad quer) Neben Menü, Ordnern, Liste und Kundenspalte blieben
+  für die Mail rund 260 px: Betreff über drei Zeilen, Aktionen in zwei Reihen, „Antworten“ und „Weiterleiten“
+  untereinander, Absender abgeschnitten.
+- **Ursache:** Fünf Spalten nebeneinander. Die Kundenspalte schaltete ab Bildschirmbreite `xl` (1280 px) ein, obwohl
+  der Lesebereich selbst dort nur rund 530 px breit ist. Ordner und Liste behielten ihre volle Breite, auch wenn
+  eine Mail offen war.
+- **Behebung:** Bei offener Mail klappt die Ordnerspalte unter `2xl` zur Ordnerauswahl über der Liste ein, die Liste
+  wird 18 rem schmal. Der Lesebereich ist ein `@container`; die Kundenspalte erscheint erst ab 60 rem Breite des
+  Lesebereichs, darunter steht der Kunde als kompakte Zeile unter dem Kopf. Betreff höchstens zwei Zeilen,
+  Antworten/Weiterleiten in `.knopfreihe`.
+- **Muster:** Wie beim Beleg-Editor: Eine Seitenspalte innerhalb eines Bereichs, der selbst schon neben anderen
+  Spalten steht, nach der Breite des Bildschirms (`xl:`) statt nach der des Containers (`@[…]:`) einschalten. Und:
+  feste Spalten, die gleich breit bleiben, wenn der Inhalt daneben den Platz braucht.
+- **Weitere Stellen:** alle `lg:`/`xl:grid-cols-[…]` gesucht. Die übrigen Seitenspalten (Termin, Rechnung,
+  Kostenvoranschlag, Einlagerung, Antrag, Einstellungen, Personenseite, Schulung) stehen direkt im Inhaltsbereich
+  neben der Menüleiste, nicht neben weiteren Spalten; dort bleibt genug Platz. Der Beleg-Editor schaltet schon
+  über `@3xl:`. Nichts weiter zu tun.
+
 ### 2026-11-30 · Wochenplan: Hinweis sprach vom „linken“ und „rechten“ Plan, die Pläne stehen untereinander
 
 - **Stand:** behoben
