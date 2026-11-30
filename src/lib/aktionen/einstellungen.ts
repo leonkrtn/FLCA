@@ -199,14 +199,34 @@ export async function mailTexteSpeichern(_v: Ergebnis, fd: FormData): Promise<Er
   });
 }
 
+/**
+ * Automatik und Buchhaltung (DATEV) stehen in derselben Einstellung `automatik`, aber in zwei Formularen. Jedes
+ * speichert nur seinen Teil und übernimmt den anderen, wie er gespeichert ist; sonst setzte das eine Formular
+ * die Felder des anderen leer zurück.
+ */
 export async function automatikSpeichern(_v: Ergebnis, fd: FormData): Promise<Ergebnis> {
   return sicher(fd, async () => {
     await benutzerMitRecht("einstellungen");
+    const { automatik } = await einstellungen();
     const md = (n: string, std: string) => (/^\d{2}-\d{2}$/.test(text(fd, n, 5)) ? text(fd, n, 5) : std);
     await einstellungenSpeichern("automatik", {
+      ...automatik,
       erinnerung: { aktiv: ja(fd, "erinnerung") },
       bewertung: { aktiv: ja(fd, "bewertung"), stundenNach: zahlIn(fd, "stundenNach", 1, 72, 3) },
       saison: { aktiv: ja(fd, "saison"), fruehjahr: md("fruehjahr", "03-15"), herbst: md("herbst", "10-01") },
+    });
+    alles();
+    return { status: "ok", meldung: "Gespeichert." };
+  });
+}
+
+/** Einstellungen → Buchhaltung: DATEV-Monatsversand an den Steuerberater (siehe `automatikSpeichern`). */
+export async function datevSpeichern(_v: Ergebnis, fd: FormData): Promise<Ergebnis> {
+  return sicher(fd, async () => {
+    await benutzerMitRecht("einstellungen");
+    const { automatik } = await einstellungen();
+    await einstellungenSpeichern("automatik", {
+      ...automatik,
       datev: {
         aktiv: ja(fd, "datev"),
         email: text(fd, "datev_email", 160),

@@ -202,6 +202,36 @@ export function DetailSkelett() {
   );
 }
 
+/** Einstellungen: Kopf, Suche, ab xl links die Bereiche in Gruppen und rechts die Kästen; am Handy die Liste. */
+export function EinstellungenSkelett() {
+  return (
+    <Laedt>
+      <KopfSkelett knopf={false} />
+      <S className="mb-4 h-12 max-w-xl" />
+      <div className="xl:grid xl:grid-cols-[12rem_minmax(0,1fr)] xl:gap-8">
+        <div>
+          {[4, 2, 4].map((n, g) => (
+            <div key={g} className="mb-6 xl:mb-4">
+              <S className="mb-2 h-3 w-24 xl:mx-3" />
+              <div className="divide-y divide-linie rounded-lg bg-weiss xl:divide-y-0 xl:bg-transparent">
+                {Array.from({ length: n }, (_, i) => (
+                  <div key={i} className="flex min-h-12 items-center px-4 xl:min-h-0 xl:px-3 xl:py-2">
+                    <S className="h-5 w-32 xl:h-4 xl:w-28" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="hidden xl:block">
+          <AbschnittSkelett zeilen={4} />
+          <AbschnittSkelett zeilen={3} />
+        </div>
+      </div>
+    </Laedt>
+  );
+}
+
 /** Person in der Verwaltung: Kopf mit Kennzahlen, links die Bereiche (ab xl), rechts die Kästen. */
 export function PersonSkelett() {
   return (

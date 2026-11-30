@@ -66,7 +66,7 @@ export const MAIL_VORLAGEN: { schluessel: MailVorlage; titel: string; wann: stri
   { schluessel: "bewertung", titel: "Bitte um Bewertung", wann: "Nach einem erledigten Termin, nur mit Einwilligung (Einstellungen → Automatik)", gruppe: "Erinnerungen" },
   { schluessel: "radwechsel", titel: "Radwechsel", wann: "Zu Saisonbeginn an Kunden mit eingelagerten Rädern, nur mit Einwilligung", gruppe: "Erinnerungen" },
   { schluessel: "bewerbung", titel: "Bewerbung erhalten", wann: "An Bewerber nach dem Absenden", gruppe: "Karriere" },
-  { schluessel: "datev", titel: "Monatsversand", wann: "Am Monatsanfang an den Steuerberater (Einstellungen → Automatik)", gruppe: "Steuerberater" },
+  { schluessel: "datev", titel: "Monatsversand", wann: "Am Monatsanfang an den Steuerberater (Einstellungen → Buchhaltung)", gruppe: "Steuerberater" },
   { schluessel: "intern_anfrage", titel: "Neue Anfrage", wann: "Kunde fragt einen Termin an", gruppe: "Hinweise ans Büro" },
   { schluessel: "intern_absage", titel: "Kunde hat abgesagt", wann: "Kunde sagt über seinen Link ab", gruppe: "Hinweise ans Büro" },
   { schluessel: "intern_vorschlag_ja", titel: "Vorschlag angenommen", wann: "Kunde nimmt den Gegenvorschlag an", gruppe: "Hinweise ans Büro" },

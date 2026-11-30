@@ -9,26 +9,22 @@ import { klein } from "./sprache/text";
 import { MAIL_VORLAGEN } from "./email/texte";
 import type { Einstellungen } from "./einstellungen";
 
-/** Reiter der Einstellungsseite, in dieser Reihenfolge. */
-export const BEREICHE = [
-  ["firma", "Firma"],
-  ["zeiten", "Öffnungszeiten"],
-  ["buchung", "Terminvergabe"],
-  ["rechnung", "Rechnungen"],
-  ["preise", "Gemerkte Preise"],
-  ["automatik", "Automatik"],
-  ["benachrichtigung", "Benachrichtigungen"],
-  ["mail", "E-Mail"],
-  ["mailtexte", "Mailtexte"],
-  ["whatsapp", "WhatsApp-Texte"],
-  ["module", "Module"],
-  ["schnittstellen", "Schnittstellen"],
-  ["recht", "Rechtstexte"],
-  ["uebernahme", "Datenübernahme"],
-  ["archiv", "Archiv"],
-  ["konten", "Deaktivierte Konten"],
-  ["fehler", "Fehler"],
+/**
+ * Bereiche der Einstellungsseite nach Thema, in dieser Reihenfolge (Seitenleiste, Liste am Handy). Der Schlüssel
+ * steht in der Adresse (`?bereich=`) und bleibt, auch wenn ein Bereich umzieht: Links aus Push, Mails und
+ * Fehlerseiten zeigen darauf.
+ */
+export const GRUPPEN = [
+  ["Betrieb", [["firma", "Firma"], ["zeiten", "Öffnungszeiten"], ["module", "Module"], ["recht", "Rechtstexte"]]],
+  ["Termine", [["buchung", "Terminvergabe"], ["automatik", "Automatik"]]],
+  ["Kommunikation", [["mail", "E-Mail"], ["mailtexte", "Mailtexte"], ["whatsapp", "WhatsApp-Texte"], ["benachrichtigung", "Benachrichtigungen"]]],
+  ["Belege", [["rechnung", "Rechnungen"], ["buchhaltung", "Buchhaltung"], ["preise", "Gemerkte Preise"]]],
+  ["System", [["schnittstellen", "Schnittstellen"], ["uebernahme", "Datenübernahme"], ["archiv", "Archiv"], ["konten", "Deaktivierte Konten"], ["fehler", "Fehler"]]],
 ] as const;
+
+/** Alle Bereiche ohne Gruppe, als [Schlüssel, Titel]. */
+type BereichPaar = (typeof GRUPPEN)[number][1][number];
+export const BEREICHE: readonly BereichPaar[] = GRUPPEN.flatMap(([, bereiche]): readonly BereichPaar[] => bereiche);
 
 export type Bereich = (typeof BEREICHE)[number][0];
 
@@ -71,27 +67,27 @@ export function einstellungenVerzeichnis({ e, whatsapp }: Quelle): SuchEintrag[]
   const adresse = ["adresse", "anschrift", "standort", "impressum"];
   const bankverbindung = ["bankverbindung", "konto", "überweisung", "rechnung"];
   add("firma", [
-    { titel: "Firmenname", ziel: "name", wert: e.firma.name, woerter: ["firma", "unternehmen", "betrieb", "werkstatt", "impressum"] },
-    { titel: "Inhaber", ziel: "inhaber", wert: e.firma.inhaber, woerter: ["chef", "besitzer", "eigentümer", "geschäftsführer", "impressum"] },
-    { titel: "Berufsbezeichnung", ziel: "titel", wert: e.firma.titel, woerter: ["beruf", "meistertitel", "meister", "impressum"] },
-    { titel: "Rechtsform", ziel: "rechtsform", wert: e.firma.rechtsform, woerter: ["gmbh", "einzelunternehmen", "firmenform", "impressum"] },
-    { titel: "Zuständige Kammer", ziel: "kammer", wert: e.firma.kammer, woerter: ["handwerkskammer", "hwk", "ihk", "impressum"] },
-    { titel: "Straße", ziel: "strasse", wert: e.firma.strasse, woerter: [...adresse, "hausnummer"] },
-    { titel: "PLZ", ziel: "plz", wert: e.firma.plz, woerter: [...adresse, "postleitzahl"] },
-    { titel: "Ort", ziel: "ort", wert: e.firma.ort, woerter: [...adresse, "stadt"] },
-    { titel: "Telefon", ziel: "telefon", wert: e.firma.telefon, woerter: ["telefonnummer", "rufnummer", "nummer", "handy", "mobil", "festnetz", "anrufen", "kontakt"] },
-    { titel: "WhatsApp-Nummer", ziel: "whatsapp", wert: e.firma.whatsapp, woerter: ["whatsapp", "messenger", "handy", "nummer", "kontakt"] },
-    { titel: "E-Mail", ziel: "email", wert: e.firma.email, woerter: ["mail", "emailadresse", "mailadresse", "kontakt", "absender"] },
-    { titel: "Instagram-Name", ziel: "instagram", wert: e.firma.instagram, woerter: ["insta", "social", "media"] },
-    { titel: "Steuernummer", ziel: "steuernummer", wert: e.firma.steuernummer, woerter: ["steuer", "finanzamt", "stnr", "rechnung"] },
-    { titel: "USt-IdNr.", ziel: "ustId", wert: e.firma.ustId, woerter: ["umsatzsteuer", "ust", "ustid", "mwst", "mehrwertsteuer", "identifikationsnummer", "vat"] },
-    { titel: "IBAN", ziel: "iban", wert: e.firma.iban, woerter: [...bankverbindung, "kontonummer"] },
-    { titel: "BIC", ziel: "bic", wert: e.firma.bic, woerter: [...bankverbindung, "swift"] },
-    { titel: "Bank", ziel: "bank", wert: e.firma.bank, woerter: [...bankverbindung, "kreditinstitut", "sparkasse", "volksbank"] },
-    { titel: "Link zu den Google-Bewertungen", ziel: "googleBewertungLink", wert: e.firma.googleBewertungLink, woerter: ["google", "bewertung", "rezension", "review", "maps"] },
-    { titel: "Google-Note", ziel: "googleNote", wert: e.firma.googleNote, woerter: ["google", "bewertung", "sterne", "rating", "durchschnitt"] },
-    { titel: "Anzahl Google-Bewertungen", ziel: "googleAnzahl", wert: e.firma.googleAnzahl, woerter: ["google", "bewertung", "rezensionen", "anzahl"] },
-    { titel: "Hinweis zur Anfahrt", ziel: "hinweisAnfahrt", wert: e.firma.hinweisAnfahrt, woerter: ["anfahrt", "wegbeschreibung", "weg", "einfahrt", "eingang", "tor", "parken", "anreise"] },
+    { titel: "Firmenname", abschnitt: "Name und Anschrift", ziel: "name", wert: e.firma.name, woerter: ["firma", "unternehmen", "betrieb", "werkstatt", "impressum"] },
+    { titel: "Inhaber", abschnitt: "Name und Anschrift", ziel: "inhaber", wert: e.firma.inhaber, woerter: ["chef", "besitzer", "eigentümer", "geschäftsführer", "impressum"] },
+    { titel: "Berufsbezeichnung", abschnitt: "Rechtliches und Steuern", ziel: "titel", wert: e.firma.titel, woerter: ["beruf", "meistertitel", "meister", "impressum"] },
+    { titel: "Rechtsform", abschnitt: "Rechtliches und Steuern", ziel: "rechtsform", wert: e.firma.rechtsform, woerter: ["gmbh", "einzelunternehmen", "firmenform", "impressum"] },
+    { titel: "Zuständige Kammer", abschnitt: "Rechtliches und Steuern", ziel: "kammer", wert: e.firma.kammer, woerter: ["handwerkskammer", "hwk", "ihk", "impressum"] },
+    { titel: "Straße", abschnitt: "Name und Anschrift", ziel: "strasse", wert: e.firma.strasse, woerter: [...adresse, "hausnummer"] },
+    { titel: "PLZ", abschnitt: "Name und Anschrift", ziel: "plz", wert: e.firma.plz, woerter: [...adresse, "postleitzahl"] },
+    { titel: "Ort", abschnitt: "Name und Anschrift", ziel: "ort", wert: e.firma.ort, woerter: [...adresse, "stadt"] },
+    { titel: "Telefon", abschnitt: "Kontakt", ziel: "telefon", wert: e.firma.telefon, woerter: ["telefonnummer", "rufnummer", "nummer", "handy", "mobil", "festnetz", "anrufen", "kontakt"] },
+    { titel: "WhatsApp-Nummer", abschnitt: "Kontakt", ziel: "whatsapp", wert: e.firma.whatsapp, woerter: ["whatsapp", "messenger", "handy", "nummer", "kontakt"] },
+    { titel: "E-Mail", abschnitt: "Kontakt", ziel: "email", wert: e.firma.email, woerter: ["mail", "emailadresse", "mailadresse", "kontakt", "absender"] },
+    { titel: "Instagram-Name", abschnitt: "Kontakt", ziel: "instagram", wert: e.firma.instagram, woerter: ["insta", "social", "media"] },
+    { titel: "Steuernummer", abschnitt: "Rechtliches und Steuern", ziel: "steuernummer", wert: e.firma.steuernummer, woerter: ["steuer", "finanzamt", "stnr", "rechnung"] },
+    { titel: "USt-IdNr.", abschnitt: "Rechtliches und Steuern", ziel: "ustId", wert: e.firma.ustId, woerter: ["umsatzsteuer", "ust", "ustid", "mwst", "mehrwertsteuer", "identifikationsnummer", "vat"] },
+    { titel: "IBAN", abschnitt: "Bankverbindung", ziel: "iban", wert: e.firma.iban, woerter: [...bankverbindung, "kontonummer"] },
+    { titel: "BIC", abschnitt: "Bankverbindung", ziel: "bic", wert: e.firma.bic, woerter: [...bankverbindung, "swift"] },
+    { titel: "Bank", abschnitt: "Bankverbindung", ziel: "bank", wert: e.firma.bank, woerter: [...bankverbindung, "kreditinstitut", "sparkasse", "volksbank"] },
+    { titel: "Link zu den Google-Bewertungen", abschnitt: "Google-Bewertungen", ziel: "googleBewertungLink", wert: e.firma.googleBewertungLink, woerter: ["google", "bewertung", "rezension", "review", "maps"] },
+    { titel: "Google-Note", abschnitt: "Google-Bewertungen", ziel: "googleNote", wert: e.firma.googleNote, woerter: ["google", "bewertung", "sterne", "rating", "durchschnitt"] },
+    { titel: "Anzahl Google-Bewertungen", abschnitt: "Google-Bewertungen", ziel: "googleAnzahl", wert: e.firma.googleAnzahl, woerter: ["google", "bewertung", "rezensionen", "anzahl"] },
+    { titel: "Hinweis zur Anfahrt", abschnitt: "Name und Anschrift", ziel: "hinweisAnfahrt", wert: e.firma.hinweisAnfahrt, woerter: ["anfahrt", "wegbeschreibung", "weg", "einfahrt", "eingang", "tor", "parken", "anreise"] },
   ]);
 
   const zeiten = ["öffnungszeiten", "geöffnet", "offen", "geschlossen", "ruhetag", "mittagspause", "pause", "uhrzeit", "arbeitszeit"];
@@ -155,6 +151,9 @@ export function einstellungenVerzeichnis({ e, whatsapp }: Quelle): SuchEintrag[]
     { titel: "Reifen-Saison-Mail an Kunden mit eingelagerten Rädern", ziel: "saison", schalter: true, woerter: ["reifen", "reifenwechsel", "radwechsel", "räder", "winterreifen", "sommerreifen", "einlagerung", "saison", "mail"] },
     { titel: "Frühjahr (MM-TT)", abschnitt: "Reifen-Saison-Mail", ziel: "fruehjahr", wert: e.automatik.saison.fruehjahr, woerter: ["sommerreifen", "saison", "datum", "reifen"] },
     { titel: "Herbst (MM-TT)", abschnitt: "Reifen-Saison-Mail", ziel: "herbst", wert: e.automatik.saison.herbst, woerter: ["winterreifen", "saison", "datum", "reifen"] },
+  ]);
+
+  add("buchhaltung", [
     { titel: "DATEV-Export an den Steuerberater senden", ziel: "datev", schalter: true, woerter: [...datev, "monatlich", "automatisch"] },
     { titel: "E-Mail Steuerberater", abschnitt: "DATEV", ziel: "datev_email", wert: e.automatik.datev.email, woerter: [...datev, "mail", "steuerbüro", "buchhalter", "adresse"] },
     { titel: "Beraternummer", abschnitt: "DATEV", ziel: "beraterNr", wert: e.automatik.datev.beraterNr, woerter: [...datev, "berater"] },
