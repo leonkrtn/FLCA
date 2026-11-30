@@ -25,6 +25,13 @@ export type Benutzer = {
  */
 export const PASSWORT_WECHSELN = "passwort_wechseln";
 
+/**
+ * Das Startpasswort selbst, damit Inhaber und Büro es in die Nachricht „Start im Team“ setzen können, ohne es
+ * aufzuschreiben. Gilt nur bis zum eigenen Passwort und wird dann gelöscht (`passwortSetzen`). Steht in
+ * app_metadata: nur der Server schreibt es, mitlesen kann außer ihm nur die Person selbst (ihr eigenes Passwort).
+ */
+export const STARTPASSWORT = "startpasswort";
+
 export function mussPasswortWechseln(user: { app_metadata?: Record<string, unknown> } | null | undefined): boolean {
   return user?.app_metadata?.[PASSWORT_WECHSELN] === true;
 }

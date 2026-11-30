@@ -26,6 +26,7 @@ export const BEREICHE = [
   ["recht", "Rechtstexte"],
   ["uebernahme", "Datenübernahme"],
   ["archiv", "Archiv"],
+  ["konten", "Deaktivierte Konten"],
   ["fehler", "Fehler"],
 ] as const;
 
@@ -228,6 +229,9 @@ export function einstellungenVerzeichnis({ e, whatsapp }: Quelle): SuchEintrag[]
     { titel: "Datenübernahme", hilfe: "Kunden, Fahrzeuge und frühere Rechnungen aus CSV-Dateien", woerter: ["import", "importieren", "csv", "einlesen", "altbestand", "alte", "daten", "kunden", "pdf"] },
   ]);
 
+  add("konten", [
+    { titel: "Deaktivierte Konten", hilfe: "Ehemalige Mitarbeiter: wieder aktivieren oder löschen", woerter: ["deaktiviert", "ehemalig", "ausgeschieden", "gekündigt", "mitarbeiter", "konto", "löschen", "aktivieren", "gesperrt"] },
+  ]);
   add("archiv", [
     { titel: "Archiv", hilfe: "Werkstattaufträge und Kostenvoranschläge gelöschter Termine, gelöschte Mails", woerter: ["archiv", "aufbewahrung", "gelöscht", "papierkorb", "termin gelöscht", "kostenvoranschlag", "auftrag", "mail", "wiederfinden"] },
   ]);

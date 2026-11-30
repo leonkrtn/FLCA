@@ -162,7 +162,7 @@ export async function whatsappSpeichern(_v: Ergebnis, fd: FormData): Promise<Erg
     for (const { schluessel } of WHATSAPP_VORLAGEN) {
       // Nicht über text(): das schneidet das Leerzeichen am Ende ab, hinter dem man in WhatsApp weiterschreibt.
       const roh = fd.get(schluessel);
-      const wert = typeof roh === "string" ? roh.replace(/\r\n?/g, "\n").replace(/[^\P{C}\n\t]/gu, "").slice(0, 1000) : "";
+      const wert = typeof roh === "string" ? roh.replace(/\r\n?/g, "\n").replace(/[^\P{C}\n\t]/gu, "").slice(0, 2500) : "";
       texte[schluessel] = wert.trim() ? wert.replace(/^\s+/, "") : WHATSAPP_STANDARD[schluessel];
     }
     await einstellungenSpeichern("whatsapp", texte);

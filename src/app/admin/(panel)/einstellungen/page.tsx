@@ -37,7 +37,9 @@ import { ENV } from "@/lib/env";
 import { EREIGNIS_TYPEN } from "@/lib/ereignisse";
 import { offeneFehlerAnzahl, protokollLaden } from "@/lib/fehlerprotokoll";
 import { datum, datumZeit, euro } from "@/lib/format";
-import { darf } from "@/lib/rollen";
+import { darf, rollenName } from "@/lib/rollen";
+import { loeschHindernisse } from "@/lib/mitarbeiter";
+import { personAktivieren, personLoeschen } from "@/lib/aktionen/team";
 import { db, DbFehler, dbRoh } from "@/lib/supabase/admin";
 import { berlinDatum } from "@/lib/zeit";
 import { MAIL_FELDER, MAIL_GRUPPEN, MAIL_PLATZHALTER, MAIL_PLATZHALTER_JE, MAIL_STANDARD, MAIL_VORLAGEN } from "@/lib/email/texte";
@@ -51,8 +53,10 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
   const sp = await searchParams;
   const alles = darf(b.rolle, "einstellungen");
   if (!alles) await benutzerMitRecht("rechnungen");
-  const bereich = alles ? (sp.bereich ?? "firma") : "preise";
-  const sichtbar = BEREICHE.filter(([k]) => alles || k === "preise");
+  // Deaktivierte Konten sieht auch das Büro: Es darf Mitarbeiter deaktivieren, also auch wiederfinden
+  const konten = darf(b.rolle, "team");
+  const bereich = alles ? (sp.bereich ?? "firma") : konten && sp.bereich === "konten" ? "konten" : "preise";
+  const sichtbar = BEREICHE.filter(([k]) => alles || k === "preise" || (k === "konten" && konten));
   const [e, offeneFehler] = await Promise.all([einstellungen(), alles ? offeneFehlerAnzahl() : 0]);
   // Suchverzeichnis nur mit den Reitern, die diese Person sieht; so kommen auch keine fremden Werte in den Browser.
   const verzeichnis = einstellungenVerzeichnis({
@@ -245,7 +249,7 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
               Der Knopf „WhatsApp“ nimmt automatisch den Text, der zum Stand passt, und öffnet WhatsApp mit dem Kunden. Abgeschickt wird von Hand. Im Verlauf steht, wer ihn wann geöffnet hat. Ein leeres Feld setzt den Standardtext zurück.
             </p>
             {WHATSAPP_VORLAGEN.map((v) => (
-              <Textfeld key={v.schluessel} label={v.titel} name={v.schluessel} wert={e.whatsapp[v.schluessel] || WHATSAPP_STANDARD[v.schluessel]} zeilen={3} hilfe={`Wann: ${v.wann}`} />
+              <Textfeld key={v.schluessel} label={v.titel} name={v.schluessel} wert={e.whatsapp[v.schluessel] || WHATSAPP_STANDARD[v.schluessel]} zeilen={v.schluessel === "mitarbeiter_start" ? 16 : 3} hilfe={`Wann: ${v.wann}`} />
             ))}
             <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[9rem_minmax(0,1fr)]">
               {WHATSAPP_PLATZHALTER.map(([k, t]) => (
@@ -277,6 +281,8 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
       {bereich === "uebernahme" ? <UebernahmeBereich /> : null}
 
       {bereich === "archiv" ? <ArchivBereich b={b} /> : null}
+
+      {bereich === "konten" ? <DeaktivierteKonten b={b} /> : null}
 
       {bereich === "recht" ? (
         <Abschnitt titel="Rechtstexte">
@@ -605,5 +611,58 @@ async function Schnittstellen() {
         </Tabelle>
       </Abschnitt>
     </>
+  );
+}
+
+/**
+ * Deaktivierte Personen stehen nur hier, nicht mehr unter Mitarbeiter, in der Planung oder den Mail-Einstellungen.
+ * Wieder aktivieren oder löschen wie auf der Seite der Person (dort auch Zeiterfassung und Urlaub zum Nachsehen).
+ */
+async function DeaktivierteKonten({ b }: { b: Benutzer }) {
+  const { data } = await db().from("profile").select("id, name, email, rolle").eq("aktiv", false).order("name");
+  const personen = await Promise.all((data ?? []).map(async (p) => ({ ...p, hindernisse: await loeschHindernisse(p.id as string) })));
+  return (
+    <Abschnitt titel="Deaktivierte Konten">
+      <p className="mb-4 text-grau">
+        Deaktivierte Personen können sich nicht anmelden und werden nicht eingeplant. Zeiterfassung, Urlaub und Mails bleiben erhalten, solange sie aufbewahrt werden müssen; wer solche Daten hat, lässt
+        sich deshalb nicht löschen.
+      </p>
+      {personen.length ? (
+        <Tabelle kopf={["Name", "Rolle", ""]}>
+          {personen.map((p) => (
+            <tr key={p.id}>
+              <td>
+                <Link href={`/admin/mitarbeiter/${p.id}`} className="font-semibold hover:underline">{p.name || p.email}</Link>
+                <span className="block text-grau">{p.email}</span>
+              </td>
+              <td>{rollenName(p.rolle)}</td>
+              <td>
+                {/* Wie verwaltbarePerson: das Büro nur bei Mitarbeitern */}
+                {b.rolle === "inhaber" || !p.rolle || p.rolle === "mitarbeiter" ? (
+                <>
+                <div className="knopfreihe knopfreihe-frei justify-end">
+                  <Formular aktion={personAktivieren.bind(null, p.id as string)}>
+                    <Senden art="rahmen" klein vorab="Aktiviert">Wieder aktivieren</Senden>
+                  </Formular>
+                  {p.hindernisse.length ? null : (
+                    <Formular aktion={personLoeschen.bind(null, p.id as string)} bestaetigen={`${p.name || p.email} endgültig löschen? Das lässt sich nicht rückgängig machen.`}>
+                      <input type="hidden" name="zurueck" value="konten" />
+                      <Senden art="rot" klein vorab="Wird gelöscht">Löschen</Senden>
+                    </Formular>
+                  )}
+                </div>
+                {p.hindernisse.length ? <span className="mt-1 block text-sm text-grau">Nicht löschbar: {p.hindernisse.join(", ")}</span> : null}
+                </>
+                ) : (
+                  <span className="text-sm text-grau">Nur der Inhaber</span>
+                )}
+              </td>
+            </tr>
+          ))}
+        </Tabelle>
+      ) : (
+        <Leer>Keine deaktivierten Konten.</Leer>
+      )}
+    </Abschnitt>
   );
 }

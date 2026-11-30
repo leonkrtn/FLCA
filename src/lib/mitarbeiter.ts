@@ -1,5 +1,5 @@
 import "server-only";
-import { mussPasswortWechseln } from "./auth";
+import { mussPasswortWechseln, STARTPASSWORT } from "./auth";
 import { einstellungen, type Fenster } from "./einstellungen";
 import { neueLeistungGesperrt, type PersonBelegung, type PlanAbwesenheit, type PlanPerson, sollMinuten, urlaubstage, type Woche } from "./planung";
 import { db, pruefe } from "./supabase/admin";
@@ -205,14 +205,22 @@ export async function sperrenFuerNeueLeistung(leistungId: string, kategorie: str
 }
 
 /** Wie weit eine Person mit ihrem Zugang ist. Steht nur im Auth-Server, nicht in `profile`. */
-export type Zugang = { stand: "startpasswort" | "eingeladen" | "aktiv"; letzteAnmeldung: string | null };
+export type Zugang = {
+  stand: "startpasswort" | "eingeladen" | "aktiv";
+  letzteAnmeldung: string | null;
+  /** Nur solange es gilt, für die Nachricht „Start im Team“ */
+  startpasswort: string | null;
+};
 
 function zugangAus(u: { app_metadata?: Record<string, unknown>; email_confirmed_at?: string | null; last_sign_in_at?: string | null }): Zugang {
   const letzteAnmeldung = u.last_sign_in_at ?? null;
-  if (mussPasswortWechseln(u)) return { stand: "startpasswort", letzteAnmeldung };
+  if (mussPasswortWechseln(u)) {
+    const pw = u.app_metadata?.[STARTPASSWORT];
+    return { stand: "startpasswort", letzteAnmeldung, startpasswort: typeof pw === "string" && pw ? pw : null };
+  }
   // Eingeladen, aber den Link nie geöffnet: Ohne bestätigte Adresse kommt die Person nicht hinein
-  if (!u.email_confirmed_at) return { stand: "eingeladen", letzteAnmeldung };
-  return { stand: "aktiv", letzteAnmeldung };
+  if (!u.email_confirmed_at) return { stand: "eingeladen", letzteAnmeldung, startpasswort: null };
+  return { stand: "aktiv", letzteAnmeldung, startpasswort: null };
 }
 
 /** Zugang aller Konten für die Personenliste (ein Team passt auf eine Seite). */

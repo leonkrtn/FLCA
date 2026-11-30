@@ -22,7 +22,8 @@ export type WhatsappVorlage =
   | "neuer_termin"
   | "kostenvoranschlag"
   | "rechnung"
-  | "rechnung_bezahlt";
+  | "rechnung_bezahlt"
+  | "mitarbeiter_start";
 
 /** Reihenfolge, Name und Anlass je Vorlage, für die Einstellungen und den Verlauf. */
 export const WHATSAPP_VORLAGEN: { schluessel: WhatsappVorlage; titel: string; wann: string }[] = [
@@ -40,6 +41,7 @@ export const WHATSAPP_VORLAGEN: { schluessel: WhatsappVorlage; titel: string; wa
   { schluessel: "kostenvoranschlag", titel: "Kostenvoranschlag", wann: "Abgeschlossener Kostenvoranschlag, noch ohne Antwort" },
   { schluessel: "rechnung", titel: "Rechnung", wann: "Gestellte Rechnung mit offenem Betrag" },
   { schluessel: "rechnung_bezahlt", titel: "Rechnung (bezahlt)", wann: "Rechnung ohne offenen Betrag" },
+  { schluessel: "mitarbeiter_start", titel: "Start im Team (an Mitarbeiter)", wann: "Knopf auf der Seite der Person: Zugang, Team-App einrichten, was erfasst wird. Auch als Mail" },
 ];
 
 export const WHATSAPP_STANDARD: Record<WhatsappVorlage, string> = {
@@ -59,6 +61,25 @@ export const WHATSAPP_STANDARD: Record<WhatsappVorlage, string> = {
   kostenvoranschlag: "Hallo {name}, hier ist Ihr Kostenvoranschlag {nummer} für Ihr Fahrzeug {fahrzeug} über {betrag}. Ansehen und annehmen: {link}",
   rechnung: "Hallo {name}, hier ist Ihre Rechnung {nummer} über {betrag}, zahlbar bis {bis}: {link}\n\nVielen Dank für Ihren Auftrag!\n{firma}",
   rechnung_bezahlt: "Hallo {name}, hier ist Ihre Rechnung {nummer} zum Herunterladen: {link}\n\nVielen Dank für Ihren Auftrag!\n{firma}",
+  mitarbeiter_start: [
+    "Hallo {vorname}, willkommen im Team bei {firma}! Hier ist alles, was du für die Team-App brauchst.",
+    "",
+    "So richtest du sie ein (am besten auf dem iPhone in Safari):",
+    "1. Öffne {link}",
+    "2. Melde dich an mit deiner E-Mail {email}",
+    "{zugang}",
+    "3. Leg danach ein eigenes Passwort fest (mindestens 10 Zeichen). Das Startpasswort gilt nur für die erste Anmeldung.",
+    "4. Tippe in Safari unten auf das Teilen-Symbol und dann auf „Zum Home-Bildschirm“. Ab dann öffnest du die App über das neue Symbol.",
+    "5. Öffne in der App „Mehr“ und schalte die Benachrichtigungen ein. So erfährst du, wenn dir ein Auftrag zugeteilt wird oder dein Urlaub genehmigt ist.",
+    "",
+    "Gut zu wissen, was erfasst wird:",
+    "- Deine Arbeitszeit: Du stempelst in der App ein und aus und trägst Pausen ein. Gespeichert werden Beginn, Ende und Pausen, daraus entsteht dein Zeitkonto. Das Gesetz verlangt diese Aufzeichnung.",
+    "{standort}",
+    "- Was die App genau speichert und wer es sieht, steht in der App unter „Mehr“ → „Datenschutz“: {datenschutz}",
+    "",
+    "Bei Fragen melde dich einfach.",
+    "{firma}",
+  ].join("\n"),
 };
 
 /** Platzhalter, die in den Texten erlaubt sind (Hilfe in den Einstellungen). */
@@ -78,10 +99,28 @@ export const WHATSAPP_PLATZHALTER: [string, string][] = [
   ["firma", "Firmenname"],
   ["bewertung", "Link zu den Google-Bewertungen"],
   ["buchen", "Seite für die Terminanfrage"],
+  ["vorname", "Vorname des Mitarbeiters (Start im Team)"],
+  ["email", "E-Mail zum Anmelden (Start im Team)"],
+  ["zugang", "Zeile mit dem Startpasswort, falls noch eines gilt (Start im Team)"],
+  ["standort", "Hinweis zum Abstand beim Einstempeln, nur wenn „Einstempeln nur vor Ort“ an ist (Start im Team)"],
+  ["datenschutz", "Datenschutzhinweise in der Team-App (Start im Team)"],
 ];
 
 /** Setzt die Werte in den Text (dieselben Regeln wie bei den Mailtexten). */
 export const whatsappText = platzhalterFuellen;
+
+/**
+ * Wie `whatsappText`, aber eine Zeile, die nur aus einem leeren Platzhalter besteht, fällt ganz weg. Die
+ * Nachricht an Mitarbeiter hat ganze Zeilen, die nur manchmal gelten (Startpasswort, Standort beim Einstempeln);
+ * sonst bliebe mitten in der Aufzählung eine Leerzeile.
+ */
+export function zeilenText(vorlage: string, werte: Record<string, string | undefined>): string {
+  const zeilen = vorlage.split("\n").filter((z) => {
+    const nur = /^\s*\{(\w+)\}\s*$/.exec(z);
+    return !nur || Boolean(werte[nur[1]]?.trim());
+  });
+  return platzhalterFuellen(zeilen.join("\n"), werte);
+}
 
 /** „VW Golf (OF-AB 123)“, nur eines von beiden oder leer. */
 export function fahrzeugText(f: { kennzeichen?: string | null; marke_modell?: string | null } | null | undefined): string {

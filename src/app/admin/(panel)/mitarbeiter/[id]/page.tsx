@@ -15,6 +15,7 @@ import {
   personDeaktivieren,
   personLoeschen,
   profilSpeichern,
+  telefonSpeichern,
   startpasswortVergeben,
   zeitLoeschen,
   zeitNachtragen,
@@ -25,6 +26,8 @@ import { datum, datumKurzText, datumZeit, zeit } from "@/lib/format";
 import { KATEGORIEN } from "@/lib/inhalte";
 import { istPlanbar, loeschHindernisse, urlaubKonten, zeitkonto, zugangVon } from "@/lib/mitarbeiter";
 import { weich } from "@/lib/fehler";
+import { startNachricht } from "@/lib/mitarbeiter-nachricht";
+import { WhatsappKnopf } from "@/components/mobil/whatsapp-knopf";
 import { abwesenheitText, kalenderwoche } from "@/lib/planung";
 import { darf, ROLLEN, rollenName } from "@/lib/rollen";
 import { db } from "@/lib/supabase/admin";
@@ -64,6 +67,10 @@ export default async function Person({ params, searchParams }: { params: Promise
   // Deaktivieren und Löschen: Inhaber bei allen außer sich selbst, das Büro nur bei Mitarbeitern (wie in verwaltbarePerson)
   const verwaltbar = id !== b.id && (b.rolle === "inhaber" || !p.rolle || p.rolle === "mitarbeiter");
   const hindernisse = verwaltbar ? await loeschHindernisse(id) : [];
+  // „Start im Team“: mit dem noch gültigen Startpasswort, das nur der Auth-Server kennt
+  // (der Abschnitt Zugang lädt ihn nur für den Inhaber; das Büro braucht ihn hier auch)
+  const zugangFuerNachricht = verwaltbar && p.aktiv ? (zugang ?? (await weich(zugangVon(id), null, "Mitarbeiter: Startpasswort laden"))) : null;
+  const nachricht = verwaltbar && p.aktiv ? await startNachricht(p, zugangFuerNachricht?.startpasswort ?? null) : null;
   const urlaub = konten.get(id);
   const planbar = istPlanbar(p.rolle, p.nimmt_auftraege);
   const plan = (zeiten ?? []) as Zeile[];
@@ -89,13 +96,23 @@ export default async function Person({ params, searchParams }: { params: Promise
             {konto?.saldoGesamt != null ? <span className={`zahlen ${konto.saldoGesamt < 0 ? "text-rot" : ""}`}>Zeitkonto {saldo(konto.saldoGesamt)}</span> : null}
           </span>
         }
-        zurueck={{ href: "/admin/mitarbeiter", text: "Mitarbeiter" }}
-      />
+        zurueck={p.aktiv ? { href: "/admin/mitarbeiter", text: "Mitarbeiter" } : { href: "/admin/einstellungen?bereich=konten", text: "Deaktivierte Konten" }}
+      >
+        {nachricht ? (
+          <div className="knopfreihe knopfreihe-frei">
+            {nachricht.whatsapp ? (
+              <WhatsappKnopf href={nachricht.whatsapp} className="knopf knopf-rahmen knopf-klein">WhatsApp: Start im Team</WhatsappKnopf>
+            ) : (
+              <a href="#telefon" className="knopf knopf-rahmen knopf-klein">WhatsApp: Nummer fehlt</a>
+            )}
+            {nachricht.mail ? <a href={nachricht.mail} className="knopf knopf-rahmen knopf-klein">Mail: Start im Team</a> : null}
+          </div>
+        ) : null}
+      </Kopf>
       {personal ? (
         <Abschnitt titel="Person">
           <Formular aktion={profilSpeichern.bind(null, id)} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <Feld label="Name" name="name" wert={p.name} />
-            <Feld label="Telefon" name="telefon" wert={p.telefon} typ="tel" />
             <Feld
               label="Mailadresse (vor dem @)"
               name="mail_name"
@@ -150,6 +167,13 @@ export default async function Person({ params, searchParams }: { params: Promise
 
       {verwaltbar ? (
         <Abschnitt titel="Konto">
+          <Formular aktion={telefonSpeichern.bind(null, id)} className="mb-6 flex flex-wrap items-end gap-4">
+            <Feld label="Handynummer" name="telefon" id="telefon" wert={p.telefon} typ="tel" autoComplete="off" className="min-w-56" />
+            <div><Senden art="rahmen" vorab="Gespeichert">Speichern</Senden></div>
+          </Formular>
+          <p className="mb-2 text-sm text-grau">
+            Oben auf der Seite: „Start im Team“ per WhatsApp oder Mail mit Anmeldung (samt Startpasswort, solange es gilt), Einrichtung der Team-App und was erfasst wird. Den Text ändern Sie unter Einstellungen → WhatsApp-Texte.
+          </p>
           <p className="mb-4">
             {p.aktiv
               ? "Deaktivieren sperrt die Anmeldung. Künftige Termine gehen an passende Kollegen, eine laufende Stempeluhr endet. Zeiterfassung, Urlaub und Mails bleiben erhalten, die Person lässt sich jederzeit wieder aktivieren."
