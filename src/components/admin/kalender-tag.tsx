@@ -130,7 +130,7 @@ export function KalenderTag({
               <p className="flex items-center gap-2 truncate text-sm font-semibold">
                 <span className="inline-block size-3 shrink-0 rounded-sm" style={{ background: s.farbe }} />
                 {s.id ? (
-                  <Link href={`/admin/mitarbeiter/${s.id}?datum=${datum}#ausnahmen`} className="truncate hover:underline" title="Arbeitszeit an diesem Tag ändern">
+                  <Link href={`/admin/mitarbeiter/${s.id}?bereich=arbeitszeit&datum=${datum}#ausnahmen`} className="truncate hover:underline" title="Arbeitszeit an diesem Tag ändern">
                     {s.name}
                   </Link>
                 ) : (

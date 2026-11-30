@@ -187,7 +187,7 @@ function Zelle({ p, d, anzahl, beantragt }: { p: PlanPerson; d: string; anzahl: 
   const abweichend = d in p.ausnahmen;
   return (
     <td className={`px-1 py-1.5 ${ganz ? "bg-kreide/40" : !f.length ? "bg-boden/60" : ""}`}>
-      <Link href={`/admin/mitarbeiter/${p.id}?datum=${d}#ausnahmen`} className="block rounded-sm px-1.5 py-1 hover:bg-boden" title="Arbeitszeit an diesem Tag ändern">
+      <Link href={`/admin/mitarbeiter/${p.id}?bereich=arbeitszeit&datum=${d}#ausnahmen`} className="block rounded-sm px-1.5 py-1 hover:bg-boden" title="Arbeitszeit an diesem Tag ändern">
         {ganz ? (
           <span className="font-semibold">{abwesenheitText(abw)}</span>
         ) : f.length ? (
@@ -278,7 +278,7 @@ async function Urlaub({ personen, offen, jahrWahl, monatWahl }: { personen: Prof
             const k = konten.get(p.id) ?? { anspruch: 0, genehmigt: 0, beantragt: 0, rest: 0, krank: 0 };
             return (
               <tr key={p.id}>
-                <td><Link href={`/admin/mitarbeiter/${p.id}#abwesenheiten`} className="font-semibold hover:underline">{p.name || p.email}</Link></td>
+                <td><Link href={`/admin/mitarbeiter/${p.id}?bereich=abwesenheiten`} className="font-semibold hover:underline">{p.name || p.email}</Link></td>
                 <td className="zahl">{k.anspruch || "–"}</td>
                 <td className="zahl">{tageText(k.genehmigt)}</td>
                 <td className="zahl">{k.beantragt ? tageText(k.beantragt) : "–"}</td>
@@ -571,7 +571,7 @@ async function Tagesplan({ tag }: { tag: string }) {
                 const frei = verfuegbareMinuten(p, tag);
                 return (
                   <div key={p.id} className="grid grid-cols-[11rem_minmax(0,1fr)] items-center gap-x-3">
-                    <Link href={`/admin/mitarbeiter/${p.id}?datum=${tag}#ausnahmen`} className="min-w-0 hover:underline" title="Arbeitszeit an diesem Tag ändern">
+                    <Link href={`/admin/mitarbeiter/${p.id}?bereich=arbeitszeit&datum=${tag}#ausnahmen`} className="min-w-0 hover:underline" title="Arbeitszeit an diesem Tag ändern">
                       <span className="flex items-center gap-2 font-semibold">
                         <span className="inline-block size-3 shrink-0 rounded-sm" style={{ background: farbeVon(eingeplant.has(p.id) ? p.farbe : -1) }} />
                         <span className="truncate">{p.name}</span>

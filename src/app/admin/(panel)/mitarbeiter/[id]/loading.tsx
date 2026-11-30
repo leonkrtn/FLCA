@@ -1,5 +1,5 @@
-import { DetailSkelett } from "@/components/skelett";
+import { PersonSkelett } from "@/components/skelett";
 
 export default function Laden() {
-  return <DetailSkelett />;
+  return <PersonSkelett />;
 }
