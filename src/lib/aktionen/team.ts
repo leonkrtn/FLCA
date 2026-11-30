@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
-import { benutzerMitRecht } from "../auth";
+import { benutzerMitRecht, PASSWORT_WECHSELN } from "../auth";
 import { ENV } from "../env";
 import { melden } from "../ereignisse";
 import { type Ergebnis, ja, text, zahl } from "../forms";
@@ -40,23 +40,85 @@ function neu() {
   revalidatePath("/team", "layout");
 }
 
-/** Neue Person einladen: Supabase schickt die Einladung, das Profil bekommt die Rolle sofort. */
+/** Kürzer lässt Supabase nicht zu; das Startpasswort gilt ohnehin nur bis zur ersten Anmeldung. */
+const STARTPASSWORT_MIN = 8;
+
+/** Fehler des Auth-Servers beim Anlegen oder Ändern eines Kontos in eine Meldung für den Inhaber übersetzen. */
+function kontoFehler(error: { code?: string; message: string }): string {
+  if (error.code === "email_exists" || /already/i.test(error.message)) {
+    return "Diese Adresse hat schon ein Konto. Auf der Seite der Person lässt sich ein neues Startpasswort vergeben.";
+  }
+  if (error.code === "weak_password") return "Das Startpasswort ist zu schwach. Bitte ein längeres wählen.";
+  if (error.code === "over_email_send_rate_limit") return "Supabase verschickt gerade keine Mails mehr. Bitte stattdessen ein Startpasswort vergeben.";
+  return error.message;
+}
+
+/**
+ * Neue Person anlegen, entweder mit Startpasswort (ohne Mail, das Passwort gibt der Inhaber selbst weiter und es
+ * muss beim ersten Anmelden ersetzt werden) oder mit Einladungsmail von Supabase. Das Profil bekommt die Rolle sofort.
+ */
 export async function einladen(_v: Ergebnis, fd: FormData): Promise<Ergebnis> {
   return sicher(fd, async () => {
     await benutzerMitRecht("benutzer");
     const email = text(fd, "email", 160).toLowerCase();
     const name = text(fd, "name", 120);
     const rolle = text(fd, "rolle") as Rolle;
+    const mitPasswort = text(fd, "zugang") !== "einladung";
+    const startpasswort = typeof fd.get("startpasswort") === "string" ? (fd.get("startpasswort") as string).trim() : "";
     if (!email || !name || !ROLLEN.includes(rolle)) return { status: "fehler", meldung: "Bitte Name, E-Mail und Rolle angeben." };
-    const { data, error } = await db().auth.admin.inviteUserByEmail(email, { data: { name }, redirectTo: `${ENV.siteUrl}/login/passwort-setzen` });
-    if (error) return { status: "fehler", meldung: error.message.includes("already") ? "Diese Adresse hat schon ein Konto." : error.message };
+    if (mitPasswort && startpasswort.length < STARTPASSWORT_MIN) {
+      const meldung = `Bitte ein Startpasswort mit mindestens ${STARTPASSWORT_MIN} Zeichen eingeben.`;
+      return { status: "fehler", meldung, fehler: { startpasswort: meldung } };
+    }
+    // Vor dem Anlegen, sonst steht das Konto schon und nur das Postfach kollidiert
+    const mailFehler = await mailNamePruefen("", name, null);
+    if (mailFehler) return { status: "fehler", meldung: `${mailFehler.replace(/ Bitte.*$/, "")} Bitte den Namen ergänzen (z. B. mit Initial) und später unter „Mailadresse“ anpassen.` };
+    const { data, error } = mitPasswort
+      ? await db().auth.admin.createUser({
+          email,
+          password: startpasswort,
+          email_confirm: true,
+          user_metadata: { name },
+          app_metadata: { [PASSWORT_WECHSELN]: true },
+        })
+      : await db().auth.admin.inviteUserByEmail(email, { data: { name }, redirectTo: `${ENV.siteUrl}/login/passwort-setzen` });
+    if (error || !data.user) return { status: "fehler", meldung: error ? kontoFehler(error) : "Das Konto konnte nicht angelegt werden." };
     const { error: fehler } = await db()
       .from("profile")
       .update({ name, rolle, zeiterfassung: ja(fd, "zeiterfassung"), nimmt_auftraege: istPlanbar(rolle, ja(fd, "nimmt_auftraege")) })
       .eq("id", data.user.id);
     if (fehler) throw new DbFehler(fehler);
     neu();
-    return { status: "ok", meldung: `Einladung an ${email} ist unterwegs.` };
+    return {
+      status: "ok",
+      meldung: mitPasswort
+        ? `Konto für ${email} angelegt. Beim ersten Anmelden muss ${name.split(" ")[0]} ein eigenes Passwort festlegen.`
+        : `Einladung an ${email} ist unterwegs.`,
+    };
+  });
+}
+
+/**
+ * Neues Startpasswort für eine Person: wenn die Einladung abgelaufen ist, nie ankam oder das Passwort vergessen
+ * wurde. Bestätigt die Adresse gleich mit, sonst ließe Supabase eine nie angenommene Einladung nicht anmelden.
+ */
+export async function startpasswortVergeben(id: string, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {
+  return sicher(fd, async () => {
+    const b = await benutzerMitRecht("benutzer");
+    if (id === b.id) return { status: "fehler", meldung: "Ihr eigenes Passwort ändern Sie über „Passwort vergessen“ auf der Anmeldeseite." };
+    const startpasswort = typeof fd.get("startpasswort") === "string" ? (fd.get("startpasswort") as string).trim() : "";
+    if (startpasswort.length < STARTPASSWORT_MIN) {
+      const meldung = `Bitte mindestens ${STARTPASSWORT_MIN} Zeichen.`;
+      return { status: "fehler", meldung, fehler: { startpasswort: meldung } };
+    }
+    const { error } = await db().auth.admin.updateUserById(id, {
+      password: startpasswort,
+      email_confirm: true,
+      app_metadata: { [PASSWORT_WECHSELN]: true },
+    });
+    if (error) return { status: "fehler", meldung: kontoFehler(error) };
+    neu();
+    return { status: "ok", meldung: "Startpasswort gesetzt. Beim nächsten Anmelden muss ein eigenes Passwort festgelegt werden." };
   });
 }
 

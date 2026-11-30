@@ -18,6 +18,31 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-11-30 · Mitarbeiter anlegen nur per Einladungsmail, abgelaufene Einladung ohne Ausweg
+
+- **Stand:** behoben
+- **Wo:** `src/lib/aktionen/team.ts` (`einladen`), `src/app/admin/(panel)/mitarbeiter/page.tsx` (Personen),
+  `…/mitarbeiter/[id]/page.tsx`, `src/app/login/actions.ts`
+- **Was man sah:** (gemeldet vom Betreiber, „da gibt es Hürden“) Ein neuer Mitarbeiter ließ sich nur über eine
+  Einladungsmail von Supabase anlegen. Die kommt nur an, wenn eigener SMTP und die Mailvorlage auf
+  `/auth/bestaetigen` eingerichtet sind (sonst 2 Mails pro Stunde, Link ins Leere), landet oft im Spam und verfällt
+  nach 24 Stunden. Danach meldete ein zweiter Versuch „Diese Adresse hat schon ein Konto“, und die Person kam ohne
+  bestätigte Adresse auch über „Passwort vergessen“ nicht hinein. In der Liste stand sie trotzdem als „aktiv“.
+- **Ursache:** Konten entstanden nur über `inviteUserByEmail`; der Zustand des Kontos (Einladung angenommen, zuletzt
+  angemeldet) liegt im Auth-Server und wurde nirgends angezeigt; es gab keinen Weg für den Inhaber, den Zugang neu
+  zu setzen.
+- **Behebung:** „Person anlegen“ mit Wahl *Startpasswort* (Standard, `createUser` mit bestätigter Adresse und
+  Merker `passwort_wechseln` in `app_metadata`) oder *Einladung per Mail*. Mit Merker leitet `benutzerMitRecht`
+  jede Seite auf `/login/passwort-setzen` um, Server Actions lehnen ab; `passwortSetzen` löscht den Merker.
+  Auf der Personenseite (Abschnitt *Zugang*, nur Inhaber) steht der Stand und lässt sich ein neues Startpasswort
+  vergeben (bestätigt die Adresse mit). Die Liste zeigt „Startpasswort“ und „Einladung offen“. Die Mailadresse
+  vorname.nachname wird vor dem Anlegen geprüft, nicht erst beim Speichern der Person.
+- **Muster:** Ein Ablauf, der nur über einen äußeren Dienst (Mail, Link mit Ablaufzeit) zum Ziel kommt, ohne zweiten
+  Weg und ohne Anzeige, wo er hängt. Folge: Eine gescheiterte Mail ist eine Sackgasse, die niemand sieht.
+- **Weitere Stellen:** Kundenlinks (Termin, KV) haben einen zweiten Weg über Telefon und Büro und zeigen
+  `NichtMehrDa`: in Ordnung. „Passwort vergessen“ hängt weiter an der Mailvorlage, ist aber nur für Personen mit
+  eigenem Passwort gedacht; der Inhaber kann jetzt immer ein Startpasswort setzen: gelassen.
+
 ### 2026-11-27 · Website: Angebots-Chip liest sich wie ein Wort
 
 - **Stand:** behoben

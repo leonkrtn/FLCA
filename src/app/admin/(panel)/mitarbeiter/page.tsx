@@ -8,7 +8,8 @@ import { benutzerMitRecht } from "@/lib/auth";
 import { einstellungen } from "@/lib/einstellungen";
 import { datum, datumKurzText, datumLangText, zeit } from "@/lib/format";
 import { KATEGORIEN } from "@/lib/inhalte";
-import { istPlanbar, planPersonen, urlaubKonten } from "@/lib/mitarbeiter";
+import { istPlanbar, planPersonen, urlaubKonten, type Zugang, zugaenge } from "@/lib/mitarbeiter";
+import { weich } from "@/lib/fehler";
 import { abwesenheitAm, abwesenheitText, arbeitsfenster, farbeVon, kalenderwoche, type PlanAbwesenheit, type PlanPerson, planFenster, verfuegbareMinuten } from "@/lib/planung";
 import { darf, ROLLEN, rollenName, type Rolle } from "@/lib/rollen";
 import { db } from "@/lib/supabase/admin";
@@ -382,7 +383,12 @@ async function UrlaubsKalender({ personen, monat, abwesenheiten }: { personen: P
 }
 
 async function Personen({ personen, standortRecht, einladenRecht }: { personen: Profil[]; standortRecht: boolean; einladenRecht: boolean }) {
-  const [{ data: laufend }, { standort }] = await Promise.all([db().from("zeiteintraege").select("profil_id").is("ende", null), einstellungen()]);
+  const [{ data: laufend }, { standort }, zugang] = await Promise.all([
+    db().from("zeiteintraege").select("profil_id").is("ende", null),
+    einstellungen(),
+    // Nur Zusatzanzeige: Fällt der Auth-Server aus, fehlt der Hinweis, nicht die Liste
+    einladenRecht ? weich(zugaenge(), new Map<string, Zugang>(), "Mitarbeiter: Zugang laden") : Promise.resolve(new Map<string, Zugang>()),
+  ]);
   const eingestempelt = new Set((laufend ?? []).map((z) => z.profil_id));
   return (
     <>
@@ -399,7 +405,17 @@ async function Personen({ personen, standortRecht, einladenRecht }: { personen: 
                 <td>{istPlanbar(p.rolle, p.nimmt_auftraege) ? "ja" : <span className="text-grau">nein</span>}</td>
                 <td>{p.zeiterfassung ? "an" : "aus"}</td>
                 <td>{eingestempelt.has(p.id) ? <Marke ton="ok">eingestempelt</Marke> : null}</td>
-                <td>{p.aktiv ? "aktiv" : <Marke ton="hell">deaktiviert</Marke>}</td>
+                <td>
+                  {!p.aktiv ? (
+                    <Marke ton="hell">deaktiviert</Marke>
+                  ) : zugang.get(p.id)?.stand === "startpasswort" ? (
+                    <Marke ton="hell">Startpasswort</Marke>
+                  ) : zugang.get(p.id)?.stand === "eingeladen" ? (
+                    <Marke ton="hell">Einladung offen</Marke>
+                  ) : (
+                    "aktiv"
+                  )}
+                </td>
               </tr>
             ))}
           </Tabelle>
@@ -409,14 +425,30 @@ async function Personen({ personen, standortRecht, einladenRecht }: { personen: 
       </Abschnitt>
       <div className="grid gap-x-8 lg:grid-cols-2">
         {einladenRecht ? (
-        <Abschnitt titel="Person einladen">
+        <Abschnitt titel="Person anlegen">
           <Formular aktion={einladen} zuruecksetzen className="grid gap-4">
             <Feld label="Name" name="name" required />
-            <Feld label="E-Mail" name="email" typ="email" required />
+            <Feld label="E-Mail" name="email" typ="email" autoCapitalize="none" required />
             <Auswahl label="Rolle" name="rolle" wert="mitarbeiter" optionen={ROLLEN.map((r) => [r.wert, `${r.name}: ${r.beschreibung}`])} />
+            <Auswahl
+              label="Zugang"
+              name="zugang"
+              wert="passwort"
+              optionen={[
+                ["passwort", "Startpasswort: sofort nutzbar, beim ersten Anmelden ändern"],
+                ["einladung", "Einladung per Mail: Person legt ihr Passwort selbst fest"],
+              ]}
+            />
+            <Feld
+              label="Startpasswort"
+              name="startpasswort"
+              autoComplete="off"
+              autoCapitalize="none"
+              hilfe="Nur bei Startpasswort. Mindestens 8 Zeichen, selbst weitergeben (es geht keine Mail raus)."
+            />
             <Schalter label="Inhaber oder Büro auch einplanen" name="nimmt_auftraege" an={false} hilfe="Mitarbeiter werden immer eingeplant (freie Termine auf der Website, Zuteilen)" />
             <Schalter label="Zeiterfassung einschalten" name="zeiterfassung" an={false} />
-            <div><Senden vorab="Wird gesendet">Einladung senden</Senden></div>
+            <div><Senden vorab="Wird angelegt">Anlegen</Senden></div>
           </Formular>
         </Abschnitt>
         ) : null}

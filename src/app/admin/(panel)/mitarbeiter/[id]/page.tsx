@@ -12,14 +12,16 @@ import {
   ausnahmeSpeichern,
   einplanenSpeichern,
   profilSpeichern,
+  startpasswortVergeben,
   zeitLoeschen,
   zeitNachtragen,
 } from "@/lib/aktionen/team";
 import { benutzerMitRecht } from "@/lib/auth";
 import { type Fenster, WOCHENTAGE } from "@/lib/einstellungen";
-import { datum, datumKurzText, zeit } from "@/lib/format";
+import { datum, datumKurzText, datumZeit, zeit } from "@/lib/format";
 import { KATEGORIEN } from "@/lib/inhalte";
-import { istPlanbar, urlaubKonten, zeitkonto } from "@/lib/mitarbeiter";
+import { istPlanbar, urlaubKonten, zeitkonto, zugangVon } from "@/lib/mitarbeiter";
+import { weich } from "@/lib/fehler";
 import { abwesenheitText, kalenderwoche } from "@/lib/planung";
 import { darf, ROLLEN, rollenName } from "@/lib/rollen";
 import { db } from "@/lib/supabase/admin";
@@ -54,6 +56,8 @@ export default async function Person({ params, searchParams }: { params: Promise
     urlaubKonten(jahr, [id]),
     p.zeiterfassung && personal ? zeitkonto(id, monat) : Promise.resolve(null),
   ]);
+  // Zugang (Startpasswort, Einladung) nur für den Inhaber; fällt der Auth-Server aus, fehlt nur dieser Abschnitt
+  const zugang = darf(b.rolle, "benutzer") && id !== b.id ? await weich(zugangVon(id), null, "Mitarbeiter: Zugang laden") : null;
   const urlaub = konten.get(id);
   const planbar = istPlanbar(p.rolle, p.nimmt_auftraege);
   const plan = (zeiten ?? []) as Zeile[];
@@ -118,6 +122,23 @@ export default async function Person({ params, searchParams }: { params: Promise
           <Formular aktion={einplanenSpeichern.bind(null, id)} className="grid gap-4">
             <Schalter label="In der Werkstatt einplanen" name="nimmt_auftraege" an={planbar} hilfe="Zählt für freie Termine auf der Website und wird zugeteilt" />
             <div><Senden vorab="Gespeichert">Speichern</Senden></div>
+          </Formular>
+        </Abschnitt>
+      ) : null}
+
+      {zugang ? (
+        <Abschnitt titel="Zugang">
+          <p className="mb-4">
+            {zugang.stand === "startpasswort"
+              ? "Hat ein Startpasswort und muss beim nächsten Anmelden ein eigenes festlegen."
+              : zugang.stand === "eingeladen"
+                ? "Einladung noch nicht angenommen. Ist sie abgelaufen oder nie angekommen, hier ein Startpasswort vergeben."
+                : "Hat ein eigenes Passwort."}
+            {zugang.letzteAnmeldung ? ` Zuletzt angemeldet ${datumZeit(zugang.letzteAnmeldung)}.` : " Noch nie angemeldet."} Ein neues Startpasswort (mindestens 8 Zeichen) geben Sie selbst weiter, es geht keine Mail raus.
+          </p>
+          <Formular aktion={startpasswortVergeben.bind(null, id)} zuruecksetzen className="flex flex-wrap items-end gap-4">
+            <Feld label="Neues Startpasswort" name="startpasswort" autoComplete="off" autoCapitalize="none" minLength={8} required />
+            <div><Senden vorab="Gesetzt">Startpasswort vergeben</Senden></div>
           </Formular>
         </Abschnitt>
       ) : null}
