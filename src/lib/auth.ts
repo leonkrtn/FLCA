@@ -14,7 +14,20 @@ export type Benutzer = {
   rolle: Rolle | null;
   aktiv: boolean;
   zeiterfassung: boolean;
+  /** Mit Startpasswort angelegt oder zurückgesetzt: erst ein eigenes Passwort, dann alles andere. */
+  passwortWechseln: boolean;
 };
+
+/**
+ * Merker am Konto (app_metadata, die Person selbst kann ihn nicht ändern): Das Passwort hat der Inhaber vergeben
+ * und muss beim ersten Anmelden ersetzt werden. Gesetzt von `einladen` und `startpasswortVergeben`, gelöscht
+ * von `passwortSetzen`.
+ */
+export const PASSWORT_WECHSELN = "passwort_wechseln";
+
+export function mussPasswortWechseln(user: { app_metadata?: Record<string, unknown> } | null | undefined): boolean {
+  return user?.app_metadata?.[PASSWORT_WECHSELN] === true;
+}
 
 /** Der angemeldete Benutzer mit Rolle, oder null. */
 export const aktuellerBenutzer = cache(async (): Promise<Benutzer | null> => {
@@ -35,6 +48,8 @@ export const aktuellerBenutzer = cache(async (): Promise<Benutzer | null> => {
     rolle: (profil?.aktiv === false ? null : (profil?.rolle as Rolle | null)) ?? null,
     aktiv: profil?.aktiv ?? false,
     zeiterfassung: profil?.zeiterfassung ?? false,
+    // getUser fragt den Auth-Server, nicht das Token: Der Merker ist sofort weg, sobald das Passwort neu ist.
+    passwortWechseln: mussPasswortWechseln(user),
   };
 });
 
@@ -49,6 +64,10 @@ export async function benutzerMitRecht(bereich?: Bereich): Promise<Benutzer> {
   if (!benutzer) {
     if (aktion) throw new Error("Sie sind nicht mehr angemeldet. Bitte melden Sie sich neu an.");
     redirect("/login");
+  }
+  if (benutzer.passwortWechseln) {
+    if (aktion) throw new Error("Bitte legen Sie zuerst ein eigenes Passwort fest.");
+    redirect("/login/passwort-setzen");
   }
   if (bereich && !darf(benutzer.rolle, bereich)) {
     if (aktion) throw new Error("Dafür fehlt Ihnen die Berechtigung.");

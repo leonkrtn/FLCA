@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { aktuellerBenutzer, sicheresZiel } from "@/lib/auth";
+import { aktuellerBenutzer, mussPasswortWechseln, PASSWORT_WECHSELN, sicheresZiel } from "@/lib/auth";
 import { ENV } from "@/lib/env";
 import { type Ergebnis, istEmail, text } from "@/lib/forms";
 import { sicher } from "@/lib/sicher";
@@ -25,7 +25,10 @@ export async function anmelden(_v: Ergebnis, fd: FormData): Promise<Ergebnis> {
       await (await sitzung()).auth.signOut();
       return { status: "fehler", meldung: "Ihr Konto ist noch nicht freigeschaltet. Bitte wenden Sie sich an den Inhaber.", werte: { email } };
     }
-    return { status: "ok", daten: { ziel: sicheresZiel(fd.get("weiter"), profil.rolle as Rolle) } };
+    const ziel = sicheresZiel(fd.get("weiter"), profil.rolle as Rolle);
+    // Startpasswort vom Inhaber: erst ein eigenes festlegen, danach weiter wie gewollt.
+    if (mussPasswortWechseln(data.user)) return { status: "ok", daten: { ziel: `/login/passwort-setzen?weiter=${encodeURIComponent(ziel)}` } };
+    return { status: "ok", daten: { ziel } };
   });
   if (ergebnis.status === "ok") redirect(String(ergebnis.daten?.ziel ?? "/admin"));
   return ergebnis;
@@ -53,13 +56,22 @@ export async function passwortSetzen(_v: Ergebnis, fd: FormData): Promise<Ergebn
     const pw = typeof fd.get("passwort") === "string" ? (fd.get("passwort") as string) : "";
     if (pw.length < 10) return { status: "fehler", meldung: "Bitte mindestens 10 Zeichen." };
     if (pw !== fd.get("wiederholung")) return { status: "fehler", meldung: "Die beiden Passwörter sind nicht gleich." };
-    const { error } = await (await sitzung()).auth.updateUser({ password: pw });
-    if (error) return { status: "fehler", meldung: "Der Link ist abgelaufen. Bitte einen neuen anfordern." };
+    const { data, error } = await (await sitzung()).auth.updateUser({ password: pw });
+    if (error) {
+      if (error.code === "same_password") return { status: "fehler", meldung: "Bitte ein anderes Passwort als das bisherige wählen." };
+      if (error.code === "weak_password") return { status: "fehler", meldung: "Das Passwort ist zu leicht zu erraten. Bitte ein längeres wählen." };
+      return { status: "fehler", meldung: "Die Anmeldung ist abgelaufen. Bitte neu anmelden oder einen neuen Link anfordern." };
+    }
+    // Merker erst nach dem neuen Passwort löschen; app_metadata darf nur der Server ändern.
+    if (mussPasswortWechseln(data.user)) {
+      const { error: fehler } = await db().auth.admin.updateUserById(data.user.id, { app_metadata: { [PASSWORT_WECHSELN]: false } });
+      if (fehler) throw fehler;
+    }
     return { status: "ok" };
   });
   if (ergebnis.status === "ok") {
     const b = await aktuellerBenutzer();
-    redirect(sicheresZiel(null, b?.rolle ?? null));
+    redirect(sicheresZiel(fd.get("weiter"), b?.rolle ?? null));
   }
   return ergebnis;
 }

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { LEER } from "@/lib/forms";
-import { anmelden, passwortSetzen, passwortVergessen } from "./actions";
+import { abmelden, anmelden, passwortSetzen, passwortVergessen } from "./actions";
 
 export function LoginFormular({ weiter, hinweis }: { weiter: string; hinweis?: string }) {
   const [z, aktion, laeuft] = useActionState(anmelden, LEER);
@@ -40,10 +40,11 @@ export function VergessenFormular() {
   );
 }
 
-export function SetzenFormular() {
+export function SetzenFormular({ weiter, abmelden: mitAbmelden }: { weiter: string; abmelden: boolean }) {
   const [z, aktion, laeuft] = useActionState(passwortSetzen, LEER);
   return (
     <form action={aktion} className="grid gap-4">
+      <input type="hidden" name="weiter" value={weiter} />
       <div>
         <label htmlFor="passwort" className="label">Neues Passwort</label>
         <input id="passwort" name="passwort" type="password" autoComplete="new-password" minLength={10} required className="feld" />
@@ -53,7 +54,9 @@ export function SetzenFormular() {
         <input id="wiederholung" name="wiederholung" type="password" autoComplete="new-password" required className="feld" />
       </div>
       {z.meldung ? <p className="text-sm font-semibold text-rot">{z.meldung}</p> : null}
-      <button className="knopf knopf-dunkel" disabled={laeuft}>Speichern</button>
+      <button className="knopf knopf-dunkel" disabled={laeuft}>{laeuft ? "Speichern …" : "Speichern"}</button>
+      {/* Wer nur kurz reinschauen wollte, kommt so wieder heraus, ohne ein Passwort festzulegen. */}
+      {mitAbmelden ? <button formAction={abmelden} formNoValidate className="text-left text-sm text-grau underline">Abmelden</button> : null}
     </form>
   );
 }

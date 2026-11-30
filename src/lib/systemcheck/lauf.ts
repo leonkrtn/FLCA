@@ -66,7 +66,7 @@ async function pruefPerson(b?: Benutzer): Promise<Benutzer | null> {
   const { data } = await db().from("profile").select("id, name, email, rolle, aktiv, zeiterfassung").eq("rolle", "inhaber").eq("aktiv", true).limit(1);
   const p = data?.[0];
   if (!p) return null;
-  return { id: p.id, name: p.name ?? "", email: p.email ?? "", rolle: p.rolle as Rolle, aktiv: true, zeiterfassung: Boolean(p.zeiterfassung) };
+  return { id: p.id, name: p.name ?? "", email: p.email ?? "", rolle: p.rolle as Rolle, aktiv: true, zeiterfassung: Boolean(p.zeiterfassung), passwortWechseln: false };
 }
 
 function lesen(b: Benutzer | null): Promise<Eintrag>[] {

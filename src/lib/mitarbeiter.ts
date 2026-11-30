@@ -1,4 +1,5 @@
 import "server-only";
+import { mussPasswortWechseln } from "./auth";
 import { einstellungen, type Fenster } from "./einstellungen";
 import { neueLeistungGesperrt, type PersonBelegung, type PlanAbwesenheit, type PlanPerson, sollMinuten, urlaubstage, type Woche } from "./planung";
 import { db, pruefe } from "./supabase/admin";
@@ -201,4 +202,28 @@ export async function sperrenFuerNeueLeistung(leistungId: string, kategorie: str
   for (const s of sperren ?? []) jePerson.set(s.profil_id as string, [...(jePerson.get(s.profil_id as string) ?? []), s.leistung_id as string]);
   const neu = [...jePerson.entries()].filter(([, g]) => neueLeistungGesperrt(ids, g)).map(([profil_id]) => ({ profil_id, leistung_id: leistungId }));
   if (neu.length) await db().from("leistung_sperren").upsert(neu, { onConflict: "profil_id,leistung_id" });
+}
+
+/** Wie weit eine Person mit ihrem Zugang ist. Steht nur im Auth-Server, nicht in `profile`. */
+export type Zugang = { stand: "startpasswort" | "eingeladen" | "aktiv"; letzteAnmeldung: string | null };
+
+function zugangAus(u: { app_metadata?: Record<string, unknown>; email_confirmed_at?: string | null; last_sign_in_at?: string | null }): Zugang {
+  const letzteAnmeldung = u.last_sign_in_at ?? null;
+  if (mussPasswortWechseln(u)) return { stand: "startpasswort", letzteAnmeldung };
+  // Eingeladen, aber den Link nie geöffnet: Ohne bestätigte Adresse kommt die Person nicht hinein
+  if (!u.email_confirmed_at) return { stand: "eingeladen", letzteAnmeldung };
+  return { stand: "aktiv", letzteAnmeldung };
+}
+
+/** Zugang aller Konten für die Personenliste (ein Team passt auf eine Seite). */
+export async function zugaenge(): Promise<Map<string, Zugang>> {
+  const { data, error } = await db().auth.admin.listUsers({ perPage: 1000 });
+  if (error) throw error;
+  return new Map(data.users.map((u) => [u.id, zugangAus(u)]));
+}
+
+export async function zugangVon(id: string): Promise<Zugang | null> {
+  const { data, error } = await db().auth.admin.getUserById(id);
+  if (error) throw error;
+  return data.user ? zugangAus(data.user) : null;
 }
