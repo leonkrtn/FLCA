@@ -28,10 +28,18 @@ describe("mailTexte", () => {
   it("leere Klammern und Sätze fallen weg", () => {
     const m = mailTexte(mit(leer), "termin_bestaetigt", { name: "Jan", leistung: "Ölwechsel", datum: "Montag, 1. Dezember", uhrzeit: "10:00", fahrzeug: "", frist: "24" });
     expect(m.text).toBe(
-      "Hallo Jan,\n\nIhr Termin für Ölwechsel am Montag, 1. Dezember um 10:00 Uhr ist bestätigt. Die Kalenderdatei hängt an dieser Mail.\n\nSie finden uns in der Siemensstraße 15, 63128 Dietzenbach. Eingang in der Karl-Benz-Straße.",
+      "Hallo Jan,\n\nIhr Termin für Ölwechsel ist bestätigt. Bitte bringen Sie Ihr Auto am Montag, 1. Dezember um 10:00 Uhr zu uns. Sobald es fertig ist, melden wir uns mit einer Zeit zum Abholen. Die Kalenderdatei hängt an dieser Mail.\n\nSie finden uns in der Siemensstraße 15, 63128 Dietzenbach. Eingang in der Karl-Benz-Straße.",
     );
     const a = mailTexte(mit(leer), "auftrag_freigabe", { name: "Jan", nummer: "WA-7", betrag: "120,00 €", fuer_fahrzeug: "", grenze_satz: "", termin_satz: "" });
     expect(a.text).toBe("Hallo Jan,\n\nanbei erhalten Sie den Werkstattauftrag WA-7. Die Arbeiten kosten voraussichtlich 120,00 €.\n\nBitte schauen Sie sich den Auftrag an und erteilen Sie ihn uns mit einem Klick.");
+  });
+
+  it("Abholtermin nennt die Zeit zum Abholen, keine Dauer", () => {
+    const m = mailTexte(mit(leer), "termin_abholung", { name: "Jan", leistung: "Ölwechsel", fahrzeug: "VW Golf, OF-AB 1", abholung: "am Dienstag, 2. Dezember ab 16:00 Uhr" });
+    expect(m.betreff).toBe("Ihr Auto ist fertig: Abholung am Dienstag, 2. Dezember ab 16:00 Uhr");
+    expect(m.text).toBe(
+      "Hallo Jan,\n\nIhr Auto (VW Golf, OF-AB 1) ist fertig. Sie können es am Dienstag, 2. Dezember ab 16:00 Uhr bei uns abholen. Die Kalenderdatei hängt an dieser Mail.\n\nSie finden uns in der Siemensstraße 15, 63128 Dietzenbach.",
+    );
   });
 
   it("nimmt eigene Texte, leere Felder fallen auf den Standard zurück", () => {

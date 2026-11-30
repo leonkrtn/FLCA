@@ -165,9 +165,9 @@ export async function takt(): Promise<Bericht> {
       const saison = faellig === "herbst" ? "winter" : "sommer";
       const raeder = saison === "winter" ? "Winterräder" : "Sommerräder";
       const { data } = await db().from("einlagerungen").select("kunde:kunden(id, name, email, erinnerung_mail_ok_am), fahrzeug:fahrzeuge(kennzeichen)").is("ausgelagert_am", null).eq("saison", saison);
-      // Link und Dauer aus der Preisliste statt fest im Text: Ändert die Werkstatt dort etwas, stimmt die Mail weiter.
-      const { data: wechsel } = await db().from("leistungen").select("slug, dauer_min").eq("slug", "radwechsel").eq("aktiv", true).eq("online_anfragbar", true).maybeSingle();
-      const dauer = wechsel?.dauer_min ? `Der Wechsel dauert rund ${wechsel.dauer_min} Minuten.` : "";
+      // Link aus der Preisliste statt fest im Text. Keine Dauer: Kunden geben das Auto ab und holen es, wenn wir
+      // uns melden. Ein alter eigener Text mit {dauer} bleibt an der Stelle einfach leer.
+      const { data: wechsel } = await db().from("leistungen").select("slug").eq("slug", "radwechsel").eq("aktiv", true).eq("online_anfragbar", true).maybeSingle();
       const link = `${ENV.siteUrl}/termin${wechsel ? `?leistung=${wechsel.slug}` : ""}`;
       let gesendet = 0;
       for (const z of (data ?? []) as unknown as { kunde: { id: string; name: string; email: string; erinnerung_mail_ok_am: string | null } | null; fahrzeug: { kennzeichen: string } | null }[]) {
@@ -179,7 +179,6 @@ export async function takt(): Promise<Bericht> {
           reifen: saison === "winter" ? "Winterreifen" : "Sommerreifen",
           raeder,
           fuer_fahrzeug: fuerFahrzeug(z.fahrzeug),
-          dauer,
         });
         const inhalt = await mail(e.firma, {
           abmelden: abmeldeLink(z.kunde.id),

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Senden } from "@/components/admin/formular";
 import { notFound } from "next/navigation";
+import { AbholungBereich } from "@/components/admin/abholung";
 import { AnnahmeFormular, AuftragBereich, KvAmTerminBereich } from "@/components/admin/auftrag";
 import { TerminAktionen } from "@/components/admin/termin-aktionen";
 import { TerminLoeschen } from "@/components/admin/termin-loeschen";
@@ -95,6 +96,12 @@ export default async function AppTermin({ params }: { params: Promise<{ id: stri
           </h2>
           <AuftragBereich t={t} ort="app" />
         </Karte>
+        {t.beginn && ["bestaetigt", "erledigt"].includes(t.status) ? (
+          <Karte>
+            <h2 className="mb-3 font-semibold">Abholung</h2>
+            <AbholungBereich t={t} gross />
+          </Karte>
+        ) : null}
         {/* Befunde, angeforderte Teile und Arbeitszeit aus der Team-App; ohne sie bleibt die Karte weg */}
         <div className="bg-flaeche px-4 py-3 empty:hidden">
           <AusDerWerkstatt terminId={t.id} basis="/app" titel="Aus der Werkstatt" />

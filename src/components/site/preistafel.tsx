@@ -2,13 +2,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { Pfeil } from "@/components/icons";
 import { AngebotsChip } from "@/components/site/angebot";
-import { dauerText, preis } from "@/lib/format";
+import { preis } from "@/lib/format";
 import { websiteDatei } from "@/lib/supabase/admin";
 import type { Leistung } from "@/lib/termine";
 
 /**
  * Preistafel der Seite „Leistungen“: jede Leistung eine Fläche ohne Rahmen und Trennstriche (Wunsch des Betreibers),
- * der Preis groß unten rechts. Gleiche Spalten am PC, am Telefon Name und Text oben, Dauer und Preis unten.
+ * der Preis groß unten rechts. Gleiche Spalten am PC, am Telefon Name und Text oben, der Preis unten. Keine Dauer:
+ * Kunden geben das Auto ab und holen es, wenn wir uns melden, eine Zeit würde nur falsche Erwartungen wecken.
  */
 
 /** Durchgestrichener Listenpreis, wenn ein Angebot den Preis senkt. */
@@ -46,7 +47,7 @@ export function GrossPreis({ l, gross = false, flach = false, className = "" }: 
 
 const ETIKETT = "text-[11px] font-semibold uppercase leading-none tracking-[0.16em]";
 /** Jede Zeile ist ein eigenes Raster: Spalten mit „auto“ wären je Zeile anders breit, deshalb feste Breiten. */
-const SPALTEN = "md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1.4fr)_7rem_7.5rem_11rem]";
+const SPALTEN = "md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1.4fr)_7.5rem_11rem]";
 
 /** Spaltenköpfe der Tafel, nur am PC. */
 export function TafelKopf() {
@@ -55,7 +56,6 @@ export function TafelKopf() {
       <span>Nr.</span>
       <span>Leistung</span>
       <span>Umfang</span>
-      <span>Dauer</span>
       <span />
       <span className="text-right">Preis</span>
     </div>
@@ -83,10 +83,6 @@ export function LeistungsZeile({ l, nr }: { l: Leistung; nr: number }) {
         {l.angebot ? <AngebotsChip angebot={l.angebot} /> : null}
       </div>
       <p className="col-span-2 col-start-2 mt-1 line-clamp-2 text-sm text-grau md:col-span-1 md:col-start-auto md:mt-0 md:text-[15px]">{l.kurz || l.beschreibung}</p>
-      <p className={`col-start-2 self-end pb-4 pt-3 text-grau md:col-start-auto md:self-center md:p-0 md:text-[15px] md:font-normal md:normal-case md:tracking-normal ${ETIKETT}`}>
-        <span className="md:hidden">Dauer </span>
-        <span className="text-tinte">{dauerText(l.dauer_min)}</span>
-      </p>
       {l.online_anfragbar ? (
         <Link href={`/termin?leistung=${l.slug}`} className="knopf knopf-rot knopf-klein relative z-10 hidden w-fit md:inline-flex">
           Anfragen <Pfeil className="size-4" />
@@ -94,7 +90,8 @@ export function LeistungsZeile({ l, nr }: { l: Leistung; nr: number }) {
       ) : (
         <span className="hidden md:block" />
       )}
-      <GrossPreis l={l} flach className="self-end" />
+      {/* Am Telefon in der rechten Spalte unter dem Text */}
+      <GrossPreis l={l} flach className="col-start-3 mt-3 self-end md:col-start-auto md:mt-0" />
     </li>
   );
 }

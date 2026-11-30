@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AbholungBereich } from "@/components/admin/abholung";
 import { AnnahmeFormular, AuftragBereich, KvAmTerminBereich } from "@/components/admin/auftrag";
 import { Absenden, Formular, Senden } from "@/components/admin/formular";
 import { NotizenAbschnitt } from "@/components/admin/notizen";
@@ -209,6 +210,11 @@ export default async function TerminDetail({ params, searchParams }: { params: P
             />
             {!["ungeplant", "angefragt", "bestaetigt"].includes(t.status) ? <p className="text-grau">Keine offene Entscheidung.</p> : null}
           </Abschnitt>
+          {t.beginn && ["bestaetigt", "erledigt"].includes(t.status) ? (
+            <Abschnitt titel="Abholung">
+              <AbholungBereich t={t} />
+            </Abschnitt>
+          ) : null}
           {kvs ? (
             <Abschnitt titel="Kostenvoranschlag">
               <KvAmTerminBereich terminId={t.id} ort="admin" kvs={kvs} ohneZeit={t.status === "ungeplant"} />

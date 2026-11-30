@@ -81,6 +81,8 @@ export type Termin = {
   wunsch_beginn?: string | null;
   vorschlag_am?: string | null;
   vorschlag_nachricht?: string;
+  /** Seit der Migration „abholung“: ab wann der Kunde sein fertiges Auto abholen kann (vom Büro geschickt). */
+  abholung_am?: string | null;
   kunde: { id: string; name: string; email: string; telefon: string; firma: string } | null;
   fahrzeug: { id: string; kennzeichen: string; marke_modell: string } | null;
   mitarbeiter: { id: string; name: string } | null;
@@ -365,6 +367,9 @@ export async function fahrzeugFindenOderAnlegen(kennzeichen: string, kundeId: st
 // Mails rund um den Termin
 // ---------------------------------------------------------------------------
 
+/** So lange stehen Abgabe und Abholung im Kalender des Kunden. */
+const KALENDER_MIN = 15;
+
 export function terminLink(t: Pick<Termin, "token">) {
   return `${ENV.siteUrl}/t/${t.token}`;
 }
@@ -380,7 +385,7 @@ function terminFakten(t: GeplanterTermin, firma: Einstellungen["firma"]): [strin
 
 async function kundenMail(
   t: GeplanterTermin,
-  art: "eingang" | "eingang_eng" | "gegenvorschlag" | "bestaetigt" | "abgelehnt" | "zeit_abgelehnt" | "storniert" | "zeit_abgesagt" | "verschoben" | "erinnerung",
+  art: "eingang" | "eingang_eng" | "gegenvorschlag" | "bestaetigt" | "abgelehnt" | "zeit_abgelehnt" | "storniert" | "zeit_abgesagt" | "verschoben" | "erinnerung" | "abholung",
 ) {
   if (!t.kunde?.email) return;
   const e = await einstellungen();
@@ -398,6 +403,7 @@ async function kundenMail(
     wunschzeit: t.wunsch_beginn ? `am ${datumLangText(t.wunsch_beginn)} um ${zeit(t.wunsch_beginn)} Uhr` : "zu Ihrer Wunschzeit",
     frei_bis: t.halten_bis ? `bis ${datumLangText(t.halten_bis)}, ${zeit(t.halten_bis)} Uhr,` : "",
     frist: String(buchung.stornoFristStd),
+    abholung: t.abholung_am ? `am ${datumLangText(t.abholung_am)} ab ${zeit(t.abholung_am)} Uhr` : "",
   });
   const absatz = (text: string | null | undefined) => (text?.trim() ? [{ art: "absatz" as const, text: text.trim() }] : []);
   const bausteine: Baustein[] = {
@@ -417,10 +423,15 @@ async function kundenMail(
     zeit_abgesagt: [...absatz(m.text), ...absatz(m.schluss)],
     storniert: [...absatz(m.text), { art: "link" as const, text: "Einen neuen Termin können Sie jederzeit [online anfragen].", url: `${ENV.siteUrl}/termin` }],
     erinnerung: [...absatz(m.text), { art: "link" as const, text: "Falls etwas dazwischenkommt, können Sie [den Termin online absagen].", url: link }],
+    abholung: [...absatz(m.text), { art: "link" as const, text: "Sie können [Ihren Auftrag online ansehen].", url: link }, ...absatz(m.schluss)],
   }[art];
 
   const { text, html } = await mail(firma, { bausteine });
-  const mitKalender = art === "bestaetigt" || art === "verschoben" || art === "storniert" || art === "zeit_abgesagt";
+  const mitKalender = art === "bestaetigt" || art === "verschoben" || art === "storniert" || art === "zeit_abgesagt" || art === "abholung";
+  // Im Kalender des Kunden stehen nur Abgabe und (später) Abholung, nie die Arbeitszeit: Er holt das Auto, wenn
+  // wir uns melden, nicht zum geplanten Ende. Die Abholung ist ein eigener Eintrag (eigene UID).
+  const abholung = art === "abholung" && t.abholung_am ? new Date(t.abholung_am) : null;
+  const kalBeginn = abholung ?? new Date(t.beginn);
   const ergebnis = await mailer().senden({
     an: t.kunde.email,
     betreff: m.betreff,
@@ -430,14 +441,14 @@ async function kundenMail(
     anhaenge: mitKalender
       ? [
           {
-            dateiname: "termin.ics",
+            dateiname: abholung ? "abholung.ics" : "termin.ics",
             typ: "text/calendar",
             inhalt: Buffer.from(
               ics({
-                uid: t.id,
-                beginn: new Date(t.beginn),
-                ende: new Date(t.ende),
-                titel: `${t.leistung_name} bei ${firma.name}`,
+                uid: abholung ? `${t.id}-abholung` : t.id,
+                beginn: kalBeginn,
+                ende: new Date(kalBeginn.getTime() + KALENDER_MIN * 60000),
+                titel: `${abholung ? "Auto abholen" : "Auto abgeben"}: ${t.leistung_name} bei ${firma.name}`,
                 ort: `${firma.name}, ${firma.strasse}, ${firma.plz} ${firma.ort}`,
                 beschreibung: `${firma.hinweisAnfahrt}\nTermin ansehen: ${link}\nTelefon: ${firma.telefon}`,
                 storniert: art === "storniert" || art === "zeit_abgesagt",
@@ -1409,6 +1420,26 @@ async function auftragArchivPdf(terminId: string): Promise<string | null> {
     await fehlerMelden(error, "Werkstattauftrag fürs Archiv als PDF ablegen");
     return null;
   }
+}
+
+/**
+ * Abholtermin an den Kunden, wenn das Auto fertig ist (Büro oder Inhaber): ab wann er es holen kann, mit eigenem
+ * Kalendereintrag. Erneut senden überschreibt die Zeit; der Kunde bekommt eine neue Mail.
+ */
+export async function abholungSenden(id: string, datum: string, uhrzeit: string, vonBenutzer: string): Promise<{ gesendet: boolean }> {
+  const t = await terminLaden(id);
+  if (!t) throw new TerminFehler("Diesen Termin gibt es nicht mehr.");
+  const g = geplant(t);
+  if (!["bestaetigt", "erledigt"].includes(g.status)) throw new TerminFehler("Einen Abholtermin gibt es nur für bestätigte oder erledigte Termine.");
+  const ab = berlin(datum, uhrzeit);
+  if (ab.getTime() < new Date(g.beginn).getTime()) throw new TerminFehler("Die Abholung liegt vor der Abgabe. Bitte Datum und Uhrzeit prüfen.");
+  await db().from("termine").update({ abholung_am: ab.toISOString() }).eq("id", id);
+  const neu = { ...g, abholung_am: ab.toISOString() };
+  await kundenMail(neu, "abholung");
+  const wann = `${datumLangText(neu.abholung_am)}, ${zeit(neu.abholung_am)} Uhr`;
+  await verlauf("termin", id, g.kunde?.email ? `Abholtermin an den Kunden gesendet: ab ${wann}` : `Abholung ab ${wann} eingetragen (keine E-Mail-Adresse)`, vonBenutzer);
+  await melden("termin.abholung", { ...ereignisDaten(neu), abholung_am: neu.abholung_am });
+  return { gesendet: Boolean(g.kunde?.email) };
 }
 
 /** Erinnerung 24 Stunden vorher (aus dem Takt aufgerufen). */
