@@ -356,7 +356,7 @@ function auftragWerte(t: AuftragTermin): Record<string, string> {
     fahrzeug: fahrzeugAngabe(t.fahrzeug),
     fuer_fahrzeug: fuerFahrzeug(t.fahrzeug),
     grenze_satz: t.auftrag_kostengrenze_cent != null ? `Wird es teurer als ${euro(t.auftrag_kostengrenze_cent)}, fragen wir Sie vorher.` : "",
-    termin_satz: t.beginn ? `Ihr Termin ist am ${datumLangText(t.beginn)} um ${zeit(t.beginn)} Uhr.` : "Den Termin vereinbaren wir noch mit Ihnen.",
+    termin_satz: t.beginn ? `Bitte bringen Sie Ihr Auto am ${datumLangText(t.beginn)} um ${zeit(t.beginn)} Uhr zu uns.` : "Den Termin vereinbaren wir noch mit Ihnen.",
     erteilt: t.auftrag_erteilt_am ? `${erteiltText(t).replace(/^Erteilt am /, "Sie haben ihn am ")} erteilt.` : "",
   };
 }

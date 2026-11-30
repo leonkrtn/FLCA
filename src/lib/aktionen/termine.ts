@@ -13,6 +13,7 @@ import { db, DbFehler } from "../supabase/admin";
 import { datum } from "../format";
 import { kalenderHref, kalLesen, mitKal } from "../kalender-ansicht";
 import {
+  abholungSenden,
   ablehnen,
   bestaetigen,
   einplanen,
@@ -141,6 +142,19 @@ export async function verschiebenAktion(id: string, _v: Ergebnis, fd: FormData):
     await verschieben(id, datum, uhrzeit, b.id, ja(fd, "ueberbuchen"));
     neuLaden(id);
     return { status: "ok", meldung: "Verschoben." };
+  });
+}
+
+/** Abholtermin an den Kunden, wenn das Auto fertig ist (Büro und Inhaber, Recht „termine“). */
+export async function abholungAktion(id: string, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {
+  return mitFehlertext(fd, async () => {
+    const b = await benutzerMitRecht("termine");
+    const datum = text(fd, "datum", 10);
+    const uhrzeit = text(fd, "uhrzeit", 5);
+    if (!istDatum(datum) || !/^\d{2}:\d{2}$/.test(uhrzeit)) return { status: "fehler", meldung: "Bitte Datum und Uhrzeit angeben." };
+    const { gesendet } = await abholungSenden(id, datum, uhrzeit, b.id);
+    neuLaden(id);
+    return { status: "ok", meldung: gesendet ? "Abholtermin gesendet." : "Eingetragen. Ohne E-Mail-Adresse ging keine Mail raus." };
   });
 }
 

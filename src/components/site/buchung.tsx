@@ -5,7 +5,6 @@ import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { anfrageSenden } from "@/app/(site)/termin/actions";
 import { Haken } from "@/components/icons";
 import { FALLE, LEER } from "@/lib/forms";
-import { dauerText } from "@/lib/format";
 
 type LeistungKurz = {
   id: string;
@@ -14,7 +13,6 @@ type LeistungKurz = {
   kurz: string;
   preis_cent: number | null;
   preis_ab: boolean;
-  dauer_min: number;
   kategorie: string;
   /** Laufendes Angebot: preis_cent ist schon der Angebotspreis, listen_cent der durchgestrichene. */
   listen_cent: number | null;
@@ -92,7 +90,6 @@ export function Buchung({ leistungen, vorauswahl, telefon }: { leistungen: Leist
   // Jede Änderung der Auswahl lädt neu; ältere Antworten, die später ankommen, werden verworfen.
   const anfrage = useRef(0);
   const gewaehlt = leistungen.filter((l) => ids.includes(l.id));
-  const dauer = gewaehlt.reduce((s, l) => s + l.dauer_min, 0);
   const namen = gewaehlt.map((l) => l.name).join(", ");
 
   useEffect(() => {
@@ -195,9 +192,7 @@ export function Buchung({ leistungen, vorauswahl, telefon }: { leistungen: Leist
             <div className="flex min-h-16 items-center justify-between gap-4 rounded-md bg-flaeche px-4 py-3 ring-1 ring-tinte/40">
               <span className="min-w-0">
                 <span className="font-semibold">{namen}</span>
-                <span className="block text-sm text-grau">
-                  {dauerText(dauer)} · <span className="zahlen">{summenPreis(gewaehlt)}</span>
-                </span>
+                <span className="zahlen block text-sm text-grau">{summenPreis(gewaehlt)}</span>
               </span>
               <button type="button" onClick={() => setListeOffen(true)} className="knopf knopf-rahmen knopf-klein shrink-0">
                 {gewaehlt.length < MAX_LEISTUNGEN ? "ändern oder hinzufügen" : "ändern"}
@@ -230,10 +225,7 @@ export function Buchung({ leistungen, vorauswahl, telefon }: { leistungen: Leist
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="font-semibold">{l.name}</span>
-                          <span className={`block text-sm ${an ? "opacity-70" : "text-grau"}`}>
-                            {dauerText(l.dauer_min)}
-                            {l.angebot ? <span className="zahlen font-semibold text-tinte"> · {l.angebot}</span> : null}
-                          </span>
+                          {l.angebot ? <span className="zahlen block text-sm font-semibold text-tinte">{l.angebot}</span> : null}
                         </span>
                         <span className={`zahlen shrink-0 text-right ${l.preis_cent === null ? `text-sm ${an ? "opacity-70" : "text-grau"}` : "font-semibold"}`}>
                           <Preis l={l} />
@@ -253,7 +245,7 @@ export function Buchung({ leistungen, vorauswahl, telefon }: { leistungen: Leist
                 </span>
                 <span className="text-grau">
                   {" "}
-                  · {dauerText(dauer)} · <span className="zahlen">{summenPreis(gewaehlt)}</span>
+                  · <span className="zahlen">{summenPreis(gewaehlt)}</span>
                 </span>
               </span>
               <button type="button" onClick={weiter} className="knopf knopf-dunkel knopf-klein shrink-0">
@@ -265,7 +257,8 @@ export function Buchung({ leistungen, vorauswahl, telefon }: { leistungen: Leist
           )}
         </Schritt>
 
-        <Schritt nummer={2} titel="Tag und Uhrzeit" aktiv={gewaehlt.length > 0 && !uhrzeit} id="schritt-termin">
+        {/* Die Uhrzeit ist die Abgabe des Autos. Eine Dauer steht bewusst nirgends: Wann es fertig ist, sagen wir. */}
+        <Schritt nummer={2} titel="Abgabe: Tag und Uhrzeit" aktiv={gewaehlt.length > 0 && !uhrzeit} id="schritt-termin">
           {!gewaehlt.length ? (
             <p className="text-grau">Wählen Sie zuerst eine Leistung, dann zeigen wir die freien Zeiten.</p>
           ) : (
@@ -488,17 +481,12 @@ export function Buchung({ leistungen, vorauswahl, telefon }: { leistungen: Leist
               <div>
                 <dt className="text-sm text-grau">Zusammen</dt>
                 <dd className="zahlen">
-                  {summenPreis(gewaehlt)} · {dauerText(dauer)}
+                  {summenPreis(gewaehlt)}
                 </dd>
-              </div>
-            ) : gewaehlt.length ? (
-              <div>
-                <dt className="text-sm text-grau">Dauer</dt>
-                <dd>{dauerText(dauer)}</dd>
               </div>
             ) : null}
             <div>
-              <dt className="text-sm text-grau">Termin</dt>
+              <dt className="text-sm text-grau">Abgabe</dt>
               <dd className="zahlen">{datum && uhrzeit ? `${tm.format(alsDatum(datum))} · ${uhrzeit} Uhr` : "–"}</dd>
             </div>
           </dl>

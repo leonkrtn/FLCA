@@ -16,6 +16,7 @@ export type MailVorlage =
   | "termin_zeit_abgesagt"
   | "termin_storniert"
   | "termin_erinnerung"
+  | "termin_abholung"
   | "auftrag_freigabe"
   | "auftrag_kopie"
   | "auftrag_bestaetigung"
@@ -56,6 +57,7 @@ export const MAIL_VORLAGEN: { schluessel: MailVorlage; titel: string; wann: stri
   { schluessel: "termin_zeit_abgesagt", titel: "Termin abgesagt, Auftrag bleibt", wann: "Nur der Termin wird abgesagt, der Auftrag bleibt", gruppe: "Termine" },
   { schluessel: "termin_storniert", titel: "Termin abgesagt", wann: "Termin wird abgesagt", gruppe: "Termine" },
   { schluessel: "termin_erinnerung", titel: "Erinnerung am Vortag", wann: "Am Tag vor dem Termin", gruppe: "Termine" },
+  { schluessel: "termin_abholung", titel: "Abholtermin", wann: "Auto ist fertig, Büro oder Inhaber schickt die Zeit zum Abholen (mit Kalenderdatei)", gruppe: "Termine" },
   { schluessel: "auftrag_freigabe", titel: "Auftrag zur Freigabe", wann: "Werkstattauftrag an den Kunden, noch nicht erteilt", gruppe: "Werkstattauftrag" },
   { schluessel: "auftrag_kopie", titel: "Auftrag (Kopie)", wann: "Erteilter Werkstattauftrag wird erneut gesendet", gruppe: "Werkstattauftrag" },
   { schluessel: "auftrag_bestaetigung", titel: "Auftragsbestätigung", wann: "Kunde hat den Auftrag erteilt", gruppe: "Werkstattauftrag" },
@@ -79,25 +81,25 @@ export const MAIL_VORLAGEN: { schluessel: MailVorlage; titel: string; wann: stri
 export const MAIL_STANDARD: Record<MailVorlage, MailText> = {
   termin_eingang: {
     betreff: "Ihre Terminanfrage für {leistung}",
-    text: "Hallo {name},\n\nvielen Dank für Ihre Anfrage. Wir haben sie erhalten und halten Ihnen den Termin am {datum} um {uhrzeit} Uhr für {leistung} ({fahrzeug}) frei.\n\nSobald wir den Termin bestätigt haben, bekommen Sie eine zweite Mail von uns, meistens noch am selben Tag.",
+    text: "Hallo {name},\n\nvielen Dank für Ihre Anfrage. Wir haben sie erhalten und halten Ihnen den Termin für {leistung} ({fahrzeug}) frei: Abgabe am {datum} um {uhrzeit} Uhr.\n\nSobald wir den Termin bestätigt haben, bekommen Sie eine zweite Mail von uns, meistens noch am selben Tag.",
   },
   termin_eingang_eng: {
     betreff: "Ihre Terminanfrage für {leistung}",
-    text: "Hallo {name},\n\nvielen Dank für Ihre Anfrage für {leistung} am {datum} um {uhrzeit} Uhr. Zu dieser Zeit ist es bei uns leider schon eng.\n\nWir schauen, ob es trotzdem klappt, und melden uns meistens noch am selben Tag bei Ihnen, entweder mit einer Zusage oder mit einem anderen Terminvorschlag.",
+    text: "Hallo {name},\n\nvielen Dank für Ihre Anfrage für {leistung} mit Abgabe am {datum} um {uhrzeit} Uhr. Zu dieser Zeit ist es bei uns leider schon eng.\n\nWir schauen, ob es trotzdem klappt, und melden uns meistens noch am selben Tag bei Ihnen, entweder mit einer Zusage oder mit einem anderen Terminvorschlag.",
   },
   termin_gegenvorschlag: {
     betreff: "Terminvorschlag: {datum}, {uhrzeit} Uhr",
-    text: "Hallo {name},\n\n{wunschzeit} klappt es bei uns leider nicht. Wir können Ihnen aber {datum} um {uhrzeit} Uhr für {leistung} anbieten und halten Ihnen den Termin {frei_bis} frei.",
+    text: "Hallo {name},\n\n{wunschzeit} klappt es bei uns leider nicht. Wir können Ihnen aber {datum} um {uhrzeit} Uhr als Abgabe für {leistung} anbieten und halten Ihnen den Termin {frei_bis} frei.",
     schluss: "Sie können uns auch gerne anrufen: {telefon}",
   },
   termin_bestaetigt: {
-    betreff: "Ihr Termin am {datum} um {uhrzeit} Uhr",
-    text: "Hallo {name},\n\nIhr Termin für {leistung} ({fahrzeug}) am {datum} um {uhrzeit} Uhr ist bestätigt. Die Kalenderdatei hängt an dieser Mail.\n\nSie finden uns in der {adresse}. {anfahrt}",
+    betreff: "Ihr Termin: Abgabe am {datum} um {uhrzeit} Uhr",
+    text: "Hallo {name},\n\nIhr Termin für {leistung} ({fahrzeug}) ist bestätigt. Bitte bringen Sie Ihr Auto am {datum} um {uhrzeit} Uhr zu uns. Sobald es fertig ist, melden wir uns mit einer Zeit zum Abholen. Die Kalenderdatei hängt an dieser Mail.\n\nSie finden uns in der {adresse}. {anfahrt}",
     schluss: "Bis {frist} Stunden vorher können Sie kostenlos absagen.",
   },
   termin_verschoben: {
     betreff: "Ihr Termin ist verschoben: {datum}, {uhrzeit} Uhr",
-    text: "Hallo {name},\n\nwir haben Ihren Termin für {leistung} verschoben. Der neue Termin ist am {datum} um {uhrzeit} Uhr. Die aktualisierte Kalenderdatei hängt an dieser Mail.",
+    text: "Hallo {name},\n\nwir haben Ihren Termin für {leistung} verschoben. Bitte bringen Sie Ihr Auto jetzt am {datum} um {uhrzeit} Uhr zu uns. Die aktualisierte Kalenderdatei hängt an dieser Mail.",
   },
   termin_abgelehnt: {
     betreff: "Ihre Terminanfrage für {leistung}",
@@ -119,8 +121,13 @@ export const MAIL_STANDARD: Record<MailVorlage, MailText> = {
     text: "Hallo {name},\n\nIhr Termin am {datum} um {uhrzeit} Uhr für {leistung} ist abgesagt.",
   },
   termin_erinnerung: {
-    betreff: "Erinnerung an Ihren Termin morgen um {uhrzeit} Uhr",
-    text: "Hallo {name},\n\nwir möchten Sie kurz an Ihren Termin morgen, {datum}, um {uhrzeit} Uhr erinnern ({leistung}).\n\nSie finden uns in der {adresse}. {anfahrt}",
+    betreff: "Erinnerung: Abgabe Ihres Autos morgen um {uhrzeit} Uhr",
+    text: "Hallo {name},\n\nwir möchten Sie kurz an Ihren Termin erinnern: Morgen, {datum}, um {uhrzeit} Uhr bringen Sie Ihr Auto für {leistung} zu uns.\n\nSie finden uns in der {adresse}. {anfahrt}",
+  },
+  termin_abholung: {
+    betreff: "Ihr Auto ist fertig: Abholung {abholung}",
+    text: "Hallo {name},\n\nIhr Auto ({fahrzeug}) ist fertig. Sie können es {abholung} bei uns abholen. Die Kalenderdatei hängt an dieser Mail.\n\nSie finden uns in der {adresse}.",
+    schluss: "Passt Ihnen die Zeit nicht, rufen Sie uns einfach an: {telefon}",
   },
   auftrag_freigabe: {
     betreff: "Werkstattauftrag {nummer} zur Freigabe",
@@ -160,7 +167,7 @@ export const MAIL_STANDARD: Record<MailVorlage, MailText> = {
   },
   radwechsel: {
     betreff: "Zeit für die {reifen}",
-    text: "Hallo {name},\n\nbald ist es wieder Zeit für die {reifen}. Ihre {raeder} {fuer_fahrzeug} liegen bei uns bereit. {dauer}",
+    text: "Hallo {name},\n\nbald ist es wieder Zeit für die {reifen}. Ihre {raeder} {fuer_fahrzeug} liegen bei uns bereit.",
   },
   bewerbung: {
     betreff: "Ihre Bewerbung bei {firma}",
@@ -189,11 +196,12 @@ export const MAIL_PLATZHALTER: [string, string][] = [
   ["anfahrt", "Hinweis zur Anfahrt (Einstellungen → Firma)"],
   ["leistung", "Leistungen des Termins"],
   ["datum", "Tag des Termins, z. B. „Montag, 1. Dezember“"],
-  ["uhrzeit", "Uhrzeit des Termins"],
+  ["uhrzeit", "Uhrzeit des Termins (Abgabe des Autos)"],
   ["fahrzeug", "Marke, Modell und Kennzeichen"],
   ["fuer_fahrzeug", "„für Ihr Fahrzeug …“ mit Marke, Modell und Kennzeichen"],
   ["wunschzeit", "„am … um … Uhr“ oder „zu Ihrer Wunschzeit“"],
   ["frei_bis", "„bis …“, solange der Vorschlag gehalten wird"],
+  ["abholung", "„am … ab … Uhr“, ab wann das fertige Auto abgeholt werden kann"],
   ["frist", "Stunden, bis zu denen kostenlos abgesagt werden kann"],
   ["nummer", "Nummer von Auftrag, Kostenvoranschlag oder Rechnung"],
   ["betrag", "Betrag von Auftrag, Kostenvoranschlag oder Rechnung"],
@@ -207,7 +215,6 @@ export const MAIL_PLATZHALTER: [string, string][] = [
   ["storniert", "Satz, welche Rechnung storniert wird"],
   ["reifen", "Winterreifen oder Sommerreifen"],
   ["raeder", "Winterräder oder Sommerräder"],
-  ["dauer", "Dauer des Radwechsels laut Preisliste, als Satz"],
   ["stelle", "Stelle der Bewerbung"],
   ["monat", "Monat des Versands an den Steuerberater"],
   ["anzahl", "Anzahl der Rechnungen im Monat"],
@@ -233,6 +240,7 @@ export const MAIL_PLATZHALTER_JE: Record<MailVorlage, string[]> = {
   termin_zeit_abgesagt: TERMIN,
   termin_storniert: TERMIN,
   termin_erinnerung: TERMIN,
+  termin_abholung: [...TERMIN, "abholung"],
   auftrag_freigabe: AUFTRAG,
   auftrag_kopie: AUFTRAG,
   auftrag_bestaetigung: [...AUFTRAG, "erteilt"],
@@ -241,7 +249,7 @@ export const MAIL_PLATZHALTER_JE: Record<MailVorlage, string[]> = {
   rechnung_korrektur: [...BELEG, "zahlung", "ersetzt"],
   rechnung_storno: [...BELEG, "storniert"],
   bewertung: ["name", "leistung", ...ALLGEMEIN],
-  radwechsel: ["name", "reifen", "raeder", "fuer_fahrzeug", "dauer", ...ALLGEMEIN],
+  radwechsel: ["name", "reifen", "raeder", "fuer_fahrzeug", ...ALLGEMEIN],
   bewerbung: ["name", "stelle", ...ALLGEMEIN],
   datev: ["monat", "anzahl", ...ALLGEMEIN],
   intern_anfrage: ["leistung", "belegt", "name", "datum", "uhrzeit", "firma"],

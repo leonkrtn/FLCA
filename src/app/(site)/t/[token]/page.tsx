@@ -46,7 +46,9 @@ export default async function KundenTermin({ params }: { params: Promise<{ token
     ? ["Unser Vorschlag", `${t.wunsch_beginn ? `Am ${datumLangText(t.wunsch_beginn)} um ${zeit(t.wunsch_beginn)} Uhr` : "Zu Ihrer Wunschzeit"} klappt es leider nicht. Passt Ihnen dieser Termin?`]
     : t.status === "angefragt" && t.wunschzeit_frei === false
       ? ["Angefragt", "Zu dieser Zeit ist es bei uns eng. Wir melden uns mit einer Zusage oder einem anderen Vorschlag."]
-      : STATUS[t.status];
+      : t.status === "bestaetigt" && t.abholung_am
+        ? ["Fertig", "Ihr Auto ist fertig. Sie können es zur unten genannten Zeit abholen."]
+        : STATUS[t.status];
   const absagbar =
     t.status === "angefragt" || (t.status === "bestaetigt" && t.beginn !== null && new Date(t.beginn).getTime() - jetztMs() >= buchung.stornoFristStd * 3600000);
 
@@ -59,8 +61,15 @@ export default async function KundenTermin({ params }: { params: Promise<{ token
         {erklaerung}
       </p>
       <dl className="grid gap-y-4 border-t border-grau-hell pt-5 sm:grid-cols-[10rem_minmax(0,1fr)]">
-        <dt className="text-grau">{vorschlag ? "Vorschlag" : "Wann"}</dt>
+        {/* Die Uhrzeit ist die Abgabe des Autos, keine Dauer: Abholen kann der Kunde, wenn wir uns melden. */}
+        <dt className="text-grau">{vorschlag ? "Vorschlag Abgabe" : "Abgabe"}</dt>
         <dd className="font-semibold">{t.beginn ? `${datumLangText(t.beginn)}, ${zeit(t.beginn)} Uhr` : "wird noch vereinbart"}</dd>
+        {t.abholung_am && ["bestaetigt", "erledigt"].includes(t.status) ? (
+          <>
+            <dt className="text-grau">Abholung</dt>
+            <dd className="font-semibold">ab {datumLangText(t.abholung_am)}, {zeit(t.abholung_am)} Uhr</dd>
+          </>
+        ) : null}
         {vorschlag && t.vorschlag_nachricht ? (
           <>
             <dt className="text-grau">Nachricht</dt>

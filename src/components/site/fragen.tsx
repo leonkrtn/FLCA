@@ -4,7 +4,6 @@ import type { Einstellungen } from "@/lib/einstellungen";
 export function Fragen({ e }: { e: Einstellungen }) {
   const fragen: [string, string][] = [
     ["Brauche ich einen Termin?", "Am besten ja, dann steht ein Platz für Sie bereit. Kurzfristige Termine sind oft möglich, rufen Sie einfach an."],
-    ["Wie lange dauert ein Radwechsel?", "In der Regel etwa 30 Minuten. Sie können in der Zeit warten."],
     ["Lagern Sie meine Räder ein?", "Ja. Wir notieren Profiltiefe und Zustand und erinnern Sie zum nächsten Saisonwechsel."],
     ["Sind die Preise wirklich fest?", "Ja. Die Preise auf dieser Seite sind Endpreise inklusive Mehrwertsteuer. Bei Reparaturen und Inspektionen nennen wir Ihnen den Preis, bevor wir anfangen."],
     ["Wie kann ich bezahlen?", "Bar oder per Überweisung. Auf der Rechnung ist ein QR-Code, den Ihre Banking-App lesen kann."],

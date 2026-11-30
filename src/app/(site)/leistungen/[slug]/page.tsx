@@ -6,7 +6,7 @@ import { Zurueck } from "@/components/icons";
 import { AngebotsChip, AngebotsPreisText } from "@/components/site/angebot";
 import { laufendeAngebote } from "@/lib/angebote/daten";
 import { countdownKnapp } from "@/lib/angebote/preise";
-import { absaetze, dauerText, preis } from "@/lib/format";
+import { absaetze, preis } from "@/lib/format";
 import { oeffentlicheLeistungen } from "@/lib/inhalte";
 import { websiteDatei } from "@/lib/supabase/admin";
 import { berlinDatum } from "@/lib/zeit";
@@ -31,7 +31,6 @@ export default async function LeistungSeite({ params }: { params: Promise<{ slug
   const angebot = l.angebot ? angebote.find((a) => a.id === l.angebot!.id) : undefined;
   const countdown = countdownKnapp(l.angebot?.bis ?? null, berlinDatum());
   const bild = websiteDatei(l.bild_pfad);
-  const dauer = dauerText(l.dauer_min, true);
   return (
     <div className="rand grid gap-10 pb-24 pt-8 md:grid-cols-12 md:pt-14">
       <div className="md:col-span-7">
@@ -44,16 +43,13 @@ export default async function LeistungSeite({ params }: { params: Promise<{ slug
             <p key={a.slice(0, 24)}>{a}</p>
           ))}
         </div>
-        <dl className="mt-10 grid max-w-md grid-cols-2 border-t border-grau-hell pt-4">
+        {/* Keine Dauer: Kunden geben das Auto ab und holen es, wenn wir uns melden. */}
+        <dl className="mt-10 max-w-md border-t border-grau-hell pt-4">
           <div>
             <dt className="text-sm text-grau">Preis</dt>
             <dd className="zahlen text-2xl">
               <AngebotsPreisText l={l} />
             </dd>
-          </div>
-          <div>
-            <dt className="text-sm text-grau">Dauer</dt>
-            <dd className="text-lg">{dauer}</dd>
           </div>
         </dl>
         {l.angebot ? (
