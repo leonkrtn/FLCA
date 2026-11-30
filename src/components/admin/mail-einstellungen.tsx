@@ -147,11 +147,12 @@ export async function MailEinstellungen({ b }: { b: Benutzer }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-linie align-top">
-                {leute.map((x) => (
-                  <tr key={x.id} className={x.aktiv ? "" : "opacity-60"}>
+                {/* Deaktivierte nur unter Einstellungen → Deaktivierte Konten; das Speichern überspringt fehlende Zeilen */}
+                {aktive.map((x) => (
+                  <tr key={x.id}>
                     <td className="py-2 pr-3">
                       <span className="font-semibold">{x.name || x.email}</span>
-                      <span className="block text-grau">{rollenName(x.rolle)}{x.aktiv ? "" : ", deaktiviert"}</span>
+                      <span className="block text-grau">{rollenName(x.rolle)}</span>
                     </td>
                     <td className="py-2 pr-3">
                       <span className="flex items-center gap-1">

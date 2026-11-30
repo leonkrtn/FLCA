@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import { benutzerMitRecht, PASSWORT_WECHSELN } from "../auth";
+import { benutzerMitRecht, PASSWORT_WECHSELN, STARTPASSWORT } from "../auth";
 import { ENV } from "../env";
 import { melden } from "../ereignisse";
 import { type Ergebnis, ja, text, zahl } from "../forms";
@@ -80,7 +80,7 @@ export async function einladen(_v: Ergebnis, fd: FormData): Promise<Ergebnis> {
           password: startpasswort,
           email_confirm: true,
           user_metadata: { name },
-          app_metadata: { [PASSWORT_WECHSELN]: true },
+          app_metadata: { [PASSWORT_WECHSELN]: true, [STARTPASSWORT]: startpasswort },
         })
       : await db().auth.admin.inviteUserByEmail(email, { data: { name }, redirectTo: `${ENV.siteUrl}/login/passwort-setzen` });
     if (error || !data.user) return { status: "fehler", meldung: error ? kontoFehler(error) : "Das Konto konnte nicht angelegt werden." };
@@ -115,7 +115,7 @@ export async function startpasswortVergeben(id: string, _v: Ergebnis, fd: FormDa
     const { error } = await db().auth.admin.updateUserById(id, {
       password: startpasswort,
       email_confirm: true,
-      app_metadata: { [PASSWORT_WECHSELN]: true },
+      app_metadata: { [PASSWORT_WECHSELN]: true, [STARTPASSWORT]: startpasswort },
     });
     if (error) return { status: "fehler", meldung: kontoFehler(error) };
     neu();
@@ -170,7 +170,7 @@ export async function personDeaktivieren(id: string, _v: Ergebnis, fd: FormData)
     await db().from("profile").update({ aktiv: false }).eq("id", id);
     neu();
     const folgen = terminText(termine);
-    return { status: "ok", meldung: `${p.name} ist deaktiviert und kann sich nicht mehr anmelden.${folgen ? ` ${folgen}.` : ""}` };
+    return { status: "ok", meldung: `${p.name} ist deaktiviert und kann sich nicht mehr anmelden. Zu finden unter Einstellungen → Deaktivierte Konten.${folgen ? ` ${folgen}.` : ""}` };
   });
 }
 
@@ -205,8 +205,24 @@ export async function personLoeschen(id: string, _v: Ergebnis, fd: FormData): Pr
     neu();
     return { status: "ok", meldung: `${p.name} ist gelöscht.` };
   });
-  if (ergebnis.status === "ok") redirect("/admin/mitarbeiter?ansicht=personen");
+  // Deaktivierte stehen nur unter Einstellungen; von dort gelöscht bleibt man dort
+  if (ergebnis.status === "ok") redirect(fd.get("zurueck") === "konten" ? "/admin/einstellungen?bereich=konten" : "/admin/mitarbeiter?ansicht=personen");
   return ergebnis;
+}
+
+/** Telefonnummer einer Person (für WhatsApp „Start im Team“). Inhaber und Büro, das Büro nur bei Mitarbeitern. */
+export async function telefonSpeichern(id: string, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {
+  return sicher(fd, async () => {
+    const b = await benutzerMitRecht("team");
+    // Die eigene Nummer darf jeder eintragen; für andere gelten dieselben Regeln wie beim Deaktivieren
+    const p = id === b.id ? null : await verwaltbarePerson(b, id);
+    if (typeof p === "string") return { status: "fehler", meldung: p };
+    const telefon = text(fd, "telefon", 40);
+    if (telefon && telefon.replace(/\D/g, "").length < 6) return { status: "fehler", meldung: "Bitte eine vollständige Handynummer eingeben.", fehler: { telefon: "Unvollständig" } };
+    await db().from("profile").update({ telefon }).eq("id", id);
+    neu();
+    return { status: "ok", meldung: telefon ? "Telefonnummer gespeichert." : "Telefonnummer entfernt." };
+  });
 }
 
 /** Personalsachen (Rolle, Konto, Urlaubsanspruch, Zeiterfassung): nur der Inhaber. */
@@ -226,7 +242,7 @@ export async function profilSpeichern(id: string, _v: Ergebnis, fd: FormData): P
       .update({
         name,
         mail_name: mailName,
-        telefon: text(fd, "telefon", 40),
+        // telefon nur über telefonSpeichern (darf auch das Büro)
         rolle,
         // aktiv nur über personDeaktivieren/personAktivieren: Dort gehen auch Termine und Stempeluhr mit
         zeiterfassung: ja(fd, "zeiterfassung"),

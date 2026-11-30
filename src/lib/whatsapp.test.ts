@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fahrzeugText, kvVorlage, rechnungVorlage, terminVorlage, WHATSAPP_STANDARD, WHATSAPP_VORLAGEN, whatsappText } from "./whatsapp";
+import { fahrzeugText, kvVorlage, rechnungVorlage, terminVorlage, WHATSAPP_STANDARD, WHATSAPP_VORLAGEN, whatsappText, zeilenText } from "./whatsapp";
 
 // Dienstag, 24.11.2026, 10:00 in Berlin
 const jetzt = new Date("2026-11-24T09:00:00Z");
@@ -84,5 +84,25 @@ describe("Text füllen", () => {
 
   it("jede Vorlage hat einen Standardtext", () => {
     for (const v of WHATSAPP_VORLAGEN) expect(WHATSAPP_STANDARD[v.schluessel].length).toBeGreaterThan(10);
+  });
+});
+
+describe("Start im Team", () => {
+  const werte = { vorname: "Marvin", firma: "FLC", link: "https://x/team", email: "m@x.de", datenschutz: "https://x/team/mehr" };
+
+  it("lässt Zeilen mit leerem Platzhalter ganz weg", () => {
+    const text = zeilenText(WHATSAPP_STANDARD.mitarbeiter_start, werte);
+    expect(text).not.toMatch(/\{\w+\}/);
+    expect(text).not.toContain("Startpasswort:");
+    // Zwischen Schritt 2 und 3 und in der Aufzählung keine Leerzeile
+    expect(text).toMatch(/m@x\.de\n3\./);
+    expect(text).toMatch(/Zeitkonto\. Das Gesetz verlangt diese Aufzeichnung\.\n- Was die App/);
+  });
+
+  it("setzt Startpasswort und Standort-Hinweis als eigene Zeilen", () => {
+    const text = zeilenText(WHATSAPP_STANDARD.mitarbeiter_start, { ...werte, zugang: "Startpasswort: FLCA2026", standort: "- Abstand beim Einstempeln" });
+    expect(text).toContain("m@x.de\nStartpasswort: FLCA2026\n3.");
+    expect(text).toContain("Aufzeichnung.\n- Abstand beim Einstempeln\n- Was die App");
+    expect(text.startsWith("Hallo Marvin, willkommen im Team bei FLC!")).toBe(true);
   });
 });

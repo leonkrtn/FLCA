@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { aktuellerBenutzer, mussPasswortWechseln, PASSWORT_WECHSELN, sicheresZiel } from "@/lib/auth";
+import { aktuellerBenutzer, mussPasswortWechseln, PASSWORT_WECHSELN, sicheresZiel, STARTPASSWORT } from "@/lib/auth";
 import { ENV } from "@/lib/env";
 import { type Ergebnis, istEmail, text } from "@/lib/forms";
 import { sicher } from "@/lib/sicher";
@@ -64,7 +64,7 @@ export async function passwortSetzen(_v: Ergebnis, fd: FormData): Promise<Ergebn
     }
     // Merker erst nach dem neuen Passwort löschen; app_metadata darf nur der Server ändern.
     if (mussPasswortWechseln(data.user)) {
-      const { error: fehler } = await db().auth.admin.updateUserById(data.user.id, { app_metadata: { [PASSWORT_WECHSELN]: false } });
+      const { error: fehler } = await db().auth.admin.updateUserById(data.user.id, { app_metadata: { [PASSWORT_WECHSELN]: false, [STARTPASSWORT]: null } });
       if (fehler) throw fehler;
     }
     return { status: "ok" };

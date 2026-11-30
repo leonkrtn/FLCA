@@ -38,7 +38,8 @@ export default async function Mitarbeiter({ searchParams }: { searchParams: Prom
   const sp = await searchParams;
   const ansicht: Ansicht = ANSICHTEN.includes(sp.ansicht as Ansicht) ? (sp.ansicht as Ansicht) : "wochenplan";
   const [{ data: profile }, { data: offen }] = await Promise.all([
-    db().from("profile").select("id, name, email, rolle, aktiv, zeiterfassung, nimmt_auftraege, urlaubstage").order("name"),
+    // Deaktivierte stehen nur unter Einstellungen → Deaktivierte Konten
+    db().from("profile").select("id, name, email, rolle, aktiv, zeiterfassung, nimmt_auftraege, urlaubstage").eq("aktiv", true).order("name"),
     db().from("abwesenheiten").select("id, profil_id, art, von, bis, von_zeit, bis_zeit, status, notiz").eq("status", "beantragt").order("von"),
   ]);
   const personen = (profile ?? []) as Profil[];
@@ -406,9 +407,7 @@ async function Personen({ personen, standortRecht, einladenRecht }: { personen: 
                 <td>{p.zeiterfassung ? "an" : "aus"}</td>
                 <td>{eingestempelt.has(p.id) ? <Marke ton="ok">eingestempelt</Marke> : null}</td>
                 <td>
-                  {!p.aktiv ? (
-                    <Marke ton="hell">deaktiviert</Marke>
-                  ) : zugang.get(p.id)?.stand === "startpasswort" ? (
+                  {zugang.get(p.id)?.stand === "startpasswort" ? (
                     <Marke ton="hell">Startpasswort</Marke>
                   ) : zugang.get(p.id)?.stand === "eingeladen" ? (
                     <Marke ton="hell">Einladung offen</Marke>
