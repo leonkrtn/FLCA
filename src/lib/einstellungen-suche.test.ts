@@ -19,7 +19,7 @@ describe("einstellungenSuchen", () => {
   it("verzeiht Tippfehler und halbe Wörter", () => {
     expect(erster("Öfnungszeiten")?.eintrag.bereich).toBe("zeiten");
     expect(erster("oeffnungzeiten")?.eintrag.bereich).toBe("zeiten");
-    expect(erster("Steuerbe")?.eintrag.bereich).toBe("automatik");
+    expect(erster("Steuerbe")?.eintrag.bereich).toBe("buchhaltung");
     expect(erster("Instagarm")?.eintrag.ziel).toBe("instagram");
   });
 

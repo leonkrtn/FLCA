@@ -9,13 +9,14 @@ import { MailEinstellungen } from "@/components/admin/mail-einstellungen";
 import { NummernkreisFormular } from "@/components/admin/nummernkreis";
 import { SystemcheckBereich } from "@/components/admin/systemcheck";
 import { TaktStatus } from "@/components/admin/takt-status";
-import { Abschnitt, Auswahl, Feld, Kopf, Leer, Marke, Reiter, Schalter, Tabelle, Textfeld } from "@/components/admin/ui";
+import { Abschnitt, Auswahl, Feld, GruppenLeiste, Kopf, Leer, Marke, Schalter, Tabelle, Textfeld } from "@/components/admin/ui";
 import {
   apiSchluesselAnlegen,
   apiSchluesselWiderrufen,
   automatikSpeichern,
   benachrichtigungSpeichern,
   buchungSpeichern,
+  datevSpeichern,
   fehlerErledigt,
   firmaSpeichern,
   mailTexteSpeichern,
@@ -31,8 +32,8 @@ import {
 import { archivLaden } from "@/lib/archiv";
 import { benutzerMitRecht, type Benutzer } from "@/lib/auth";
 import { AUFBEWAHRUNG_JAHRE } from "@/lib/mail/postfach";
-import { einstellungen, WOCHENTAGE } from "@/lib/einstellungen";
-import { BEREICHE, einstellungenVerzeichnis } from "@/lib/einstellungen-suche";
+import { type Einstellungen, einstellungen, WOCHENTAGE } from "@/lib/einstellungen";
+import { BEREICHE, GRUPPEN, einstellungenVerzeichnis } from "@/lib/einstellungen-suche";
 import { ENV } from "@/lib/env";
 import { EREIGNIS_TYPEN } from "@/lib/ereignisse";
 import { offeneFehlerAnzahl, protokollLaden } from "@/lib/fehlerprotokoll";
@@ -55,23 +56,43 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
   if (!alles) await benutzerMitRecht("rechnungen");
   // Deaktivierte Konten sieht auch das Büro: Es darf Mitarbeiter deaktivieren, also auch wiederfinden
   const konten = darf(b.rolle, "team");
+  // Am Handy wie die Einstellungen am iPhone: ohne gewählten Bereich nur die Liste, mit Bereich nur sein Inhalt
+  // und „← Einstellungen“. Ab xl stehen Liste und Inhalt nebeneinander, ohne Wahl mit dem ersten Bereich.
+  const gewaehlt = Boolean(sp.bereich);
   const bereich = alles ? (sp.bereich ?? "firma") : konten && sp.bereich === "konten" ? "konten" : "preise";
-  const sichtbar = BEREICHE.filter(([k]) => alles || k === "preise" || (k === "konten" && konten));
   const [e, offeneFehler] = await Promise.all([einstellungen(), alles ? offeneFehlerAnzahl() : 0]);
-  // Suchverzeichnis nur mit den Reitern, die diese Person sieht; so kommen auch keine fremden Werte in den Browser.
+  const sieht = (k: string) => alles || k === "preise" || (k === "konten" && konten);
+  const gruppen = GRUPPEN.map(([titel, bereiche]) => ({
+    titel,
+    eintraege: bereiche
+      .filter(([k]) => sieht(k))
+      .map(([k, t]) => ({ schluessel: k, href: `/admin/einstellungen?bereich=${k}`, text: t, anzahl: k === "fehler" ? offeneFehler : undefined })),
+  })).filter((g) => g.eintraege.length);
+  const titel = BEREICHE.find(([k]) => k === bereich)?.[1] ?? "Einstellungen";
+  // Suchverzeichnis nur mit den Bereichen, die diese Person sieht; so kommen auch keine fremden Werte in den Browser.
   const verzeichnis = einstellungenVerzeichnis({
     e,
     whatsapp: WHATSAPP_VORLAGEN.map((v) => ({ ...v, text: e.whatsapp[v.schluessel] || WHATSAPP_STANDARD[v.schluessel] })),
-  }).filter((x) => sichtbar.some(([k]) => k === x.bereich));
+  }).filter((x) => sieht(x.bereich));
+  const nurBreit = gewaehlt ? "hidden xl:block" : "";
   return (
     <>
-      <Kopf titel="Einstellungen" />
-      <EinstellungenSuche verzeichnis={verzeichnis} bereich={bereich} feld={sp.feld} />
-      <Reiter
-        aktiv={`/admin/einstellungen?bereich=${bereich}`}
-        eintraege={sichtbar.map(([k, t]) => ({ href: `/admin/einstellungen?bereich=${k}`, text: t, anzahl: k === "fehler" ? offeneFehler : undefined }))}
-      />
-
+      <div className={nurBreit}>
+        <Kopf titel="Einstellungen" />
+      </div>
+      {gewaehlt ? (
+        <div className="xl:hidden">
+          <Kopf titel={titel} zurueck={{ href: "/admin/einstellungen", text: "Einstellungen" }} />
+        </div>
+      ) : null}
+      {/* Bleibt im Bereich (nur ausgeblendet), denn es scrollt nach einem Treffer zum gesuchten Feld. Ohne Wahl
+          zählt kein Bereich als offen: Ein Treffer in „Firma“ öffnet dann den Bereich, statt ins Unsichtbare zu scrollen. */}
+      <div className={nurBreit}>
+        <EinstellungenSuche verzeichnis={verzeichnis} bereich={gewaehlt ? bereich : ""} feld={sp.feld} />
+      </div>
+      <div className="xl:grid xl:grid-cols-[12rem_minmax(0,1fr)] xl:gap-8">
+        <GruppenLeiste label="Bereiche der Einstellungen" gruppen={gruppen} aktiv={bereich} className={nurBreit} />
+        <div className={`min-w-0 ${gewaehlt ? "" : "hidden xl:block"}`}>
       {bereich === "fehler" ? (
         <>
           <SystemcheckBereich />
@@ -82,22 +103,21 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
       {bereich === "preise" ? <GemerktePreise sp={sp} /> : null}
 
       {bereich === "firma" ? (
-        <Abschnitt titel="Firmendaten" aktion={<span className="text-sm text-grau">Erscheinen auf Website, Impressum, Rechnungen und Mails.</span>}>
-          <Formular aktion={firmaSpeichern} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {(
-              [
-                ["name", "Firmenname"], ["inhaber", "Inhaber"], ["titel", "Berufsbezeichnung"], ["rechtsform", "Rechtsform"], ["kammer", "Zuständige Kammer"],
-                ["strasse", "Straße"], ["plz", "PLZ"], ["ort", "Ort"], ["telefon", "Telefon"], ["whatsapp", "WhatsApp-Nummer (nur Ziffern, mit 49)"],
-                ["email", "E-Mail"], ["instagram", "Instagram-Name"], ["steuernummer", "Steuernummer"], ["ustId", "USt-IdNr."],
-                ["iban", "IBAN"], ["bic", "BIC"], ["bank", "Bank"], ["googleBewertungLink", "Link zu den Google-Bewertungen"], ["googleNote", "Google-Note"], ["googleAnzahl", "Anzahl Google-Bewertungen"],
-              ] as const
-            ).map(([k, l]) => (
-              <Feld key={k} label={l} name={k} wert={e.firma[k]} />
-            ))}
-            <Textfeld label="Hinweis zur Anfahrt" name="hinweisAnfahrt" wert={e.firma.hinweisAnfahrt} zeilen={2} className="sm:col-span-2 lg:col-span-3" />
-            <div><Senden vorab="Gespeichert">Speichern</Senden></div>
-          </Formular>
-        </Abschnitt>
+        <Formular aktion={firmaSpeichern} className="grid">
+          {FIRMA_KAESTEN.map(([kasten, hinweis, felder]) => (
+            <Abschnitt key={kasten} titel={kasten} aktion={<span className="text-sm text-grau">{hinweis}</span>}>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {felder.map(([k, l]) => (
+                  <Feld key={k} label={l} name={k} wert={e.firma[k]} />
+                ))}
+                {kasten === "Name und Anschrift" ? (
+                  <Textfeld label="Hinweis zur Anfahrt" name="hinweisAnfahrt" wert={e.firma.hinweisAnfahrt} zeilen={2} className="sm:col-span-2 lg:col-span-3" />
+                ) : null}
+              </div>
+            </Abschnitt>
+          ))}
+          <div className="mb-8"><Senden vorab="Gespeichert">Speichern</Senden></div>
+        </Formular>
       ) : null}
 
       {bereich === "zeiten" ? (
@@ -158,18 +178,24 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
               <Feld label="Frühjahr (MM-TT)" name="fruehjahr" wert={e.automatik.saison.fruehjahr} />
               <Feld label="Herbst (MM-TT)" name="herbst" wert={e.automatik.saison.herbst} />
             </div>
-            <fieldset className="grid gap-3 border-t border-linie pt-4 sm:grid-cols-3">
-              <div className="sm:col-span-3"><Schalter label="DATEV-Export für den Vormonat am 1. an den Steuerberater senden (fällt der Versand aus, wird er nachgeholt)" name="datev" an={e.automatik.datev.aktiv} /></div>
-              <Feld label="E-Mail Steuerberater" name="datev_email" wert={e.automatik.datev.email} typ="email" />
-              <Feld label="Beraternummer" name="beraterNr" wert={e.automatik.datev.beraterNr} />
-              <Feld label="Mandantennummer" name="mandantNr" wert={e.automatik.datev.mandantNr} />
-              <Feld label="Sachkontenlänge" name="sachkontenlaenge" wert={e.automatik.datev.sachkontenlaenge} />
-              <Feld label="Erlöskonto 19 %" name="erloeskonto19" wert={e.automatik.datev.erloeskonto19} hilfe="SKR03: 8400, SKR04: 4400" />
-              <Feld label="Debitoren-Sammelkonto" name="debitorSammel" wert={e.automatik.datev.debitorSammel} />
-              <Feld label="Kasse" name="kasse" wert={e.automatik.datev.kasse} />
-              <Feld label="Bank" name="bank" wert={e.automatik.datev.bank} />
-            </fieldset>
             <div><Senden vorab="Gespeichert">Speichern</Senden></div>
+          </Formular>
+        </Abschnitt>
+      ) : null}
+
+      {bereich === "buchhaltung" ? (
+        <Abschnitt titel="DATEV" aktion={<span className="text-sm text-grau">Monatsversand an den Steuerberater</span>}>
+          <Formular aktion={datevSpeichern} className="grid gap-3 sm:grid-cols-3">
+            <div className="sm:col-span-3"><Schalter label="DATEV-Export für den Vormonat am 1. an den Steuerberater senden (fällt der Versand aus, wird er nachgeholt)" name="datev" an={e.automatik.datev.aktiv} hilfe="Von Hand jederzeit unter Rechnungen." /></div>
+            <Feld label="E-Mail Steuerberater" name="datev_email" wert={e.automatik.datev.email} typ="email" />
+            <Feld label="Beraternummer" name="beraterNr" wert={e.automatik.datev.beraterNr} />
+            <Feld label="Mandantennummer" name="mandantNr" wert={e.automatik.datev.mandantNr} />
+            <Feld label="Sachkontenlänge" name="sachkontenlaenge" wert={e.automatik.datev.sachkontenlaenge} />
+            <Feld label="Erlöskonto 19 %" name="erloeskonto19" wert={e.automatik.datev.erloeskonto19} hilfe="SKR03: 8400, SKR04: 4400" />
+            <Feld label="Debitoren-Sammelkonto" name="debitorSammel" wert={e.automatik.datev.debitorSammel} />
+            <Feld label="Kasse" name="kasse" wert={e.automatik.datev.kasse} />
+            <Feld label="Bank" name="bank" wert={e.automatik.datev.bank} />
+            <div className="sm:col-span-3"><Senden vorab="Gespeichert">Speichern</Senden></div>
           </Formular>
         </Abschnitt>
       ) : null}
@@ -296,9 +322,20 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
           </Formular>
         </Abschnitt>
       ) : null}
+        </div>
+      </div>
     </>
   );
 }
+
+/** Firmendaten in Kästen: [Titel, wo die Angaben erscheinen, Felder]. Alle in einem Formular (`firmaSpeichern` liest alle). */
+const FIRMA_KAESTEN = [
+  ["Name und Anschrift", "Website, Impressum, Rechnungen und Mails", [["name", "Firmenname"], ["inhaber", "Inhaber"], ["strasse", "Straße"], ["plz", "PLZ"], ["ort", "Ort"]]],
+  ["Kontakt", "Website, Rechnungen und Mails", [["telefon", "Telefon"], ["whatsapp", "WhatsApp-Nummer (nur Ziffern, mit 49)"], ["email", "E-Mail"], ["instagram", "Instagram-Name"]]],
+  ["Rechtliches und Steuern", "Impressum und Rechnungen", [["titel", "Berufsbezeichnung"], ["rechtsform", "Rechtsform"], ["kammer", "Zuständige Kammer"], ["steuernummer", "Steuernummer"], ["ustId", "USt-IdNr."]]],
+  ["Bankverbindung", "Rechnungen", [["iban", "IBAN"], ["bic", "BIC"], ["bank", "Bank"]]],
+  ["Google-Bewertungen", "Startseite und Bitte um Bewertung", [["googleBewertungLink", "Link zu den Google-Bewertungen"], ["googleNote", "Google-Note"], ["googleAnzahl", "Anzahl Google-Bewertungen"]]],
+] as const satisfies readonly (readonly [string, string, readonly (readonly [keyof Einstellungen["firma"], string])[]])[];
 
 async function RechnungBereich() {
   const e = await einstellungen();
