@@ -112,8 +112,9 @@ export function Seitenleiste({ eintraege, aktiv, label }: { eintraege: { href: s
 }
 
 /**
- * Bereiche in Gruppen (Einstellungen). Ab xl links neben dem Inhalt wie <Seitenleiste>, aber ohne `sticky`: Mit
- * vielen Einträgen ist die Leiste höher als ein Laptop-Bildschirm, klebend kämen die unteren erst am Seitenende in Sicht.
+ * Bereiche in Gruppen (Einstellungen). Ab xl links neben dem Inhalt und klebend wie <Seitenleiste> (ohne feste Höhe,
+ * siehe Fehlerbuch „dunkle linke Leiste“). Die Zeilen sind dort eng, damit auch viele Einträge auf einen
+ * Laptop-Bildschirm passen; sonst kämen die unteren erst am Seitenende in Sicht.
  * Darunter wie die Einstellungen am iPhone: eine Liste mit großen Zeilen, aus der man in einen Bereich springt. Ob die
  * Liste oder der Inhalt zu sehen ist, entscheidet die Seite (`className`); markiert wird deshalb nur ab xl.
  */
@@ -129,9 +130,9 @@ export function GruppenLeiste({
   className?: string;
 }) {
   return (
-    <nav aria-label={label} className={className}>
+    <nav aria-label={label} className={`xl:sticky xl:top-6 xl:self-start ${className}`}>
       {gruppen.map((g) => (
-        <div key={g.titel} className="mb-6 xl:mb-4">
+        <div key={g.titel} className="mb-6 xl:mb-3">
           <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-[0.12em] text-grau xl:mb-1 xl:px-3">{g.titel}</p>
           <ul className="divide-y divide-linie rounded-lg bg-weiss xl:divide-y-0 xl:rounded-none xl:bg-transparent">
             {g.eintraege.map((e) => {
@@ -141,7 +142,7 @@ export function GruppenLeiste({
                   <Link
                     href={e.href}
                     aria-current={ist ? "page" : undefined}
-                    className={`flex min-h-12 items-center justify-between gap-2 px-4 font-semibold xl:min-h-0 xl:border-l-2 xl:px-3 xl:py-2 xl:text-sm ${ist ? "xl:border-tinte xl:bg-weiss xl:text-tinte" : "xl:border-transparent xl:text-grau xl:hover:text-tinte"}`}
+                    className={`flex min-h-12 items-center justify-between gap-2 px-4 font-semibold xl:min-h-0 xl:border-l-2 xl:px-3 xl:py-1 xl:text-sm ${ist ? "xl:border-tinte xl:bg-weiss xl:text-tinte" : "xl:border-transparent xl:text-grau xl:hover:text-tinte"}`}
                   >
                     {e.text}
                     {e.anzahl ? <span className="zahlen rounded-full bg-rot px-1.5 text-xs text-weiss">{e.anzahl}</span> : null}
