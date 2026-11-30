@@ -11,6 +11,9 @@ import {
   ausnahmeLoeschen,
   ausnahmeSpeichern,
   einplanenSpeichern,
+  personAktivieren,
+  personDeaktivieren,
+  personLoeschen,
   profilSpeichern,
   startpasswortVergeben,
   zeitLoeschen,
@@ -20,7 +23,7 @@ import { benutzerMitRecht } from "@/lib/auth";
 import { type Fenster, WOCHENTAGE } from "@/lib/einstellungen";
 import { datum, datumKurzText, datumZeit, zeit } from "@/lib/format";
 import { KATEGORIEN } from "@/lib/inhalte";
-import { istPlanbar, urlaubKonten, zeitkonto, zugangVon } from "@/lib/mitarbeiter";
+import { istPlanbar, loeschHindernisse, urlaubKonten, zeitkonto, zugangVon } from "@/lib/mitarbeiter";
 import { weich } from "@/lib/fehler";
 import { abwesenheitText, kalenderwoche } from "@/lib/planung";
 import { darf, ROLLEN, rollenName } from "@/lib/rollen";
@@ -58,6 +61,9 @@ export default async function Person({ params, searchParams }: { params: Promise
   ]);
   // Zugang (Startpasswort, Einladung) nur für den Inhaber; fällt der Auth-Server aus, fehlt nur dieser Abschnitt
   const zugang = darf(b.rolle, "benutzer") && id !== b.id ? await weich(zugangVon(id), null, "Mitarbeiter: Zugang laden") : null;
+  // Deaktivieren und Löschen: Inhaber bei allen außer sich selbst, das Büro nur bei Mitarbeitern (wie in verwaltbarePerson)
+  const verwaltbar = id !== b.id && (b.rolle === "inhaber" || !p.rolle || p.rolle === "mitarbeiter");
+  const hindernisse = verwaltbar ? await loeschHindernisse(id) : [];
   const urlaub = konten.get(id);
   const planbar = istPlanbar(p.rolle, p.nimmt_auftraege);
   const plan = (zeiten ?? []) as Zeile[];
@@ -113,7 +119,6 @@ export default async function Person({ params, searchParams }: { params: Promise
               hilfe={p.rolle === "mitarbeiter" ? "Mitarbeiter werden immer eingeplant" : "Für Inhaber und Büro: Zählt für freie Termine auf der Website und wird zugeteilt"}
             />
             <Schalter label="Zeiterfassung" name="zeiterfassung" an={p.zeiterfassung} hilfe="Ein- und Ausstempeln in der Team-App" />
-            <Schalter label="Konto aktiv" name="aktiv" an={p.aktiv} hilfe="Aus = kein Login mehr möglich" />
             <div className="sm:col-span-2 xl:col-span-4"><Senden vorab="Gespeichert">Speichern</Senden></div>
           </Formular>
         </Abschnitt>
@@ -140,6 +145,35 @@ export default async function Person({ params, searchParams }: { params: Promise
             <Feld label="Neues Startpasswort" name="startpasswort" autoComplete="off" autoCapitalize="none" minLength={8} required />
             <div><Senden vorab="Gesetzt">Startpasswort vergeben</Senden></div>
           </Formular>
+        </Abschnitt>
+      ) : null}
+
+      {verwaltbar ? (
+        <Abschnitt titel="Konto">
+          <p className="mb-4">
+            {p.aktiv
+              ? "Deaktivieren sperrt die Anmeldung. Künftige Termine gehen an passende Kollegen, eine laufende Stempeluhr endet. Zeiterfassung, Urlaub und Mails bleiben erhalten, die Person lässt sich jederzeit wieder aktivieren."
+              : "Deaktiviert: kann sich nicht anmelden und wird nicht eingeplant."}{" "}
+            {hindernisse.length
+              ? `Löschen geht nicht, weil ${hindernisse.join(", ")} aufbewahrt werden ${hindernisse.length === 1 ? "muss" : "müssen"}.`
+              : "Löschen entfernt das Konto ganz, mit Wochenplan und Fähigkeiten."}
+          </p>
+          <div className="knopfreihe knopfreihe-frei">
+            {p.aktiv ? (
+              <Formular aktion={personDeaktivieren.bind(null, id)} bestaetigen={`${p.name || p.email} deaktivieren? Anmelden geht dann nicht mehr, künftige Termine gehen an Kollegen.`}>
+                <Senden art="rahmen" vorab="Deaktiviert">Deaktivieren</Senden>
+              </Formular>
+            ) : (
+              <Formular aktion={personAktivieren.bind(null, id)}>
+                <Senden art="rahmen" vorab="Aktiviert">Wieder aktivieren</Senden>
+              </Formular>
+            )}
+            {hindernisse.length ? null : (
+              <Formular aktion={personLoeschen.bind(null, id)} bestaetigen={`${p.name || p.email} endgültig löschen? Das lässt sich nicht rückgängig machen.`}>
+                <Senden art="rot" vorab="Wird gelöscht">Löschen</Senden>
+              </Formular>
+            )}
+          </div>
         </Abschnitt>
       ) : null}
 

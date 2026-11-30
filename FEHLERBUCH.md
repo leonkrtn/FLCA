@@ -18,6 +18,26 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-11-30 · Deaktivierte Person behielt ihre Termine und die laufende Stempeluhr
+
+- **Stand:** behoben
+- **Wo:** `src/lib/aktionen/team.ts` (`profilSpeichern`, Schalter „Konto aktiv“), `…/mitarbeiter/[id]/page.tsx`
+- **Was man sah:** (beim Einbau von Deaktivieren und Löschen fürs Büro) Wer über „Konto aktiv“ ausgeschaltet wurde,
+  blieb bei seinen künftigen Terminen eingetragen. Die Planung kennt nur aktive Personen, also fiel das nirgends
+  als „ohne Mitarbeiter“ auf. Eine laufende Stempeluhr lief weiter, Pushs gingen weiter aufs Handy. Nur der Inhaber
+  konnte deaktivieren, löschen ging gar nicht.
+- **Ursache:** `aktiv` war ein gewöhnliches Feld im Personalformular; was am Konto hängt (Termine, Uhr, Push-Abos),
+  bekam die Änderung nicht mit.
+- **Behebung:** `aktiv` ändern nur noch `personDeaktivieren`/`personAktivieren`, löschen nur `personLoeschen`
+  (Abschnitt *Konto*, Inhaber und Büro, das Büro nur bei Mitarbeitern). Vorher verteilt `abziehen` die künftigen
+  Termine wie bei einer Abwesenheit, beendet Stempeluhr und Auftragszeit und löscht die Push-Abos. Löschen nur ohne
+  Zeiterfassung, Auftragszeiten, Abwesenheiten und eigene Mails (`loeschHindernisse`), denn die hingen per
+  Fremdschlüssel am Konto und gingen sonst mit.
+- **Muster:** Ein Zustandsschalter (aktiv, gesperrt, ausgeschieden), der als einfaches Feld gespeichert wird,
+  obwohl andere Daten davon abhängen. Folge: Die abhängigen Daten zeigen weiter auf etwas, das es nicht mehr gibt.
+- **Weitere Stellen:** `kunden` hat kein aktiv-Feld (Löschen über `kunde_loeschen`); `leistungen.aktiv` und
+  Angebote wirken nur beim Anzeigen und Buchen, bestehende Termine behalten ihre Leistung zu Recht: gelassen.
+
 ### 2026-11-30 · Mitarbeiter anlegen nur per Einladungsmail, abgelaufene Einladung ohne Ausweg
 
 - **Stand:** behoben

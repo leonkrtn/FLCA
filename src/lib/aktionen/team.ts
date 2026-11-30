@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { benutzerMitRecht, PASSWORT_WECHSELN } from "../auth";
 import { ENV } from "../env";
@@ -17,11 +18,11 @@ import { abstandM, abstandText, vorOrt } from "../standort";
 import { db, DbFehler, dbRoh } from "../supabase/admin";
 import { nachAbwesenheitUmverteilen, PlanungsWarnung, terminLaden, uebernehmen } from "../termine";
 import { weich } from "../fehler";
-import { istPlanbar } from "../mitarbeiter";
+import { istPlanbar, loeschHindernisse } from "../mitarbeiter";
 import { mailNamePruefen } from "../mail/postfach";
 import { zeitStarten, zeitStoppen } from "../werkstatt";
 import { nachFertig } from "../auftrag";
-import { berlin, berlinUhrzeit, istDatum, plusTage } from "../zeit";
+import { berlin, berlinDatum, berlinUhrzeit, istDatum, plusTage } from "../zeit";
 
 const ROLLEN: Rolle[] = ["inhaber", "buero", "mitarbeiter"];
 const UHR = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -122,13 +123,99 @@ export async function startpasswortVergeben(id: string, _v: Ergebnis, fd: FormDa
   });
 }
 
+/**
+ * Darf `b` die Person deaktivieren oder löschen? Inhaber und Büro dürfen das (Recht `team`), das Büro aber nur bei
+ * Mitarbeitern: Sonst könnte es den Inhaber oder sich gegenseitig aussperren. Niemand trifft sich selbst.
+ */
+async function verwaltbarePerson(b: { id: string; rolle: Rolle | null }, id: string): Promise<{ name: string; aktiv: boolean } | string> {
+  if (!UUID.test(id)) return "Person nicht gefunden.";
+  if (id === b.id) return "Das eigene Konto lässt sich hier nicht deaktivieren oder löschen.";
+  const { data: p } = await db().from("profile").select("name, email, rolle, aktiv").eq("id", id).maybeSingle();
+  if (!p) return "Person nicht gefunden.";
+  if (b.rolle !== "inhaber" && p.rolle && p.rolle !== "mitarbeiter") return "Konten von Inhaber und Büro kann nur der Inhaber deaktivieren oder löschen.";
+  return { name: p.name || p.email, aktiv: p.aktiv };
+}
+
+/**
+ * Wer geht, verliert seine künftigen Termine (an passende Kollegen, sonst „ohne Mitarbeiter“), die laufende
+ * Stempeluhr endet jetzt und Pushs aufs Handy hören auf. Vor dem Deaktivieren, solange die Person noch zählt.
+ */
+async function abziehen(id: string, vonBenutzer: string): Promise<{ umverteilt: number; offen: number }> {
+  const heute = berlinDatum();
+  const { umverteilt, offen } = await nachAbwesenheitUmverteilen(id, { von: heute, bis: plusTage(heute, 3650) }, vonBenutzer, new Map(), "Ausscheiden");
+  const { data: laufend } = await db().from("zeiteintraege").select("*").eq("profil_id", id).is("ende", null).maybeSingle();
+  if (laufend) {
+    const jetzt = new Date();
+    const pause = laufend.pause_seit ? { pause_minuten: (laufend.pause_minuten ?? 0) + pausenMinuten(laufend.pause_seit, jetzt), pause_seit: null } : {};
+    await db().from("zeiteintraege").update({ ende: jetzt.toISOString(), ...pause }).eq("id", laufend.id);
+  }
+  await zeitStoppen(id);
+  await db().from("push_abos").delete().eq("profil_id", id);
+  return { umverteilt, offen };
+}
+
+const terminText = ({ umverteilt, offen }: { umverteilt: number; offen: number }) =>
+  [umverteilt ? `${umverteilt} ${umverteilt === 1 ? "Termin ging" : "Termine gingen"} an Kollegen` : "", offen ? `${offen} ${offen === 1 ? "steht" : "stehen"} jetzt ohne Mitarbeiter im Kalender` : ""]
+    .filter(Boolean)
+    .join(", ");
+
+/** Person deaktivieren: kein Anmelden mehr, fällt aus Planung und Listen; Zeiten, Urlaub und Mails bleiben. */
+export async function personDeaktivieren(id: string, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {
+  return sicher(fd, async () => {
+    const b = await benutzerMitRecht("team");
+    const p = await verwaltbarePerson(b, id);
+    if (typeof p === "string") return { status: "fehler", meldung: p };
+    if (!p.aktiv) return { status: "ok", meldung: `${p.name} ist schon deaktiviert.` };
+    const termine = await abziehen(id, b.id);
+    await db().from("profile").update({ aktiv: false }).eq("id", id);
+    neu();
+    const folgen = terminText(termine);
+    return { status: "ok", meldung: `${p.name} ist deaktiviert und kann sich nicht mehr anmelden.${folgen ? ` ${folgen}.` : ""}` };
+  });
+}
+
+export async function personAktivieren(id: string, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {
+  return sicher(fd, async () => {
+    const b = await benutzerMitRecht("team");
+    const p = await verwaltbarePerson(b, id);
+    if (typeof p === "string") return { status: "fehler", meldung: p };
+    await db().from("profile").update({ aktiv: true }).eq("id", id);
+    neu();
+    return { status: "ok", meldung: `${p.name} ist wieder aktiv und kann sich anmelden.` };
+  });
+}
+
+/**
+ * Person ganz löschen (Konto, Wochenplan, Fähigkeiten). Nur wenn nichts daran hängt, was aufbewahrt werden muss
+ * (`loeschHindernisse`); sonst bleibt Deaktivieren. Vergangene Termine behalten ihren Inhalt, nur ohne Namen.
+ */
+export async function personLoeschen(id: string, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {
+  const ergebnis = await sicher(fd, async () => {
+    const b = await benutzerMitRecht("team");
+    const p = await verwaltbarePerson(b, id);
+    if (typeof p === "string") return { status: "fehler", meldung: p };
+    const hindernisse = await loeschHindernisse(id);
+    if (hindernisse.length) {
+      return { status: "fehler", meldung: `${p.name} hat ${hindernisse.join(", ")}. Das muss aufbewahrt werden, deshalb bitte nur deaktivieren.` };
+    }
+    await abziehen(id, b.id);
+    // Löscht über den Fremdschlüssel auch das Profil samt Wochenplan, Ausnahmen und Fähigkeiten
+    const { error } = await db().auth.admin.deleteUser(id);
+    if (error) throw error;
+    neu();
+    return { status: "ok", meldung: `${p.name} ist gelöscht.` };
+  });
+  if (ergebnis.status === "ok") redirect("/admin/mitarbeiter?ansicht=personen");
+  return ergebnis;
+}
+
 /** Personalsachen (Rolle, Konto, Urlaubsanspruch, Zeiterfassung): nur der Inhaber. */
 export async function profilSpeichern(id: string, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {
   return sicher(fd, async () => {
     const b = await benutzerMitRecht("personal");
     const rolle = text(fd, "rolle") as Rolle;
     if (!ROLLEN.includes(rolle)) return { status: "fehler", meldung: "Ungültige Rolle." };
-    if (id === b.id && (rolle !== "inhaber" || !ja(fd, "aktiv"))) return { status: "fehler", meldung: "Sie können sich nicht selbst die Inhaber-Rolle nehmen." };
+    if (id === b.id && rolle !== "inhaber") return { status: "fehler", meldung: "Sie können sich nicht selbst die Inhaber-Rolle nehmen." };
     const name = text(fd, "name", 120);
     // Leer = vorname.nachname aus dem Namen
     const mailName = text(fd, "mail_name", 64).toLowerCase().replace(/@.*$/, "") || null;
@@ -141,7 +228,7 @@ export async function profilSpeichern(id: string, _v: Ergebnis, fd: FormData): P
         mail_name: mailName,
         telefon: text(fd, "telefon", 40),
         rolle,
-        aktiv: ja(fd, "aktiv"),
+        // aktiv nur über personDeaktivieren/personAktivieren: Dort gehen auch Termine und Stempeluhr mit
         zeiterfassung: ja(fd, "zeiterfassung"),
         // Mitarbeiter sind immer planbar; das entscheidet die Werkstatt, nicht die Person
         nimmt_auftraege: istPlanbar(rolle, ja(fd, "nimmt_auftraege")),

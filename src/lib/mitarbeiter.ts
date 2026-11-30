@@ -227,3 +227,28 @@ export async function zugangVon(id: string): Promise<Zugang | null> {
   if (error) throw error;
   return data.user ? zugangAus(data.user) : null;
 }
+
+/**
+ * Was das Löschen einer Person verhindert. Arbeitszeiten (Zeiterfassung, Zeit am Auftrag), Urlaub und Krankheit
+ * sind Personalunterlagen und müssen mehrere Jahre bleiben, Mails im eigenen Postfach sind Geschäftsbriefe. Beides
+ * hinge per Fremdschlüssel am Konto und ginge beim Löschen mit; wer schon gearbeitet hat, wird deshalb nur
+ * deaktiviert. Leer = löschbar (z. B. falsch angelegt oder nie angefangen).
+ */
+export async function loeschHindernisse(id: string): Promise<string[]> {
+  const zaehlen = async (tabelle: "zeiteintraege" | "auftrag_zeiten" | "abwesenheiten" | "mails", spalte: string) => {
+    const { count } = await db().from(tabelle).select("id", { count: "exact", head: true }).eq(spalte, id);
+    return count ?? 0;
+  };
+  const [stempel, auftrag, abwesend, mails] = await Promise.all([
+    zaehlen("zeiteintraege", "profil_id"),
+    zaehlen("auftrag_zeiten", "profil_id"),
+    zaehlen("abwesenheiten", "profil_id"),
+    zaehlen("mails", "postfach"),
+  ]);
+  return [
+    stempel ? "Zeiterfassung" : "",
+    auftrag ? "Arbeitszeiten an Aufträgen" : "",
+    abwesend ? "Urlaub oder Krankmeldungen" : "",
+    mails ? "Mails im eigenen Postfach" : "",
+  ].filter(Boolean);
+}

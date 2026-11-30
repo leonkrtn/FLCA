@@ -1282,6 +1282,7 @@ export async function nachAbwesenheitUmverteilen(
   a: Ausfall,
   vonBenutzer: string | null,
   vorgaben: Map<string, string | null> = new Map(),
+  anlass = "Abwesenheit",
 ): Promise<{ umverteilt: number; offen: number; abweichend: number }> {
   // Ohne Planung wird von Hand zugeteilt; dann bleibt alles, wie es ist, statt Termine stillschweigend zu leeren.
   if (!(await planungAktiv())) return { umverteilt: 0, offen: 0, abweichend: 0 };
@@ -1320,7 +1321,7 @@ export async function nachAbwesenheitUmverteilen(
     const neu = geplant((await terminLaden(t.id))!);
     if (neu.zugewiesen_an) umverteilt++;
     else offen++;
-    await verlauf("termin", t.id, neu.mitarbeiter ? `Wegen Abwesenheit an ${neu.mitarbeiter.name} gegeben` : "Wegen Abwesenheit ohne Mitarbeiter", vonBenutzer);
+    await verlauf("termin", t.id, neu.mitarbeiter ? `Wegen ${anlass} an ${neu.mitarbeiter.name} gegeben` : `Wegen ${anlass} ohne Mitarbeiter`, vonBenutzer);
     after(async () => {
       if (neu.status === "bestaetigt") await personBenachrichtigen(neu.zugewiesen_an, neu, "neu");
       await melden("termin.zugewiesen", { ...ereignisDaten(neu), vorher: profil });
