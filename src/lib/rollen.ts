@@ -33,7 +33,8 @@ const RECHTE: Record<Bereich, Rolle[]> = {
   einlagerung: ["inhaber", "buero"],
   // Mitarbeiterplanung: Wochenplan, Fähigkeiten, Urlaub. Das Büro plant mit.
   team: ["inhaber", "buero"],
-  // Personalsachen: Rolle, Konto, Urlaubsanspruch, Zeiterfassung an/aus und Korrekturen
+  // Personalsachen aller Personen: Rolle, Konto, Urlaubsanspruch, Zeiterfassung an/aus und Korrekturen.
+  // Bei Mitarbeitern darf das Büro dasselbe außer der Rolle (`darfPersonalVon`).
   personal: ["inhaber"],
   karriere: ["inhaber", "buero"],
   website: ["inhaber"],
@@ -51,6 +52,16 @@ const RECHTE: Record<Bereich, Rolle[]> = {
 
 export function darf(rolle: Rolle | null | undefined, bereich: Bereich): boolean {
   return Boolean(rolle && RECHTE[bereich].includes(rolle));
+}
+
+/**
+ * Personalsachen einer bestimmten Person (Stammdaten, Urlaubsanspruch, Zugang, Zeiterfassung): Der Inhaber bei
+ * allen, das Büro bei Mitarbeitern (und noch nicht Freigeschalteten) genauso, nur nie bei sich selbst und nie bei
+ * Inhaber oder Büro. Die Rolle selbst ändert weiter nur der Inhaber (`profilSpeichern`).
+ */
+export function darfPersonalVon(rolle: Rolle | null | undefined, ziel: { rolle: Rolle | null; eigen: boolean }): boolean {
+  if (darf(rolle, "personal")) return true;
+  return darf(rolle, "team") && !ziel.eigen && (!ziel.rolle || ziel.rolle === "mitarbeiter");
 }
 
 export function rollenName(rolle: Rolle | null | undefined): string {

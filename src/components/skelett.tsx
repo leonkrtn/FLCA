@@ -201,3 +201,33 @@ export function DetailSkelett() {
     </Laedt>
   );
 }
+
+/** Person in der Verwaltung: Kopf mit Kennzahlen, links die Bereiche (ab xl), rechts die Kästen. */
+export function PersonSkelett() {
+  return (
+    <Laedt>
+      <S className="mb-3 h-4 w-28" />
+      <div className="mb-6 md:mb-8">
+        <div className="flex h-12 items-center">
+          <S className="h-8 w-56 md:h-9" />
+        </div>
+        <S className="mt-1 h-5 w-72 max-w-full" />
+        <div className="mt-3 flex gap-8">
+          <S className="h-11 w-28" />
+          <S className="h-11 w-24" />
+        </div>
+      </div>
+      <div className="xl:grid xl:grid-cols-[11rem_minmax(0,1fr)] xl:gap-8">
+        <div className="mb-6 flex gap-3 border-b border-linie pb-3 xl:mb-0 xl:flex-col xl:border-b-0 xl:pb-0">
+          {Array.from({ length: 6 }, (_, i) => (
+            <S key={i} className="h-5 w-20 xl:my-2 xl:w-28" />
+          ))}
+        </div>
+        <div>
+          <AbschnittSkelett zeilen={7} />
+          <AbschnittSkelett zeilen={3} />
+        </div>
+      </div>
+    </Laedt>
+  );
+}

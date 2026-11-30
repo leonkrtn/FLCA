@@ -83,6 +83,44 @@ export function Reiter({ eintraege, aktiv }: { eintraege: { href: string; text: 
   );
 }
 
+/**
+ * Bereiche einer Detailseite als Seitenleiste links (ab xl); schmaler als Reiter oben, die quer scrollen. Der Bereich
+ * steht in der URL wie bei <Reiter>. Klebt ohne feste Höhe (kein `h-dvh`, siehe Fehlerbuch „dunkle linke Leiste“).
+ */
+export function Seitenleiste({ eintraege, aktiv, label }: { eintraege: { href: string; text: string; anzahl?: number; schluessel: string }[]; aktiv: string; label: string }) {
+  return (
+    <nav
+      aria-label={label}
+      className="-mx-4 mb-6 flex gap-1 quer-scrollen border-b border-linie px-4 md:mx-0 md:px-0 xl:sticky xl:top-6 xl:mb-0 xl:flex-col xl:gap-0.5 xl:self-start xl:overflow-visible xl:border-b-0"
+    >
+      {eintraege.map((e) => {
+        const ist = e.schluessel === aktiv;
+        return (
+          <Link
+            key={e.schluessel}
+            href={e.href}
+            aria-current={ist ? "page" : undefined}
+            className={`-mb-px flex items-center justify-between gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-semibold xl:mb-0 xl:border-b-0 xl:border-l-2 xl:py-2 ${ist ? "border-tinte text-tinte xl:bg-weiss" : "border-transparent text-grau hover:text-tinte"}`}
+          >
+            {e.text}
+            {e.anzahl ? <span className="zahlen rounded-full bg-rot px-1.5 text-xs text-weiss">{e.anzahl}</span> : null}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** Formular hinter einem Knopf: Zuerst steht die Liste, das Formular klappt erst auf Wunsch auf. */
+export function Aufklappen({ text, offen = false, children }: { text: string; offen?: boolean; children: React.ReactNode }) {
+  return (
+    <details className="mb-6" open={offen || undefined}>
+      <summary className="knopf knopf-rahmen knopf-klein w-fit cursor-pointer list-none [&::-webkit-details-marker]:hidden">{text}</summary>
+      <div className="mt-4">{children}</div>
+    </details>
+  );
+}
+
 /** Feld mit Beschriftung. Das Eingabefeld steckt im <label>, so braucht es keine id, und mehrere
  *  gleichartige Zeilen auf einer Seite (Preisliste, Arbeitszeiten) kommen sich nicht in die Quere. */
 export function Feld({

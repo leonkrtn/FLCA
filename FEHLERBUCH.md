@@ -18,6 +18,22 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-11-30 · Wochenplan: Hinweis sprach vom „linken“ und „rechten“ Plan, die Pläne stehen untereinander
+
+- **Stand:** behoben
+- **Wo:** Wochenplan auf der Personenseite (`src/app/admin/(panel)/mitarbeiter/[id]/page.tsx`)
+- **Was man sah:** (beim Neuordnen der Personenseite bemerkt) „Linker Plan gilt dann in geraden, rechter in
+  ungeraden Kalenderwochen“ und „Ohne wechselnde Wochen zählt nur der linke Plan“, obwohl beide Pläne untereinander
+  stehen.
+- **Ursache:** Der Text beschrieb die Lage auf dem Bildschirm statt den Plan selbst; das Layout hatte sich geändert,
+  der Text nicht.
+- **Behebung:** „oberer“ und „unterer“ Plan, die Überschriften der Pläne nennen die Kalenderwochen.
+- **Muster:** Hinweistext, der ein Element über seine Lage benennt (links, rechts, oben auf der Seite), während das
+  Layout umbricht oder umgebaut wird. Besser das Element bei seinem Namen nennen.
+- **Weitere Stellen:** Texte in Verwaltung und Handy-Apps nach links/rechts/oben/unten durchsucht: Nur „Beenden unten
+  rechts“ am Kundenbildschirm, dort steht der Knopf fest unten rechts. Der Hinweis „Oben auf der Seite: Start im
+  Team“ ist mit dem Umbau entfallen.
+
 ### 2026-11-30 · Deaktivierte Person behielt ihre Termine und die laufende Stempeluhr
 
 - **Stand:** behoben

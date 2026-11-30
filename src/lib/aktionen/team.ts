@@ -13,7 +13,7 @@ import { mail } from "../email/vorlagen";
 import { einstellungen, einstellungenSpeichern, type Fenster } from "../einstellungen";
 import { mailer } from "../services/email";
 import { pushSenden } from "../services/push";
-import type { Rolle } from "../rollen";
+import { darf, darfPersonalVon, type Rolle } from "../rollen";
 import { abstandM, abstandText, vorOrt } from "../standort";
 import { db, DbFehler, dbRoh } from "../supabase/admin";
 import { nachAbwesenheitUmverteilen, PlanungsWarnung, terminLaden, uebernehmen } from "../termine";
@@ -105,8 +105,11 @@ export async function einladen(_v: Ergebnis, fd: FormData): Promise<Ergebnis> {
  */
 export async function startpasswortVergeben(id: string, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {
   return sicher(fd, async () => {
-    const b = await benutzerMitRecht("benutzer");
+    const b = await benutzerMitRecht("team");
     if (id === b.id) return { status: "fehler", meldung: "Ihr eigenes Passwort ändern Sie über „Passwort vergessen“ auf der Anmeldeseite." };
+    // Inhaber bei allen, das Büro bei Mitarbeitern (wie Deaktivieren und „Start im Team“)
+    const p = await personalPerson(b, id);
+    if (typeof p === "string") return { status: "fehler", meldung: p };
     const startpasswort = typeof fd.get("startpasswort") === "string" ? (fd.get("startpasswort") as string).trim() : "";
     if (startpasswort.length < STARTPASSWORT_MIN) {
       const meldung = `Bitte mindestens ${STARTPASSWORT_MIN} Zeichen.`;
@@ -134,6 +137,19 @@ async function verwaltbarePerson(b: { id: string; rolle: Rolle | null }, id: str
   if (!p) return "Person nicht gefunden.";
   if (b.rolle !== "inhaber" && p.rolle && p.rolle !== "mitarbeiter") return "Konten von Inhaber und Büro kann nur der Inhaber deaktivieren oder löschen.";
   return { name: p.name || p.email, aktiv: p.aktiv };
+}
+
+/**
+ * Darf `b` die Personalsachen dieser Person ändern (Stammdaten, Zugang, Zeiterfassung)? Der Inhaber bei allen, das
+ * Büro bei Mitarbeitern genauso (`darfPersonalVon`). Gibt die heutige Rolle der Person zurück oder die Meldung.
+ */
+async function personalPerson(b: { id: string; rolle: Rolle | null }, id: string): Promise<{ rolle: Rolle | null } | string> {
+  if (!UUID.test(id)) return "Person nicht gefunden.";
+  const { data: p } = await db().from("profile").select("rolle").eq("id", id).maybeSingle();
+  if (!p) return "Person nicht gefunden.";
+  const rolle = (p.rolle as Rolle | null) ?? null;
+  if (!darfPersonalVon(b.rolle, { rolle, eigen: id === b.id })) return "Personalsachen von Inhaber und Büro ändert nur der Inhaber.";
+  return { rolle };
 }
 
 /**
@@ -225,12 +241,19 @@ export async function telefonSpeichern(id: string, _v: Ergebnis, fd: FormData): 
   });
 }
 
-/** Personalsachen (Rolle, Konto, Urlaubsanspruch, Zeiterfassung): nur der Inhaber. */
+/**
+ * Personalsachen (Name, Mailadresse, Urlaubsanspruch, Zeiterfassung, Rolle): der Inhaber bei allen, das Büro bei
+ * Mitarbeitern. Die Rolle ändert nur der Inhaber, sonst könnte das Büro jemanden zum Inhaber machen.
+ */
 export async function profilSpeichern(id: string, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {
   return sicher(fd, async () => {
-    const b = await benutzerMitRecht("personal");
-    const rolle = text(fd, "rolle") as Rolle;
-    if (!ROLLEN.includes(rolle)) return { status: "fehler", meldung: "Ungültige Rolle." };
+    const b = await benutzerMitRecht("team");
+    const p = await personalPerson(b, id);
+    if (typeof p === "string") return { status: "fehler", meldung: p };
+    // Das Büro schickt keine Rolle mit (Feld gesperrt); die bisherige bleibt, auch „noch nicht freigeschaltet“
+    const rolleAendern = darf(b.rolle, "personal");
+    const rolle = rolleAendern ? (text(fd, "rolle") as Rolle) : p.rolle;
+    if (rolleAendern && !ROLLEN.includes(rolle as Rolle)) return { status: "fehler", meldung: "Ungültige Rolle." };
     if (id === b.id && rolle !== "inhaber") return { status: "fehler", meldung: "Sie können sich nicht selbst die Inhaber-Rolle nehmen." };
     const name = text(fd, "name", 120);
     // Leer = vorname.nachname aus dem Namen
@@ -243,7 +266,7 @@ export async function profilSpeichern(id: string, _v: Ergebnis, fd: FormData): P
         name,
         mail_name: mailName,
         // telefon nur über telefonSpeichern (darf auch das Büro)
-        rolle,
+        ...(rolleAendern && { rolle }),
         // aktiv nur über personDeaktivieren/personAktivieren: Dort gehen auch Termine und Stempeluhr mit
         zeiterfassung: ja(fd, "zeiterfassung"),
         // Mitarbeiter sind immer planbar; das entscheidet die Werkstatt, nicht die Person
@@ -600,10 +623,12 @@ export async function pauseUmschalten(_v: Ergebnis): Promise<Ergebnis> {
 
 const pausenMinuten = (seit: string, jetzt: Date) => Math.max(0, Math.round((jetzt.getTime() - new Date(seit).getTime()) / 60000));
 
-/** Zeiteintrag nachtragen oder korrigieren (Inhaber). */
+/** Zeiteintrag nachtragen oder korrigieren (Inhaber, bei Mitarbeitern auch das Büro). */
 export async function zeitNachtragen(profilId: string, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {
   return sicher(fd, async () => {
-    const b = await benutzerMitRecht("personal");
+    const b = await benutzerMitRecht("team");
+    const p = await personalPerson(b, profilId);
+    if (typeof p === "string") return { status: "fehler", meldung: p };
     const datum = text(fd, "datum", 10);
     const von = text(fd, "von", 5);
     const bis = text(fd, "bis", 5);
@@ -617,7 +642,11 @@ export async function zeitNachtragen(profilId: string, _v: Ergebnis, fd: FormDat
 
 export async function zeitLoeschen(id: string, _v: Ergebnis): Promise<Ergebnis> {
   return sicher(null, async () => {
-    await benutzerMitRecht("personal");
+    const b = await benutzerMitRecht("team");
+    const { data: z } = await db().from("zeiteintraege").select("profil_id").eq("id", id).maybeSingle();
+    if (!z) return { status: "fehler", meldung: "Eintrag nicht gefunden." };
+    const p = await personalPerson(b, z.profil_id as string);
+    if (typeof p === "string") return { status: "fehler", meldung: p };
     await db().from("zeiteintraege").delete().eq("id", id);
     neu();
     return { status: "ok", meldung: "Gelöscht." };
