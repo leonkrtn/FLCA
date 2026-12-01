@@ -18,6 +18,19 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-01 · Stempeln: „Pause“ hätte mit „Ausstempeln nur vor Ort“ ausgestempelt
+
+- **Stand:** behoben (beim Einbau aufgefallen, nie ausgeliefert)
+- **Wo:** `src/components/mobil/stempeln.tsx`
+- **Was man sah:** Mit dem neuen Schalter „Nur in der Werkstatt ausstempeln“ hätte ein Tipp auf „Pause“ erst den
+  Standort geholt und danach das Stempel-Formular abgeschickt, also ausgestempelt.
+- **Ursache:** Die Ortung hängt als `onSubmitCapture` am umgebenden `div`, in dem auch das Pause-Formular liegt.
+  Bisher fiel das nicht auf, weil eingestempelt (nur dann gibt es „Pause“) nie geortet wurde.
+- **Behebung:** Der Handler greift nur, wenn `e.target` das Stempel-Formular ist.
+- **Muster:** Ein Capture-Handler (`onSubmitCapture`, `onClickCapture`) an einem Block mit mehreren Formularen oder
+  Knöpfen, der nicht prüft, woher das Ereignis kommt.
+- **Weitere Stellen:** `onSubmitCapture` gibt es sonst nirgends im Code.
+
 ### 2026-12-01 · Takt: jede Minute 409 / „duplicate key automatik_log_pkey“ im Supabase-Log
 
 - **Stand:** behoben

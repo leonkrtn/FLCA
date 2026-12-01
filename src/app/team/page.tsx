@@ -96,7 +96,8 @@ export default async function TeamHeute() {
               <Stempeln
                 seit={eintrag?.beginn ?? null}
                 pauseSeit={eintrag?.pause_seit ?? null}
-                nurVorOrt={standort.nurVorOrt && standort.lat !== null && standort.lng !== null}
+                einVorOrt={standort.nurVorOrt && standort.lat !== null && standort.lng !== null}
+                ausVorOrt={standort.ausNurVorOrt && standort.lat !== null && standort.lng !== null}
                 monat={stunden(monat!.minuten)}
               />
             </div>

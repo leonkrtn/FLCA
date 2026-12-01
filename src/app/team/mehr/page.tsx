@@ -76,7 +76,7 @@ export default async function TeamMehr() {
             <ul className="list-disc space-y-1 pl-5">
               <li>Name, Rolle, Zugang, Arbeitszeitplan, Urlaub und Abwesenheiten (bei Krankheit nur „krank“, nie ein Grund). Kollegen sehen davon nur, ob du da bist.</li>
               <li>Zeiterfassung (falls eingeschaltet): Beginn, Ende und Pausen. Das Gesetz verlangt die Aufzeichnung der Arbeitszeit.</li>
-              <li>Ist „Einstempeln nur in der Werkstatt“ eingeschaltet: einmal beim Einstempeln der Abstand zur Werkstatt, nie dein Standort. Von weiter weg bekommt der Inhaber eine Mitteilung mit Name und Abstand.</li>
+              <li>Ist „Ein- oder Ausstempeln nur in der Werkstatt“ eingeschaltet: einmal beim Stempeln der Abstand zur Werkstatt, nie dein Standort. Von weiter weg bekommt der Inhaber eine Mitteilung mit Name und Abstand.</li>
               <li>Zeit an Aufträgen, Befunde, Fotos und Teileanforderungen: für Rechnung und Nachweis gegenüber dem Kunden.</li>
               <li>Dein Postfach ist privat; das Firmenpostfach sehen alle, die dafür freigeschaltet sind.</li>
               <li>Geräte: wer ein Gerät gerade hat, wer eine Störung gemeldet oder eine Pflege erledigt hat und deine Unterweisungen (Nachweis für die Berufsgenossenschaft).</li>
