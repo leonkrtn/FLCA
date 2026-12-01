@@ -23,7 +23,7 @@ export async function kvEntwurfSpeichernAktion(id: string, _v: Ergebnis, fd: For
     await kvSpeichern(id, { ...beleg, gueltig_bis: datumOderNull("gueltig_bis") });
     neuLaden(id);
     if (fd.get("weiter") !== "stellen") return { status: "ok", meldung: "Entwurf gespeichert." };
-    const nummer = await kvAbschliessen(id, b.id);
+    const nummer = await kvAbschliessen(id, b.id, fd.get("kartei") !== "nein");
     const an = beleg.empfaenger.email;
     if (ja(fd, "senden") && an && istEmail(an)) {
       await kvVersenden(id, an, b.id);

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { Kamera } from "@/components/icons";
 import type { Rechteck } from "@/lib/ablauf/blatt";
@@ -8,16 +7,17 @@ import { type Auswertung, auswerten, type Bild, blattFinden, entzerren, grau, ty
 import { ablaufUploadAdresse, type ScanVorlage, scanUebernehmen, scanVorlage } from "@/lib/aktionen/ablauf";
 
 /**
- * Ausgefüllte Ablaufpläne einlesen: Fotos oder Scans (auch mehrseitige PDFs vom Scanner) wählen, jede Seite wird
- * im Browser erkannt (QR-Code, Ecken, Haken). Danach steht je Seite da, was erkannt wurde, mit einem Ausschnitt
- * jedes Kastens zum Gegenprüfen; Unsicheres ist markiert. Erst „Übernehmen“ speichert: Bild der Seite, Ausschnitt
- * der Bemerkungen und die Haken.
+ * Ausgefülltes Blatt eines Ablaufplans einlesen, in der Werkstatt-App am Plan selbst: Foto mit der Kamera oder
+ * Scan (auch mehrseitiges PDF vom Scanner). Jede Seite wird im Browser erkannt (QR-Code, Ecken, Haken); ein Blatt
+ * eines anderen Plans wird abgewiesen. Danach steht je Seite da, was erkannt wurde, mit einem Ausschnitt jedes
+ * Kastens zum Gegenprüfen; Unsicheres ist markiert. Erst „Übernehmen“ speichert: Bild der Seite, Ausschnitt der
+ * Bemerkungen und die Haken.
  */
 
 /** Längste Seite beim Auswerten: genug für Haken und QR-Code, schnell genug fürs Handy. */
 const MAX_KANTE = 2600;
 
-type Fertig = { meldung: string; planId?: string };
+type Fertig = { meldung: string };
 type Seite = {
   schluessel: string;
   name: string;
@@ -93,7 +93,7 @@ async function hochladen(ordner: "scans" | "notizen", blob: Blob): Promise<strin
   return a.pfad;
 }
 
-export function ScanEinlesen() {
+export function ScanEinlesen({ planId }: { planId: string }) {
   const [seiten, setSeiten] = useState<Seite[]>([]);
   const [lesen, setLesen] = useState(false);
   const aendern = (schluessel: string, f: (s: Seite) => Seite) => setSeiten((alle) => alle.map((s) => (s.schluessel === schluessel ? f(s) : s)));
@@ -119,7 +119,7 @@ export function ScanEinlesen() {
           setSeiten((alle) => [...alle, { schluessel, name, fehler: g.fehler }]);
           continue;
         }
-        const v = await scanVorlage(g.qr.druckId, g.qr.seite);
+        const v = await scanVorlage(g.qr.druckId, g.qr.seite, planId);
         if (!v.ok) {
           setSeiten((alle) => [...alle, { schluessel, name, fehler: v.meldung }]);
           continue;
@@ -146,59 +146,43 @@ export function ScanEinlesen() {
       const pfad = await hochladen("scans", await jpeg(s.bild));
       // Die Bemerkungen immer als eigener Ausschnitt, auch wenn nichts erkannt wurde: Wer nachsehen will, findet ihn
       const notizenPfad = s.vorlage.layout.notizen ? await hochladen("notizen", await jpeg(entzerren(s.bild, s.lage.h, s.vorlage.layout.notizen, 6), 0.85, 1400)) : null;
-      const e = await scanUebernehmen(s.druckId, s.vorlage.seite, {
+      const e = await scanUebernehmen(planId, s.druckId, s.vorlage.seite, {
         haken: s.haken ?? {},
         fertig: Boolean(s.fertig),
         pfad,
         notizenPfad,
         ergebnis: { marken: s.lage.marken, notizen: s.auswertung?.notizen ?? false, anteile: Object.fromEntries((s.auswertung?.kaesten ?? []).map((k) => [k.id, k.anteil])) },
       });
-      aendern(s.schluessel, (x) => ({ ...x, laeuft: false, ...(e.status === "ok" ? { erledigt: { meldung: e.meldung ?? "Übernommen.", planId: e.daten?.planId as string | undefined } } : { fehler: e.meldung }) }));
+      aendern(s.schluessel, (x) => ({ ...x, laeuft: false, ...(e.status === "ok" ? { erledigt: { meldung: e.meldung ?? "Übernommen." } } : { fehler: e.meldung }) }));
     } catch (e) {
       aendern(s.schluessel, (x) => ({ ...x, laeuft: false, fehler: e instanceof Error ? e.message : "Das hat nicht geklappt." }));
     }
   }
 
+  const waehlen = (e: React.ChangeEvent<HTMLInputElement>) => void dateienLesen(e.target.files).finally(() => (e.target.value = ""));
   return (
-    <div className="grid gap-6">
-      <div className="bg-weiss p-4 md:p-6">
-        <p className="mb-4 max-w-2xl text-grau">
-          Scan (JPG, PNG oder PDF vom Scanner, auch mehrere Seiten) oder Foto vom Handy wählen. Das Blatt muss ganz zu sehen sein, mit den vier schwarzen Ecken und dem QR-Code. Erkannt wird hier im Browser, gespeichert erst mit „Übernehmen“.
-        </p>
-        <div className="knopfreihe">
-          <label className={`knopf knopf-dunkel cursor-pointer ${lesen ? "cursor-progress opacity-60" : ""}`}>
-            {lesen ? "Wird gelesen …" : "Dateien wählen"}
-            <input type="file" multiple accept="image/*,application/pdf" className="sr-only" disabled={lesen} onChange={(e) => void dateienLesen(e.target.files).finally(() => (e.target.value = ""))} />
-          </label>
-          <label className="knopf knopf-rahmen cursor-pointer">
-            <Kamera /> Foto aufnehmen
-            <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={lesen} onChange={(e) => void dateienLesen(e.target.files).finally(() => (e.target.value = ""))} />
-          </label>
-        </div>
+    <div className="grid gap-2">
+      <div className="grid gap-2">
+        <label className={`knopf knopf-dunkel min-h-12 cursor-pointer ${lesen ? "cursor-progress opacity-60" : ""}`}>
+          <Kamera /> {lesen ? "Wird gelesen …" : "Blatt fotografieren"}
+          <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={lesen} onChange={waehlen} />
+        </label>
+        <label className={`knopf knopf-rahmen cursor-pointer ${lesen ? "cursor-progress opacity-60" : ""}`}>
+          Scan oder PDF wählen
+          <input type="file" multiple accept="image/*,application/pdf" className="sr-only" disabled={lesen} onChange={waehlen} />
+        </label>
+        <p className="text-sm text-grau">Das ganze Blatt ins Bild, mit den vier schwarzen Ecken und dem QR-Code, möglichst gerade von oben. Gespeichert wird erst mit „Übernehmen“.</p>
       </div>
 
       {seiten.map((s) => (
-        <section key={s.schluessel} className="bg-weiss p-4 md:p-6">
-          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-lg font-semibold">
-              {s.vorlage ? `${s.vorlage.plan.nummer} · ${s.vorlage.plan.titel}` : s.name}
-            </h2>
-            {s.vorlage ? (
-              <span className="text-sm text-grau">
-                Seite {s.vorlage.seite} von {s.vorlage.seiten} · gedruckt {s.vorlage.gedruckt} · {s.name}
-              </span>
-            ) : null}
+        <section key={s.schluessel} className="karte bg-weiss px-4 py-3">
+          <div className="mb-2">
+            <h3 className="font-semibold">{s.vorlage ? `Seite ${s.vorlage.seite} von ${s.vorlage.seiten}` : "Nicht gelesen"}</h3>
+            <p className="truncate text-sm text-grau">{s.vorlage ? `gedruckt ${s.vorlage.gedruckt} · ${s.name}` : s.name}</p>
           </div>
           {s.fehler ? <p className="mb-3 font-semibold text-rot">{s.fehler}</p> : null}
           {s.erledigt ? (
-            <p className="font-semibold text-ok">
-              {s.erledigt.meldung}{" "}
-              {s.erledigt.planId ? (
-                <Link href={`/admin/ablaufplaene/${s.erledigt.planId}`} className="font-normal text-tinte underline">
-                  Plan öffnen
-                </Link>
-              ) : null}
-            </p>
+            <p className="font-semibold text-ok">{s.erledigt.meldung}</p>
           ) : s.vorlage && s.auswertung ? (
             <>
               {s.lage && s.lage.marken < 4 ? (
@@ -248,11 +232,11 @@ export function ScanEinlesen() {
                 <div className="mt-4">
                   <p className="text-sm font-semibold">Bemerkungen auf dem Blatt</p>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={s.notizen} alt="Handschriftliche Bemerkungen" className="mt-1 w-full max-w-3xl border border-linie" />
+                  <img src={s.notizen} alt="Handschriftliche Bemerkungen" className="mt-1 w-full border border-linie" />
                 </div>
               ) : null}
-              <div className="mt-4 knopfreihe">
-                <button type="button" disabled={s.laeuft} onClick={() => void uebernehmen(s)} className={`knopf knopf-dunkel ${s.laeuft ? "cursor-progress opacity-60" : ""}`}>
+              <div className="mt-4 grid gap-2">
+                <button type="button" disabled={s.laeuft} onClick={() => void uebernehmen(s)} className={`knopf knopf-dunkel min-h-12 ${s.laeuft ? "cursor-progress opacity-60" : ""}`}>
                   {s.laeuft ? "Wird übernommen …" : "Übernehmen"}
                 </button>
                 <button type="button" disabled={s.laeuft} onClick={() => setSeiten((alle) => alle.filter((x) => x.schluessel !== s.schluessel))} className="knopf knopf-rahmen">

@@ -43,12 +43,9 @@ export default async function AblaufDetail({ params }: { params: Promise<{ id: s
           </span>
         }
       >
-        <div className="knopfreihe">
-          <a href={`/admin/ablaufplaene/${p.id}/pdf`} target="_blank" rel="noreferrer" className="knopf knopf-rahmen">
-            Drucken
-          </a>
-          <Link href="/admin/ablaufplaene/scan" className="knopf knopf-rahmen">Blätter einscannen</Link>
-        </div>
+        <a href={`/admin/ablaufplaene/${p.id}/pdf`} target="_blank" rel="noreferrer" className="knopf knopf-rahmen">
+          Drucken
+        </a>
       </Kopf>
       <div className="grid gap-x-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div>
@@ -110,7 +107,7 @@ export default async function AblaufDetail({ params }: { params: Promise<{ id: s
                 })}
               </ul>
             ) : (
-              <p className="text-grau">Ausgedruckt und von Hand ausgefüllt? Unter „Blätter einscannen“ Foto oder Scan wählen, die Haken werden übernommen.</p>
+              <p className="text-grau">Ausgedruckt und von Hand ausgefüllt? In der Werkstatt-App diesen Plan öffnen und unter „Blatt einscannen“ fotografieren, die Haken werden übernommen. Der QR-Code auf dem Blatt führt mit der Handykamera direkt dorthin.</p>
             )}
           </Abschnitt>
         </div>

@@ -38,7 +38,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       return error ? fehler(400, error.message) : NextResponse.json({ daten: data });
     }
     case "kunden": {
-      let a = dbRoh().from("kunden").select("id, nummer, name, firma, email, telefon, strasse, plz, ort, erstellt_am, fahrzeuge(kennzeichen, marke_modell)").order("erstellt_am", { ascending: false }).limit(limit);
+      let a = dbRoh().from("kunden").select("id, nummer, name, firma, email, telefon, strasse, plz, ort, erstellt_am, fahrzeuge(kennzeichen, marke_modell)").eq("in_kartei", true).order("erstellt_am", { ascending: false }).limit(limit);
       if (id) a = a.eq("id", id);
       const { data, error } = await a;
       return error ? fehler(400, error.message) : NextResponse.json({ daten: data });

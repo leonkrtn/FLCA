@@ -35,7 +35,8 @@ export const suchText = (q: string) => q.replace(/[,()%*\\]/g, " ").replace(/\s+
  */
 export async function kundenSuchen(q: string, limit = 8): Promise<KundenTreffer[]> {
   const such = suchText(q);
-  let abfrage = db().from("kunden").select(SPALTEN).order("aktualisiert_am", { ascending: false }).limit(limit);
+  // Nur die Kartei: Angaben, die nur für einen Auftrag gespeichert wurden, schlägt die Suche nicht vor
+  let abfrage = db().from("kunden").select(SPALTEN).eq("in_kartei", true).order("aktualisiert_am", { ascending: false }).limit(limit);
   const norm = such.toUpperCase().replace(/[^A-ZÄÖÜ0-9]/g, "");
   if (such) {
     const { data: fz } = norm.length >= 2 ? await db().from("fahrzeuge").select("kunde_id").ilike("kennzeichen_norm", `%${norm}%`).limit(50) : { data: [] };
@@ -142,11 +143,11 @@ export async function kundeAusBeleg(e: Empfaenger, f: Rechnung["fahrzeug"] | nul
   type Treffer = { id: string } & Record<(typeof STAMM)[number] | "name", string>;
   let kunde: Treffer | null = null;
   if (email) {
-    const { data } = await db().from("kunden").select("id, name, " + STAMM.join(", ")).ilike("email", genau(email)).limit(1).maybeSingle();
+    const { data } = await db().from("kunden").select("id, name, " + STAMM.join(", ")).eq("in_kartei", true).ilike("email", genau(email)).limit(1).maybeSingle();
     kunde = data as unknown as Treffer | null;
   }
   if (!kunde) {
-    const { data } = await db().from("kunden").select("id, name, " + STAMM.join(", ")).ilike("name", genau(name)).limit(10);
+    const { data } = await db().from("kunden").select("id, name, " + STAMM.join(", ")).eq("in_kartei", true).ilike("name", genau(name)).limit(10);
     const gleicheNamen = ((data ?? []) as unknown as Treffer[]).filter((k) => !e.firma || !k.firma || gleich(k.firma, e.firma));
     // Passt die Adresse (oder gehört das Auto ihm), ist es derselbe; ohne Adresse im Beleg reicht ein eindeutiger Name
     const passend = gleicheNamen.filter((k) => (auto?.kunde_id === k.id) || (e.strasse && gleich(k.strasse, e.strasse)) || (e.plz && gleich(k.plz, e.plz) && (!e.strasse || !k.strasse)));

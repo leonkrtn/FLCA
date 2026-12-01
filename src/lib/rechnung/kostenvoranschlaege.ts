@@ -109,8 +109,11 @@ export async function kvSpeichern(id: string, k: Inhalt): Promise<void> {
   if (!data?.length) throw new Error("Nur Entwürfe lassen sich ändern. Für eine Änderung bitte als neuen Entwurf kopieren.");
 }
 
-/** Vergibt die Nummer (Kreis „KV-“) und friert den Inhalt ein. */
-export async function kvAbschliessen(id: string, vonBenutzer: string): Promise<string> {
+/**
+ * Vergibt die Nummer (Kreis „KV-“) und friert den Inhalt ein. `kartei: false`: Empfänger ohne Kunden bleibt ohne
+ * (Antwort „Nein“ auf „Als Kunde übernehmen?“).
+ */
+export async function kvAbschliessen(id: string, vonBenutzer: string, kartei = true): Promise<string> {
   const k = await kvLaden(id);
   if (!k) throw new Error("Kostenvoranschlag nicht gefunden.");
   if (!k.empfaenger?.name?.trim()) throw new Error("Bitte einen Empfänger eintragen.");
@@ -118,8 +121,8 @@ export async function kvAbschliessen(id: string, vonBenutzer: string): Promise<s
   if (!k.positionen?.length) throw new Error("Der Kostenvoranschlag hat keine Positionen.");
   const { firma, kostenvoranschlag } = await einstellungen();
   const heute = berlinDatum();
-  // Empfänger ohne Kunden: jetzt in die Kartei (gefunden oder neu)
-  const kundeId = k.kunde_id ?? (await kundeAusBeleg(k.empfaenger, k.fahrzeug));
+  // Empfänger ohne Kunden: jetzt in die Kartei (gefunden oder neu), außer die Antwort war „Nein“
+  const kundeId = k.kunde_id ?? (kartei ? await kundeAusBeleg(k.empfaenger, k.fahrzeug) : null);
   await db()
     .from("kostenvoranschlaege")
     .update({ kunde_id: kundeId, datum: heute, gueltig_bis: k.gueltig_bis && k.gueltig_bis >= heute ? k.gueltig_bis : plusTage(heute, kostenvoranschlag.gueltigTage) })

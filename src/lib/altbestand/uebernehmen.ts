@@ -34,7 +34,7 @@ export async function uebernehmen(plan: Plan, probelauf: boolean): Promise<Beric
 
   // Einmal alles laden statt je Kunde zu fragen: Der Bestand einer Werkstatt passt locker in den Speicher.
   const [{ data: kd }, { data: fd }, { data: rd }] = await Promise.all([
-    db().from("kunden").select("id, name, firma, strasse, plz, ort, notiz").limit(GROSS),
+    db().from("kunden").select("id, name, firma, strasse, plz, ort, notiz").eq("in_kartei", true).limit(GROSS),
     db().from("fahrzeuge").select("id, kunde_id, kennzeichen, kennzeichen_norm, km_stand, marke_modell").limit(GROSS),
     db().from("alt_rechnungen").select("datei").limit(GROSS),
   ]);

@@ -289,7 +289,8 @@ export async function entwurfSpeichern(
  * (`rechnung_korrektur_stellen`). Was auf das Original schon gezahlt ist, wird verrechnet; deckt es den neuen
  * Betrag, ist die Korrektur gleich bezahlt.
  */
-export async function stellen(id: string, vonBenutzer: string, pakete: PaketWunsch[] = []): Promise<string> {
+/** `kartei: false`: Empfänger ohne Kunden bleibt ohne (Antwort „Nein“ auf „Als Kunde übernehmen?“), die Anschrift steht im Beleg. */
+export async function stellen(id: string, vonBenutzer: string, pakete: PaketWunsch[] = [], kartei = true): Promise<string> {
   const r = await rechnungLaden(id);
   if (!r) throw new Error("Rechnung nicht gefunden.");
   if (r.status !== "entwurf") throw new Error("Die Rechnung ist schon gestellt.");
@@ -314,8 +315,9 @@ export async function stellen(id: string, vonBenutzer: string, pakete: PaketWuns
   // die neue Fassung übernehmen könnte. Sonst übernimmt sie die Zahlung, und das alte Storno ist damit erledigt.
   const zahlung = original ? await uebernommeneZahlung(original) : null;
   const altesStorno = zahlung?.storno ?? null;
-  // Empfänger ohne Kunden: jetzt in die Kartei (gefunden oder neu). Stornos übernehmen den Kunden des Originals.
-  const kundeId = r.kunde_id ?? (r.storno_zu ? null : await kundeAusBeleg(r.empfaenger, r.fahrzeug));
+  // Empfänger ohne Kunden: jetzt in die Kartei (gefunden oder neu), außer die Antwort war „Nein“. Stornos
+  // übernehmen den Kunden des Originals.
+  const kundeId = r.kunde_id ?? (r.storno_zu || !kartei ? null : await kundeAusBeleg(r.empfaenger, r.fahrzeug));
   await db()
     .from("rechnungen")
     .update({

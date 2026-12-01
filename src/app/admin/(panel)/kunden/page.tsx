@@ -12,7 +12,7 @@ export default async function KundenListe({ searchParams }: { searchParams: Prom
   await benutzerMitRecht("kunden");
   // `name` und `email` füllen „Kunde anlegen“ vor (aus einer Mail heraus)
   const { q = "", neu, geloescht, name: vorName, email: vorEmail } = await searchParams;
-  let abfrage = db().from("kunden").select("id, nummer, name, firma, telefon, email, ort, erstellt_am, fahrzeuge(kennzeichen)").order("erstellt_am", { ascending: false }).limit(100);
+  let abfrage = db().from("kunden").select("id, nummer, name, firma, telefon, email, ort, erstellt_am, fahrzeuge(kennzeichen)").eq("in_kartei", true).order("erstellt_am", { ascending: false }).limit(100);
   const such = q.replace(/[,()%]/g, " ").trim();
   if (such) {
     const { data: fz } = await db().from("fahrzeuge").select("kunde_id").ilike("kennzeichen_norm", `%${such.toUpperCase().replace(/[^A-ZÄÖÜ0-9]/g, "")}%`).limit(50);

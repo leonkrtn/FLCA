@@ -26,6 +26,7 @@ const ENDUNG: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png"
 
 function neu(planId?: string, terminId?: string | null) {
   revalidatePath("/admin/ablaufplaene", "layout");
+  revalidatePath("/app/ablaufplaene", "layout");
   revalidatePath("/team", "layout");
   if (planId) revalidatePath(`/team/ablauf/${planId}`);
   if (terminId) {
@@ -64,8 +65,11 @@ async function punkteAnlegen(planId: string, texte: string[], ergaenztVon: strin
 // Anlegen und bearbeiten (Büro)
 // ---------------------------------------------------------------------------
 
-/** Plan am Termin anlegen, Punkte aus den Vorlagen der Leistungen. Gibt es schon einen, dorthin. */
-export async function ablaufAmTermin(terminId: string): Promise<Ergebnis> {
+/**
+ * Plan am Termin anlegen, Punkte aus den Vorlagen der Leistungen. Gibt es schon einen, dorthin. `ort`: aus der
+ * Werkstatt-App geht es in deren Ansicht des Plans (dort wird auch eingescannt), sonst in die Verwaltung.
+ */
+export async function ablaufAmTermin(terminId: string, ort: "admin" | "app" = "admin"): Promise<Ergebnis> {
   let ziel = "";
   const e = await sicher(null, async () => {
     const b = await benutzerMitRecht("termine");
@@ -74,7 +78,7 @@ export async function ablaufAmTermin(terminId: string): Promise<Ergebnis> {
     if (!t) return { status: "fehler", meldung: "Termin nicht gefunden." };
     const { data: da } = await db().from("ablaufplaene").select("id").eq("termin_id", terminId).maybeSingle();
     if (da) {
-      ziel = `/admin/ablaufplaene/${da.id}`;
+      ziel = `/${ort}/ablaufplaene/${da.id}`;
       return { status: "ok" };
     }
     const titel = [t.leistung_name, t.fahrzeug?.kennzeichen].filter(Boolean).join(" · ") || "Ablaufplan";
@@ -85,7 +89,7 @@ export async function ablaufAmTermin(terminId: string): Promise<Ergebnis> {
       melden("ablauf.angelegt", { plan_id: plan.id, nummer: plan.nummer, termin_id: terminId }),
     ]);
     neu(plan.id, terminId);
-    ziel = `/admin/ablaufplaene/${plan.id}`;
+    ziel = `/${ort}/ablaufplaene/${plan.id}`;
     return { status: "ok" };
   });
   if (ziel) redirect(ziel);
@@ -332,12 +336,20 @@ export type ScanVorlage = {
   punkte: { id: string; text: string; erledigt: boolean; per_scan: boolean }[];
 };
 
-/** Zum QR-Code auf dem Blatt: wo die Kästen dieser Seite stehen und welche Punkte dazugehören. */
-export async function scanVorlage(druckId: string, seite: number): Promise<{ ok: true; vorlage: ScanVorlage } | { ok: false; meldung: string }> {
+/**
+ * Zum QR-Code auf dem Blatt: wo die Kästen dieser Seite stehen und welche Punkte dazugehören. Eingescannt wird
+ * am Plan selbst (Werkstatt-App): Ein Blatt eines anderen Plans wird abgewiesen, damit nichts am falschen Plan
+ * abgehakt wird.
+ */
+export async function scanVorlage(druckId: string, seite: number, planId: string): Promise<{ ok: true; vorlage: ScanVorlage } | { ok: false; meldung: string }> {
   try {
     await benutzerMitRecht("termine");
     const d = await druckLaden(druckId);
     if (!d) return { ok: false, meldung: "Zu diesem QR-Code gibt es keinen Ausdruck (mehr). Wurde der Plan gelöscht?" };
+    if (d.plan_id !== planId) {
+      const anderer = await planLaden(d.plan_id);
+      return { ok: false, meldung: anderer ? `Dieses Blatt gehört zu ${planNummer(anderer)} (${anderer.titel}), nicht zu diesem Ablaufplan. Bitte dort einscannen.` : "Dieses Blatt gehört zu einem anderen Ablaufplan." };
+    }
     const layout = d.layout.seiten[seite - 1];
     if (!layout) return { ok: false, meldung: `Seite ${seite} gehört nicht zu diesem Ausdruck.` };
     const [p, { data: dr }, { data: punkte }] = await Promise.all([
@@ -373,13 +385,14 @@ export async function scanVorlage(druckId: string, seite: number): Promise<{ ok:
  * und nimmt nur frühere Haken vom Blatt zurück. „Alle Punkte erledigt“ schließt den Plan ab.
  */
 export async function scanUebernehmen(
+  planId: string,
   druckId: string,
   seite: number,
   eingabe: { haken: Record<string, boolean>; fertig: boolean; pfad: string; notizenPfad: string | null; ergebnis: Record<string, unknown> },
 ): Promise<Ergebnis> {
   return sicher(null, async () => {
     const b = await benutzerMitRecht("termine");
-    const v = await scanVorlage(druckId, seite);
+    const v = await scanVorlage(druckId, seite, planId);
     if (!v.ok) return { status: "fehler", meldung: v.meldung };
     if (!PFAD.test(eingabe.pfad) || (eingabe.notizenPfad && !PFAD.test(eingabe.notizenPfad))) return { status: "fehler", meldung: "Ungültige Datei." };
     const p = (await planLaden(v.vorlage.plan.id))!;

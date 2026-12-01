@@ -13,7 +13,11 @@ function abfrage(t: string) {
     return zeile;
   };
   return {
-    select: () => ({ limit: async () => ({ data: liste().map((z) => ({ ...z })) }) }),
+    select: () => {
+      const lesen = (filter: (z: Zeile) => boolean) => ({ limit: async () => ({ data: liste().filter(filter).map((z) => ({ ...z })) }) });
+      // eq wie in Postgres; fehlt die Spalte (in_kartei), gilt ihr Standard true
+      return { ...lesen(() => true), eq: (spalte: string, wert: unknown) => lesen((z) => (z[spalte] ?? true) === wert) };
+    },
     insert: (z: Zeile | Zeile[]) => {
       const zeilen = (Array.isArray(z) ? z : [z]).map(neu);
       return Object.assign(Promise.resolve({ data: null }), { select: () => ({ single: async () => ({ data: zeilen[0] }) }) });

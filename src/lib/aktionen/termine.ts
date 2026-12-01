@@ -262,6 +262,8 @@ export async function eintragenAktion(basis: "/admin/termine" | "/app/termine", 
         mitarbeiter: text(fd, "zugewiesen_an", 40) === "-" ? null : (uuidOderNull(fd.get("zugewiesen_an")) ?? "auto"),
         kundeId: uuidOderNull(fd.get("kunde_id")),
         fahrzeugId: uuidOderNull(fd.get("fahrzeug_id")),
+        // Antwort auf „Als Kunde übernehmen?“ (nur ohne gewählten Kunden gefragt)
+        kartei: text(fd, "kartei", 4) !== "nein",
       },
       b.id,
     );

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { EinlagerungFelder } from "@/components/admin/einlagerung-felder";
 import { Formular, Senden } from "@/components/admin/formular";
+import { KarteiFrage } from "@/components/admin/kartei-frage";
 import { Abschnitt, Feld, Kopf, Leer, Reiter, Tabelle } from "@/components/admin/ui";
 import { einlagern } from "@/lib/aktionen/einlagerung";
 import { benutzerMitRecht } from "@/lib/auth";
@@ -40,6 +41,7 @@ export default async function Einlagerung({ searchParams }: { searchParams: Prom
           <Formular aktion={einlagern} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Feld label="Kennzeichen" name="kennzeichen" required />
             <Feld label="Kunde (nur bei neuem Kennzeichen)" name="name" />
+            <KarteiFrage was="diese Einlagerung" />
             <Feld label="Telefon" name="telefon" typ="tel" />
             <Feld label="E-Mail" name="email" typ="email" />
             <EinlagerungFelder />

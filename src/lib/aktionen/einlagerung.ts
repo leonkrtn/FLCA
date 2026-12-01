@@ -7,7 +7,7 @@ import { melden } from "../ereignisse";
 import { centAus, type Ergebnis, ja, text, zahl } from "../forms";
 import { sicher } from "../sicher";
 import { db, DbFehler } from "../supabase/admin";
-import { fahrzeugFindenOderAnlegen, kundeFindenOderAnlegen } from "../termine";
+import { fahrzeugFindenOderAnlegen, kundeFindenOderAnlegen, kundeNurFuerAuftrag } from "../termine";
 import { berlinDatum, istDatum } from "../zeit";
 
 function daten(fd: FormData) {
@@ -44,7 +44,9 @@ export async function einlagern(_v: Ergebnis, fd: FormData): Promise<Ergebnis> {
     if (!fz?.kunde_id) {
       const name = text(fd, "name", 120);
       if (!name) return { status: "fehler", meldung: "Das Kennzeichen ist neu. Bitte den Namen des Kunden angeben." };
-      const kundeId = await kundeFindenOderAnlegen({ name, telefon: text(fd, "telefon", 40), email: text(fd, "email", 160) });
+      const kontakt = { name, telefon: text(fd, "telefon", 40), email: text(fd, "email", 160) };
+      // Antwort auf „Als Kunde übernehmen?“: Nein = die Angaben gelten nur für diese Einlagerung
+      const kundeId = text(fd, "kartei", 4) === "nein" ? await kundeNurFuerAuftrag(kontakt) : await kundeFindenOderAnlegen(kontakt);
       const fid = await fahrzeugFindenOderAnlegen(kz, kundeId);
       fz = { id: fid, kunde_id: kundeId };
     }
