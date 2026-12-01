@@ -83,9 +83,9 @@ export default async function TeamAblauf({ params }: { params: Promise<{ id: str
             <Abschliessen planId={p.id} offen={offen} />
           </div>
         ) : null}
-        {t && darf(b.rolle, "termine") ? (
-          <Link href={`/admin/ablaufplaene/${p.id}`} className="px-2 py-3 text-sm text-grau underline">
-            In der Verwaltung öffnen (Drucken, Scans)
+        {darf(b.rolle, "termine") ? (
+          <Link href={`/app/ablaufplaene/${p.id}`} className="px-2 py-3 text-sm text-grau underline">
+            In der Werkstatt-App öffnen (Drucken, Blatt einscannen)
           </Link>
         ) : null}
       </div>

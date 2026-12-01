@@ -53,6 +53,10 @@ export default async function MehrSeite() {
               <span className="text-sm font-normal text-grau">QR scannen, Prüfung, Störung</span>
             </Link>
           ) : null}
+          <Link href="/app/ablaufplaene" className="flex items-center justify-between bg-weiss px-4 py-4 font-semibold">
+            Ablaufpläne
+            <span className="text-sm font-normal text-grau">Blätter einscannen</span>
+          </Link>
           {[
             ["/app/notizen", "Notizen und Erinnerungen"],
             ["/app/anfragen", "Alle Anfragen"],

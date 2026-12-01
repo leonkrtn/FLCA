@@ -9,8 +9,8 @@ export const metadata = { title: "Ablaufpläne" };
 const ANSICHTEN = { offen: "Offen", erledigt: "Abgeschlossen", alle: "Alle" } as const;
 
 /**
- * Alle Ablaufpläne: am Termin und ohne Termin. Von hier aus neue Pläne ohne Termin anlegen und ausgefüllte
- * Blätter einscannen (die Haken werden übernommen).
+ * Alle Ablaufpläne: am Termin und ohne Termin. Von hier aus neue Pläne ohne Termin anlegen. Ausgefüllte Blätter
+ * scannt man in der Werkstatt-App am jeweiligen Plan ein.
  */
 export default async function AblaufListe({ searchParams }: { searchParams: Promise<{ ansicht?: string; q?: string }> }) {
   await benutzerMitRecht("termine");
@@ -23,10 +23,7 @@ export default async function AblaufListe({ searchParams }: { searchParams: Prom
   return (
     <>
       <Kopf titel="Ablaufpläne" unter="Was in der Werkstatt zu tun ist, zum Abhaken in der Team-App oder auf Papier.">
-        <div className="knopfreihe">
-          <Link href="/admin/ablaufplaene/scan" className="knopf knopf-rahmen">Blätter einscannen</Link>
-          <Link href="/admin/ablaufplaene/neu" className="knopf knopf-dunkel">Neuer Ablaufplan</Link>
-        </div>
+        <Link href="/admin/ablaufplaene/neu" className="knopf knopf-dunkel">Neuer Ablaufplan</Link>
       </Kopf>
       {unmigriert ? (
         <Leer>Für Ablaufpläne fehlt noch die Migration „ablaufplaene“ (Supabase, SQL-Editor).</Leer>

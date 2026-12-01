@@ -100,7 +100,7 @@ export default async function AppTermin({ params }: { params: Promise<{ id: stri
         {["abgelehnt", "storniert", "nicht_erschienen"].includes(t.status) ? null : (
           <Karte>
             <h2 className="mb-3 font-semibold">Ablaufplan</h2>
-            <AblaufAmTermin terminId={t.id} />
+            <AblaufAmTermin terminId={t.id} ort="app" />
           </Karte>
         )}
         {t.beginn && ["bestaetigt", "erledigt"].includes(t.status) ? (
