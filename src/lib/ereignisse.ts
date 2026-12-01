@@ -73,6 +73,9 @@ export const EREIGNIS_TYPEN = {
   "eingangsrechnung.angelegt": "Eine Eingangsrechnung wurde erfasst",
   "eingangsrechnung.bezahlt": "Eine Eingangsrechnung wurde als bezahlt markiert (oder wieder offen: offen = true)",
   "mail.gesendet": "Eine Mail wurde aus der Anwendung gesendet (postfach = firma oder person)",
+  "ablauf.angelegt": "Ein Ablaufplan wurde angelegt (termin_id leer = Plan ohne Termin)",
+  "ablauf.erledigt": "Ein Ablaufplan wurde abgeschlossen (offen = Punkte, die nicht abgehakt waren; wie = app oder scan)",
+  "ablauf.eingescannt": "Eine ausgedruckte Seite eines Ablaufplans wurde eingescannt und übernommen (abgehakt, zurueckgenommen)",
 } as const;
 
 export type EreignisTyp = keyof typeof EREIGNIS_TYPEN;

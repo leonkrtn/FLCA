@@ -5,8 +5,8 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 
 /**
- * Erneuert die Anmeldung und schickt nicht angemeldete Besucher von /admin, /app, /team und /g (QR-Code eines
- * Geräts) zum Login.
+ * Erneuert die Anmeldung und schickt nicht angemeldete Besucher von /admin, /app, /team, /g (QR-Code eines
+ * Geräts) und /ap (QR-Code eines ausgedruckten Ablaufplans) zum Login.
  * Die Rolle prüft jede Seite und jede Server Action selbst (src/lib/auth.ts); der Proxy ist nur die
  * erste Tür, nicht die einzige.
  */
@@ -43,5 +43,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/app/:path*", "/team/:path*", "/app", "/team", "/admin", "/g/:path*"],
+  matcher: ["/admin/:path*", "/app/:path*", "/team/:path*", "/app", "/team", "/admin", "/g/:path*", "/ap/:path*"],
 };

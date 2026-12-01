@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AblaufAmTermin } from "@/components/admin/ablauf-termin";
 import { AbholungBereich } from "@/components/admin/abholung";
 import { AnnahmeFormular, AuftragBereich, KvAmTerminBereich } from "@/components/admin/auftrag";
 import { Absenden, Formular, Senden } from "@/components/admin/formular";
@@ -136,6 +137,12 @@ export default async function TerminDetail({ params, searchParams }: { params: P
           <Abschnitt titel="Werkstattauftrag">
             <AuftragBereich t={t} ort="admin" kal={kal} />
           </Abschnitt>
+
+          {["abgelehnt", "storniert", "nicht_erschienen"].includes(t.status) ? null : (
+            <Abschnitt titel="Ablaufplan">
+              <AblaufAmTermin terminId={t.id} />
+            </Abschnitt>
+          )}
 
           <Abschnitt titel="Fahrzeugannahme">
             <AnnahmeFormular t={t} fotos={z.fotos} />

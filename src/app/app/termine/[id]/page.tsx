@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Senden } from "@/components/admin/formular";
 import { notFound } from "next/navigation";
+import { AblaufAmTermin } from "@/components/admin/ablauf-termin";
 import { AbholungBereich } from "@/components/admin/abholung";
 import { AnnahmeFormular, AuftragBereich, KvAmTerminBereich } from "@/components/admin/auftrag";
 import { TerminAktionen } from "@/components/admin/termin-aktionen";
@@ -96,6 +97,12 @@ export default async function AppTermin({ params }: { params: Promise<{ id: stri
           </h2>
           <AuftragBereich t={t} ort="app" />
         </Karte>
+        {["abgelehnt", "storniert", "nicht_erschienen"].includes(t.status) ? null : (
+          <Karte>
+            <h2 className="mb-3 font-semibold">Ablaufplan</h2>
+            <AblaufAmTermin terminId={t.id} />
+          </Karte>
+        )}
         {t.beginn && ["bestaetigt", "erledigt"].includes(t.status) ? (
           <Karte>
             <h2 className="mb-3 font-semibold">Abholung</h2>
