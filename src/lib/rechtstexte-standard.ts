@@ -130,13 +130,16 @@ ${kontakt(f)}
 <h2>8. Bewerbungen</h2>
 <p>Wenn Sie sich bei uns bewerben, verarbeiten wir Ihre Angaben und Unterlagen (z. B. Lebenslauf) für das Bewerbungsverfahren (§ 26 BDSG, Art. 6 Abs. 1 lit. b DSGVO). Zugriff haben nur die Personen, die über die Einstellung entscheiden. Kommt es nicht zu einer Einstellung, löschen wir Ihre Daten sechs Monate nach Abschluss des Verfahrens; so lange brauchen wir sie, um uns gegen Ansprüche etwa nach dem AGG verteidigen zu können. Werden Sie eingestellt, kommen die Daten in Ihre Personalakte.</p>
 
-<h2>9. Schnittstellen</h2>
+<h2>9. Lieferanten und Geschäftspartner</h2>
+<p>Von Lieferanten, Herstellern, Servicefirmen, Prüfern, Software-, Leasing- und Versicherungspartnern speichern wir Firmendaten und die Kontaktdaten der Ansprechpartner (Name, Funktion, Telefon, E-Mail), dazu Verträge, Rechnungen und den Mailverkehr. Das dient der Durchführung der Verträge und der Buchhaltung (Art. 6 Abs. 1 lit. b und c DSGVO). Rechnungen bewahren wir nach den handels- und steuerrechtlichen Fristen auf (bis zu zehn Jahre) und geben sie an unseren Steuerberater weiter.</p>
+
+<h2>10. Schnittstellen</h2>
 <p>Einzelne Abläufe (z. B. Benachrichtigungen oder Auswertungen) können wir über Schnittstellen an weitere Dienste weitergeben, die wir für uns einsetzen. Das geschieht nur an Dienstleister, mit denen wir einen Vertrag über Auftragsverarbeitung geschlossen haben, und nur soweit es für den jeweiligen Zweck nötig ist (Art. 6 Abs. 1 lit. b und f DSGVO).</p>
 
-<h2>10. Kontakt</h2>
+<h2>11. Kontakt</h2>
 <p>Bei Fragen zum Datenschutz können Sie sich jederzeit an uns wenden:</p>
 ${kontakt(f)}
-<p>Stand: November 2026</p>
+<p>Stand: Dezember 2026</p>
 `.trim();
 }
 

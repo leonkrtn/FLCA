@@ -8,6 +8,7 @@ import { pushTest } from "@/lib/aktionen/push";
 import { benutzerMitRecht } from "@/lib/auth";
 import { KATEGORIEN } from "@/lib/inhalte";
 import { rollenName } from "@/lib/rollen";
+import { einstellungen } from "@/lib/einstellungen";
 import { db } from "@/lib/supabase/admin";
 import { istTerminLeistung, type Leistung } from "@/lib/termine";
 
@@ -15,6 +16,7 @@ export const metadata = { title: "Mehr" };
 
 export default async function TeamMehr() {
   const b = await benutzerMitRecht("werkstatt");
+  const { module } = await einstellungen();
   // Was die Werkstatt für mich eingetragen hat: nur lesen, ändern geht im Büro
   const [{ data: p }, { data: l }, { data: sperren }] = await Promise.all([
     db().from("profile").select("nimmt_auftraege, mail_push").eq("id", b.id).maybeSingle(),
@@ -29,6 +31,13 @@ export default async function TeamMehr() {
     <>
       <MobilKopf titel="Mehr" unter={`${b.name || b.email} · ${rollenName(b.rolle)}`} />
       <div className="grid gap-6 p-4">
+        {module.geraete ? (
+          <section className="grid gap-2">
+            <h2 className="font-semibold">Geräte</h2>
+            <p className="text-sm text-grau">QR-Code am Gerät scannen, Störung melden, Pflege abhaken, Anleitungen lesen.</p>
+            <Link href="/team/geraete" className="knopf knopf-dunkel w-full">Zu den Geräten</Link>
+          </section>
+        ) : null}
         <section className="grid gap-2">
           <h2 className="font-semibold">Schulung</h2>
           <p className="text-sm text-grau">Anleitungen und Videos: wie die App funktioniert und wie bestimmte Arbeiten gemacht werden.</p>
@@ -70,6 +79,7 @@ export default async function TeamMehr() {
               <li>Ist „Einstempeln nur in der Werkstatt“ eingeschaltet: einmal beim Einstempeln der Abstand zur Werkstatt, nie dein Standort. Von weiter weg bekommt der Inhaber eine Mitteilung mit Name und Abstand.</li>
               <li>Zeit an Aufträgen, Befunde, Fotos und Teileanforderungen: für Rechnung und Nachweis gegenüber dem Kunden.</li>
               <li>Dein Postfach ist privat; das Firmenpostfach sehen alle, die dafür freigeschaltet sind.</li>
+              <li>Geräte: wer ein Gerät gerade hat, wer eine Störung gemeldet oder eine Pflege erledigt hat und deine Unterweisungen (Nachweis für die Berufsgenossenschaft).</li>
             </ul>
             <p>Zugriff haben Inhaber und Büro, Personalsachen (Konto, Zeiterfassung) nur der Inhaber. Gelöscht wird, wenn der Zweck entfällt und keine Aufbewahrungspflicht mehr besteht. Fragen, Auskunft oder Berichtigung: beim Inhaber.</p>
           </div>

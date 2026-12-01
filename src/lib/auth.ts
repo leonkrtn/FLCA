@@ -90,7 +90,8 @@ export function sicheresZiel(wert: unknown, rolle: Rolle | null): string {
   try {
     const ziel = new URL(wert, "https://intern.invalid");
     if (ziel.origin !== "https://intern.invalid") return fallback;
-    const erlaubt = ["/admin", "/app", "/team"].some((p) => ziel.pathname === p || ziel.pathname.startsWith(`${p}/`));
+    // /g: Link hinter dem QR-Code eines Geräts, leitet je nach Rolle weiter
+    const erlaubt = ["/admin", "/app", "/team", "/g"].some((p) => ziel.pathname === p || ziel.pathname.startsWith(`${p}/`));
     return erlaubt ? ziel.pathname + ziel.search : fallback;
   } catch {
     return fallback;

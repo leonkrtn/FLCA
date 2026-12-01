@@ -200,11 +200,11 @@ export async function takt(): Promise<Bericht> {
       // nachgeholt. Doppelt geht nichts raus, automatik_log hält den Monat fest.
       const vormonat = plusMonate(`${heute.slice(0, 7)}-01`, -1).slice(0, 7);
       if (!(await einmalig("datev", vormonat))) return "schon gesendet";
-      const { zip, anzahl } = await monatsexport(vormonat, d);
+      const { zip, anzahl, eingang } = await monatsexport(vormonat, d);
       const m = mailTexte(e, "datev", { monat: `${vormonat.slice(5)}/${vormonat.slice(0, 4)}`, anzahl: String(anzahl) });
       const inhalt = await mail(e.firma, { bausteine: [{ art: "absatz", text: m.text }] });
       const r = await mailer().senden({ an: d.email, betreff: m.betreff, antwortAn: e.firma.email, ...inhalt, anhaenge: [{ dateiname: `${e.firma.name.replace(/\W+/g, "-")}-${vormonat}.zip`, inhalt: zip, typ: "application/zip" }] });
-      return r.ok ? `${anzahl} Rechnungen gesendet` : `nicht gesendet: ${r.fehler}`;
+      return r.ok ? `${anzahl} Rechnungen${eingang ? ` und ${eingang} Eingangsrechnungen` : ""} gesendet` : `nicht gesendet: ${r.fehler}`;
     });
 
     await schritt("aufraeumen", async () => {
@@ -220,6 +220,10 @@ export async function takt(): Promise<Bericht> {
       await db().from("ereignisse").delete().lt("erstellt_am", halbesJahr);
       return `${alt?.length ?? 0} Bewerbungen gelöscht`;
     });
+
+    // Geräte: Prüfungen, Fristen, Verträge. Nachholen ist eingebaut: Was im Vorlauf liegt oder überfällig ist,
+    // wird gemeldet, sobald der Takt läuft, je Anlass und Stufe genau einmal.
+    await schritt("geraete", async () => (await import("./geraete/erinnerung")).geraeteErinnern(einmalig));
 
     // Eigener Schritt: Fehlt die Migration fürs Fehlerprotokoll noch, soll das Aufräumen oben trotzdem laufen.
     await schritt("fehlerprotokoll", async () => `${await protokollAufraeumen()} alte Fehler entfernt`);

@@ -64,8 +64,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             ],
           },
           { href: "/app/rechnungen", text: "Rechnungen", icon: <Dokument />, auch: ["/app/kostenvoranschlaege"] },
-          // Notizen und Mail öffnet man aus „Mehr“, dort bleibt der Tab markiert; der Zähler zeigt ungelesene Mails
-          { href: "/app/mehr", text: "Mehr", icon: <Mehr />, auch: ["/app/notizen", "/app/mail"], anzahl: post.gesamt },
+          // Notizen, Mail und Geräte öffnet man aus „Mehr“, dort bleibt der Tab markiert; der Zähler zeigt ungelesene Mails
+          { href: "/app/mehr", text: "Mehr", icon: <Mehr />, auch: ["/app/notizen", "/app/mail", "/app/geraete"], anzahl: post.gesamt },
         ]}
       />
     </div>

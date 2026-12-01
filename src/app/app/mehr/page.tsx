@@ -7,7 +7,8 @@ import { Formular, Senden } from "@/components/admin/formular";
 import { TaktStatus } from "@/components/admin/takt-status";
 import { pushTest } from "@/lib/aktionen/push";
 import { benutzerMitRecht } from "@/lib/auth";
-import { rollenName } from "@/lib/rollen";
+import { darf, rollenName } from "@/lib/rollen";
+import { einstellungen } from "@/lib/einstellungen";
 import { db } from "@/lib/supabase/admin";
 import { ungelesen, zugang } from "@/lib/mail/postfach";
 
@@ -15,6 +16,7 @@ export const metadata = { title: "Mehr" };
 
 export default async function MehrSeite() {
   const b = await benutzerMitRecht("termine");
+  const { module } = await einstellungen();
   // Was der Server kennt, nicht was das Handy glaubt: Nur an diese Geräte gehen Nachrichten.
   const [{ count: geraete }, post, { data: profil }] = await Promise.all([
     db().from("push_abos").select("id", { count: "exact", head: true }).eq("profil_id", b.id),
@@ -45,6 +47,12 @@ export default async function MehrSeite() {
             Mail
             {neueMails ? <span className="zahlen min-w-6 rounded-full bg-rot px-1.5 text-center text-xs leading-5 text-weiss">{neueMails}</span> : null}
           </Link>
+          {module.geraete && darf(b.rolle, "geraete") ? (
+            <Link href="/app/geraete" className="flex items-center justify-between bg-weiss px-4 py-4 font-semibold">
+              Geräte
+              <span className="text-sm font-normal text-grau">QR scannen, Prüfung, Störung</span>
+            </Link>
+          ) : null}
           {[
             ["/app/notizen", "Notizen und Erinnerungen"],
             ["/app/anfragen", "Alle Anfragen"],

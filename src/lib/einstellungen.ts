@@ -105,6 +105,38 @@ export type Einstellungen = {
     einlagerung: boolean;
     zeiterfassung: boolean;
     bewertungen: boolean;
+    /** Geräteverwaltung (Verwaltung, Werkstatt-App, Team-App). Partner und Eingangsrechnungen bleiben immer. */
+    geraete: boolean;
+  };
+  /** Geräteverwaltung: gespeichert unter Geräte → Einrichtung (Recht „geraete“), nicht in den Einstellungen. */
+  geraete: {
+    /** Unterweisungen an Geräten mit Nachweis in der Team-App */
+    unterweisung: boolean;
+    /** So viele Tage vor einer Fälligkeit (Prüfung, Kündigungsfrist, Garantieende) kommt die Erinnerung */
+    vorlaufTage: number;
+    /** Konten für DATEV (SKR03-Vorschlag). Mit dem Steuerberater abgleichen. */
+    konten: {
+      /** Kreditoren-Sammelkonto, wenn beim Partner kein eigenes steht */
+      kreditorSammel: string;
+      anlagenSonstige: string;
+      gwg: string;
+      sammelposten: string;
+      afa: string;
+      afaGwg: string;
+      afaSammelposten: string;
+      sofort: string;
+      wartung: string;
+      reparatur: string;
+      teile: string;
+      lizenz: string;
+      miete: string;
+      leasing: string;
+      versicherung: string;
+      sonstiges: string;
+      /** Verlust aus dem Abgang (Restbuchwert) und Erlös aus dem Verkauf */
+      abgangRestbuchwert: string;
+      abgangErloes: string;
+    };
   };
   texte: {
     ueberTitel: string;
@@ -232,7 +264,31 @@ export const STANDARD: Einstellungen = {
       debitorSammel: "10000",
     },
   },
-  module: { karriere: true, einlagerung: true, zeiterfassung: true, bewertungen: true },
+  module: { karriere: true, einlagerung: true, zeiterfassung: true, bewertungen: true, geraete: true },
+  geraete: {
+    unterweisung: true,
+    vorlaufTage: 30,
+    konten: {
+      kreditorSammel: "70000",
+      anlagenSonstige: "0490",
+      gwg: "0480",
+      sammelposten: "0485",
+      afa: "4830",
+      afaGwg: "4855",
+      afaSammelposten: "4862",
+      sofort: "4985",
+      wartung: "4800",
+      reparatur: "4800",
+      teile: "4980",
+      lizenz: "4964",
+      miete: "4960",
+      leasing: "4810",
+      versicherung: "4360",
+      sonstiges: "4900",
+      abgangRestbuchwert: "2310",
+      abgangErloes: "8820",
+    },
+  },
   texte: {
     ueberTitel: "Über die Werkstatt",
     ueberText:

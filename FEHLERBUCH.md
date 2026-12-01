@@ -759,7 +759,10 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
   zurechtgebogen statt in der gemeinsamen Hilfsfunktion; dann fehlen die Formen, an die der Aufrufer nicht dachte.
 - **Weitere Stellen:** übrige `whatsappHref`-Aufrufe (Website, mobile Leiste) geben die Firmennummer aus den
   Einstellungen; die profitieren mit, falls dort `0…` steht. Andere Umrechnungen von Telefonnummern am Aufrufer
-  nicht gefunden (`grep "replace(/^0"`).
+  nicht gefunden (`grep "replace(/^0"`). 2026-12-01 (beim Bau der Geräteverwaltung): `tel:` direkt aus der
+  Kundennummer ohne `telHref` in der Kundenspalte des Postfachs (`src/components/mail/lesen.tsx`), mitbehoben;
+  neue Telefonlinks bei Partnern, Verträgen und Ansprechpartnern gehen alle über `telHref`
+  (`grep -rn 'href={\`tel:' src` findet keine mehr).
 
 ### 2026-11-22 · Kalender: Zurück, Eintragen und Löschen landeten bei „Termine“, der Kalender vergaß die Woche
 

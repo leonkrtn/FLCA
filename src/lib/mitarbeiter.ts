@@ -2,7 +2,7 @@ import "server-only";
 import { mussPasswortWechseln, STARTPASSWORT } from "./auth";
 import { einstellungen, type Fenster } from "./einstellungen";
 import { neueLeistungGesperrt, type PersonBelegung, type PlanAbwesenheit, type PlanPerson, sollMinuten, urlaubstage, type Woche } from "./planung";
-import { db, pruefe } from "./supabase/admin";
+import { db, dbRoh, pruefe } from "./supabase/admin";
 import { berlin, berlinDatum, plusTage } from "./zeit";
 import { fehlerMelden } from "./fehler";
 import { nettoMinuten, type Zeiteintrag } from "./zeiterfassung";
@@ -253,10 +253,13 @@ export async function loeschHindernisse(id: string): Promise<string[]> {
     zaehlen("abwesenheiten", "profil_id"),
     zaehlen("mails", "postfach"),
   ]);
+  // Ausgegebene Geräte: erst zurückgeben, sonst weiß niemand mehr, wo sie sind (ohne Migration: keine)
+  const { count: geraete } = await dbRoh().from("geraet_ausgaben").select("id", { count: "exact", head: true }).eq("profil_id", id).is("zurueck_am", null);
   return [
     stempel ? "Zeiterfassung" : "",
     auftrag ? "Arbeitszeiten an Aufträgen" : "",
     abwesend ? "Urlaub oder Krankmeldungen" : "",
     mails ? "Mails im eigenen Postfach" : "",
+    geraete ? "Ausgegebene Geräte (erst zurückgeben)" : "",
   ].filter(Boolean);
 }

@@ -209,6 +209,7 @@ export function einstellungenVerzeichnis({ e, whatsapp }: Quelle): SuchEintrag[]
     { titel: "Rädereinlagerung", ziel: "einlagerung", schalter: true, woerter: [...modul, "einlagerung", "reifen", "räder", "reifenhotel", "lager"] },
     { titel: "Zeiterfassung", ziel: "zeiterfassung", schalter: true, hilfe: "Stempeln in der Team-App", woerter: [...modul, "stempeln", "arbeitszeit", "stunden", "stechuhr"] },
     { titel: "Bewertungen auf der Startseite", ziel: "bewertungen", schalter: true, woerter: [...modul, "rezensionen", "kundenstimmen", "sterne", "google"] },
+    { titel: "Geräteverwaltung", ziel: "geraete", schalter: true, hilfe: "Geräte, Prüfungen, Wartung, Abschreibung", woerter: [...modul, "geräte", "inventar", "maschinen", "hebebühne", "prüfung", "uvv", "wartung", "abschreibung", "afa", "anlagen"] },
   ]);
 
   add("schnittstellen", [

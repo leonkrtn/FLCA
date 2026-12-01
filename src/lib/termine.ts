@@ -18,6 +18,8 @@ import { berlin, berlinDatum, berlinUhrzeit, minuten, plusTage, uhrzeit as uhrze
 import { markeModellTrennen } from "./rechnung/aehnlich";
 import type { AuftragFelder } from "./auftrag-regeln";
 import { angebotsPreiseFesthalten } from "./angebote/daten";
+import { planGrundlage } from "./geraete/daten";
+import { gesperrteLeistungen, kapazitaetAm as kapazitaetAmTag } from "./geraete/regeln";
 import type { AngebotsPreis, GebuchterAngebotsPreis } from "./angebote/preise";
 
 export type Leistung = {
@@ -205,6 +207,28 @@ async function belegungen(von: Date, bis: Date): Promise<(Belegung & { id: strin
 }
 
 /**
+ * Arbeitsplätze an einem Tag: „Fahrzeuge gleichzeitig“ minus Hebebühnen, die in der Geräteverwaltung als defekt
+ * gemeldet sind. Anzeige freier Zeiten und Prüfung in der Datenbank rechnen mit derselben Zahl.
+ */
+async function platzAm(basis: number, zeitpunkt: Date | string | null | undefined): Promise<number> {
+  if (!zeitpunkt) return basis;
+  const { geraete, ausfaelle } = await planGrundlage();
+  return ausfaelle.length ? kapazitaetAmTag(basis, geraete, ausfaelle, berlinDatum(new Date(zeitpunkt))) : basis;
+}
+
+/** Namen der Leistungen, die an diesem Tag nicht gehen, weil alle Geräte dafür defekt sind (leer = alles geht). */
+async function gesperrtAm(ids: string[] | undefined, tag: string): Promise<string[]> {
+  if (!ids?.length) return [];
+  const { geraete, ausfaelle } = await planGrundlage();
+  if (!ausfaelle.length) return [];
+  const weg = gesperrteLeistungen(geraete, ausfaelle, tag);
+  const treffer = ids.filter((id) => weg.has(id));
+  if (!treffer.length) return [];
+  const namen = await leistungNamen(treffer);
+  return treffer.map((id) => namen[id] ?? "eine Leistung");
+}
+
+/**
  * Ein Tag für die Terminwahl. `slots`: frei (sofort zu halten). `anfragbar`: alle anderen Startzeiten in der
  * Öffnungszeit, zu denen die Arbeit am selben Tag fertig würde; die sind belegt, lassen sich aber trotzdem
  * anfragen (der Betrieb sagt zu, lehnt ab oder schlägt eine andere Zeit vor).
@@ -225,9 +249,11 @@ async function slotsImBereich(bedarf: Bedarf, start: string, bisDatum: string, e
   const fruehestens = new Date(Date.now() + buchung.vorlaufStd * 3600000);
   const ergebnis = new Map<string, PersonSlot[]>();
   const mitPersonen = await planungAktiv();
-  const [geladen, personen] = await Promise.all([
+  // Geräte einmal für den ganzen Bereich laden (Ausfälle von Arbeitsplätzen und Geräten für Leistungen)
+  const [geladen, personen, geraete] = await Promise.all([
     mitPersonen ? belegungenMitPerson(berlin(start), berlin(bisDatum)) : belegungen(berlin(start), berlin(bisDatum)),
     mitPersonen ? planPersonen(start, bisDatum) : Promise.resolve([]),
+    planGrundlage(),
   ]);
   // Ein Termin, der umgeplant wird, belegt seine eigene Zeit nicht
   const alle = ausser ? geladen.filter((b) => b.id !== ausser) : geladen;
@@ -237,7 +263,13 @@ async function slotsImBereich(bedarf: Bedarf, start: string, bisDatum: string, e
       ergebnis.set(d, []);
       continue;
     }
-    const basis = { dauerMin: bedarf.dauer_min, pufferMin: buchung.pufferMin, rasterMin: buchung.rasterMin, kapazitaet: buchung.kapazitaet, fruehestens };
+    // Ist ein Gerät für eine der Leistungen an dem Tag defekt (alle dafür), gibt es keine Zeit
+    if (bedarf.ids?.length && geraete.ausfaelle.length && bedarf.ids.some((l) => gesperrteLeistungen(geraete.geraete, geraete.ausfaelle, d).has(l))) {
+      ergebnis.set(d, []);
+      continue;
+    }
+    const kapazitaet = geraete.ausfaelle.length ? kapazitaetAmTag(buchung.kapazitaet, geraete.geraete, geraete.ausfaelle, d) : buchung.kapazitaet;
+    const basis = { dauerMin: bedarf.dauer_min, pufferMin: buchung.pufferMin, rasterMin: buchung.rasterMin, kapazitaet, fruehestens };
     ergebnis.set(
       d,
       mitPersonen
@@ -257,10 +289,12 @@ export async function freieTermine(bedarf: Bedarf, vonDatum: string, tage: numbe
   const ende = plusTage(start, tage);
   const bisDatum = ende > letzter ? plusTage(letzter, 1) : ende;
   if (start > letzter) return [];
-  const slots = await slotsImBereich(bedarf, start, bisDatum, einst);
+  const [slots, geraete] = await Promise.all([slotsImBereich(bedarf, start, bisDatum, einst), planGrundlage()]);
   return [...slots].map(([datum, liste]) => {
     const frei = liste.map((s) => zeit(s.beginn));
-    return { datum, slots: frei, anfragbar: moeglicheZeiten(bedarf, datum, einst).filter((z) => !frei.includes(z)) };
+    // Gerät defekt: an dem Tag auch keine Anfrage zur belegten Zeit
+    const gesperrt = Boolean(bedarf.ids?.length && geraete.ausfaelle.length && bedarf.ids.some((l) => gesperrteLeistungen(geraete.geraete, geraete.ausfaelle, datum).has(l)));
+    return { datum, slots: frei, anfragbar: gesperrt ? [] : moeglicheZeiten(bedarf, datum, einst).filter((z) => !frei.includes(z)) };
   });
 }
 
@@ -677,6 +711,8 @@ async function anfrageSpeichern(
 ): Promise<{ termin: GeplanterTermin; eng: boolean }> {
   const { bedarf } = a;
   if (a.datum > plusTage(berlinDatum(), einst.buchung.maxTage)) throw new TerminFehler("So weit im Voraus können wir noch keine Termine vergeben.");
+  const gesperrt = await gesperrtAm(bedarf.ids, a.datum);
+  if (gesperrt.length) throw new TerminFehler(`${gesperrt.join(", ")} ist an diesem Tag leider nicht möglich, weil ein Gerät ausfällt. Bitte wählen Sie einen anderen Tag.`);
   const frei = (await slotsImBereich(bedarf, a.datum, plusTage(a.datum, 1), einst)).get(a.datum)?.find((s) => zeit(s.beginn) === a.uhrzeit);
   const eng = frei ? null : zeitraumInOeffnung(bedarf, a.datum, a.uhrzeit, einst);
   if (!frei && !eng) throw new TerminFehler("Zu dieser Uhrzeit können wir den Termin nicht annehmen. Bitte wählen Sie eine andere Uhrzeit.");
@@ -703,7 +739,7 @@ async function anfrageSpeichern(
         p_person: k.profil,
         p_status: "angefragt",
         p_halten_bis: halten,
-        p_kapazitaet: einst.buchung.kapazitaet,
+        p_kapazitaet: await platzAm(einst.buchung.kapazitaet, slot.beginn),
         p_ueberbuchen: Boolean(k.eng),
       });
       if (!error) {
@@ -730,7 +766,7 @@ async function anfrageSpeichern(
         halten_bis: halten,
         zugewiesen_an: k.profil,
       },
-      p_kapazitaet: einst.buchung.kapazitaet,
+      p_kapazitaet: await platzAm(einst.buchung.kapazitaet, slot.beginn),
       p_ueberbuchen: Boolean(k.eng),
     });
     if (!error) {
@@ -751,6 +787,13 @@ async function planungFuer(beginn: Date) {
   const datum = berlinDatum(beginn);
   const [personen, alle, aktiv] = await Promise.all([planPersonen(datum, datum, false), belegungenAm(datum), planungAktiv()]);
   return { datum, personen, alle, aktiv };
+}
+
+/** Büro trägt eine Leistung ein, deren Gerät an dem Tag defekt ist: Warnung, mit „Trotzdem speichern“ übergehbar. */
+async function geraetePruefen(leistungIds: string[], datum: string, trotzdem: boolean) {
+  if (trotzdem) return;
+  const gesperrt = await gesperrtAm(leistungIds, datum);
+  if (gesperrt.length) throw new PlanungsWarnung([`Für ${gesperrt.join(", ")} ist an diesem Tag kein Gerät in Betrieb (Defekt gemeldet).`]);
 }
 
 /**
@@ -800,6 +843,7 @@ export async function terminEintragen(
   const mitarbeiter = e.mitarbeiter === "auto" || e.mitarbeiter === undefined ? await automatischePerson(plan) : e.mitarbeiter;
   // Vor Kunde und Fahrzeug: Passt die Person nicht, soll noch nichts angelegt sein.
   if (e.mitarbeiter !== "auto") await personPruefen(mitarbeiter, plan, Boolean(e.ueberbuchen));
+  await geraetePruefen(plan.leistungIds, e.datum, Boolean(e.ueberbuchen));
   const kontakt = { name: e.name, email: e.email, telefon: e.telefon };
   const kundeId = e.kundeId ? await gewaehlterKunde(e.kundeId, kontakt) : await kundeFindenOderAnlegen(kontakt);
   const fahrzeugId = await gewaehltesFahrzeug(e.fahrzeugId, e.kennzeichen, kundeId, e.fahrzeug);
@@ -819,7 +863,7 @@ export async function terminEintragen(
       quelle: "admin",
       zugewiesen_an: mitarbeiter ?? null,
     },
-    p_kapazitaet: einst.buchung.kapazitaet,
+    p_kapazitaet: await platzAm(einst.buchung.kapazitaet, slot.beginn),
     p_ueberbuchen: Boolean(e.ueberbuchen),
   });
   if (error) dbFehler(error);
@@ -848,7 +892,7 @@ export async function bestaetigen(id: string, vonBenutzer: string | null, ueberb
     // Klappt das nicht (gerade vergeben), wird trotzdem bestätigt, nur eben ohne Person.
     if (person) await umplanenRpc(id, zr, person, buchung.kapazitaet, false).catch(() => undefined);
   }
-  const { error } = await dbRoh().rpc("termin_bestaetigen", { p_id: id, p_kapazitaet: buchung.kapazitaet, p_ueberbuchen: ueberbuchen });
+  const { error } = await dbRoh().rpc("termin_bestaetigen", { p_id: id, p_kapazitaet: await platzAm(buchung.kapazitaet, vorher?.beginn), p_ueberbuchen: ueberbuchen });
   if (error) dbFehler(error, vonBenutzer !== null);
   const termin = geplant((await terminLaden(id))!);
   await verlauf("termin", id, verlaufText ?? (ueberbuchen ? "Bestätigt (trotz Warnung)" : "Bestätigt"), vonBenutzer);
@@ -998,7 +1042,7 @@ async function umplanenRpc(id: string, z: Zeitraum, person: string | null, kapaz
     p_ende: z.ende.toISOString(),
     p_bis: z.bis.toISOString(),
     p_person: person,
-    p_kapazitaet: kapazitaet,
+    p_kapazitaet: await platzAm(kapazitaet, z.beginn),
     p_ueberbuchen: ueberbuchen,
   });
   if (error) dbFehler(error, true);
@@ -1083,6 +1127,7 @@ export async function einplanen(
   const automatisch = ziel.mitarbeiter === "auto" || ziel.mitarbeiter === undefined;
   const person = automatisch ? await automatischePerson(plan) : (ziel.mitarbeiter ?? null);
   if (!automatisch) await personPruefen(person, plan, trotzdem);
+  await geraetePruefen(plan.leistungIds, ziel.datum, trotzdem);
   const { error } = await dbRoh().rpc("termin_einplanen", {
     p_id: id,
     p_beginn: slot.beginn.toISOString(),
@@ -1091,7 +1136,7 @@ export async function einplanen(
     p_person: person,
     p_status: "bestaetigt",
     p_halten_bis: null,
-    p_kapazitaet: buchung.kapazitaet,
+    p_kapazitaet: await platzAm(buchung.kapazitaet, slot.beginn),
     p_ueberbuchen: trotzdem,
   });
   if (error) {
