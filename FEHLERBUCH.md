@@ -18,6 +18,26 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-01 · Takt: jede Minute 409 / „duplicate key automatik_log_pkey“ im Supabase-Log
+
+- **Stand:** behoben
+- **Wo:** `einmalig()` in `src/lib/automatik.ts`
+- **Was man sah:** Im API-Log von Supabase jede Minute `POST /rest/v1/automatik_log` mit 409, im Postgres-Log
+  dazu `duplicate key value violates unique constraint "automatik_log_pkey"` (23505), ab 6 Uhr den ganzen Tag.
+  Funktional ging nichts schief, aber das Log war voller Fehler und echte gingen darin unter.
+- **Ursache:** `einmalig()` merkte sich erledigte Aufgaben per schlichtem `insert` und wertete den Schlüsselkonflikt
+  als „schon erledigt“. Der Tagesschalter `einmalig("taeglich", heute)` wird jede Minute gefragt, nach dem ersten
+  Lauf des Tages endete also jede Frage in einem Datenbankfehler. Nebenbei galt jeder andere Fehler (Tabelle
+  fehlt, Verbindung weg) still als „schon erledigt“.
+- **Behebung:** `upsert` mit `ignoreDuplicates` (ON CONFLICT DO NOTHING) und `.select()`: eine Zeile zurück =
+  neu eingetragen, keine = gab es schon. Kein Fehler im Log, echte Fehler werfen über `db()` und landen über
+  `schritt()` bzw. `onRequestError` im Fehlerprotokoll.
+- **Muster:** Ein erwarteter Konflikt (Eindeutigkeit als „gibt es schon“) wird als Fehler provoziert, statt ihn mit
+  `ignoreDuplicates`/ON CONFLICT abzufangen. Besonders teuer in allem, was der Takt jede Minute aufruft.
+- **Weitere Stellen:** Alle Aufrufer von `einmalig` (Erinnerungen, Notizen, Bewertungen, Saison, DATEV, Geräte,
+  Systemcheck, Tagesvorschau) laufen über die eine Funktion und sind damit mitbehoben. Übrige `dbRoh().insert`
+  sind Nutzeraktionen mit eigener Meldung, nicht minütlich: bewusst gelassen.
+
 ### 2026-12-01 · Tabellen: Zahlen der letzten Spalte nicht bündig mit der Linie darüber
 
 - **Stand:** behoben
