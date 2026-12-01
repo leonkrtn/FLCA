@@ -334,16 +334,20 @@ export function zeitraum(datum: string, uhrzeit: string, dauerMin: number, puffe
 // Kunden und Fahrzeuge
 // ---------------------------------------------------------------------------
 
+/**
+ * Kunde in der Kartei über E-Mail oder Telefon finden (und mit den neuen Angaben aktualisieren), sonst neu
+ * anlegen. Kunden außerhalb der Kartei (`in_kartei = false`, nur für einen Auftrag) zählen nicht als Treffer.
+ */
 export async function kundeFindenOderAnlegen(k: { name: string; email: string; telefon: string; firma?: string }): Promise<string> {
   const email = k.email.trim().toLowerCase();
   const telefon = k.telefon.trim();
   let gefunden: { id: string } | null = null;
   if (email) {
-    const { data } = await db().from("kunden").select("id").ilike("email", email).limit(1).maybeSingle();
+    const { data } = await db().from("kunden").select("id").eq("in_kartei", true).ilike("email", email).limit(1).maybeSingle();
     gefunden = data;
   }
   if (!gefunden && telefon) {
-    const { data } = await db().from("kunden").select("id").eq("telefon", telefon).limit(1).maybeSingle();
+    const { data } = await db().from("kunden").select("id").eq("in_kartei", true).eq("telefon", telefon).limit(1).maybeSingle();
     gefunden = data;
   }
   if (gefunden) {
@@ -361,6 +365,21 @@ export async function kundeFindenOderAnlegen(k: { name: string; email: string; t
 }
 
 /**
+ * Angaben nur für diesen Auftrag (Frage „Als Kunde übernehmen?“ mit Nein beantwortet): eine Kundenzeile außerhalb
+ * der Kartei, damit Termin, Mails und Rechnung Name, Telefon und E-Mail haben. Sie erscheint nicht unter Kunden
+ * und in keiner Suche; auf ihrer Seite lässt sie sich später doch übernehmen (`kundeInKartei`).
+ */
+export async function kundeNurFuerAuftrag(k: { name: string; email: string; telefon: string; firma?: string }): Promise<string> {
+  return pruefe(
+    await db()
+      .from("kunden")
+      .insert({ name: k.name, email: k.email.trim().toLowerCase(), telefon: k.telefon.trim(), firma: k.firma ?? "", in_kartei: false })
+      .select("id")
+      .single(),
+  ).id;
+}
+
+/**
  * Kunde, der im Formular aus der Kartei gewählt wurde: Der Termin hängt genau an ihm. Was dort eingetragen
  * ist (Name, Telefon, E-Mail), übernimmt die Kartei; leere Felder löschen nichts.
  */
@@ -375,19 +394,24 @@ export async function gewaehlterKunde(id: string, k: { name: string; email: stri
 }
 
 /** Gewähltes Fahrzeug, wenn es zu diesem Kunden gehört; sonst über das Kennzeichen wie bisher. */
-async function gewaehltesFahrzeug(fahrzeugId: string | null | undefined, kennzeichen: string, kundeId: string, markeModell = ""): Promise<string | null> {
+async function gewaehltesFahrzeug(fahrzeugId: string | null | undefined, kennzeichen: string, kundeId: string, markeModell = "", umhaengen = true): Promise<string | null> {
   if (fahrzeugId) {
     const { data } = await db().from("fahrzeuge").select("id").eq("id", fahrzeugId).eq("kunde_id", kundeId).maybeSingle();
     if (data) return data.id;
   }
-  return fahrzeugFindenOderAnlegen(kennzeichen, kundeId, markeModell);
+  return fahrzeugFindenOderAnlegen(kennzeichen, kundeId, markeModell, umhaengen);
 }
 
-export async function fahrzeugFindenOderAnlegen(kennzeichen: string, kundeId: string, markeModell = ""): Promise<string | null> {
+/**
+ * Fahrzeug über das Kennzeichen finden (und dem Kunden zuordnen) oder anlegen. `umhaengen: false` (Kunde nur für
+ * einen Auftrag): Ein bekanntes Auto bleibt bei seinem Halter in der Kartei und wird nur verknüpft.
+ */
+export async function fahrzeugFindenOderAnlegen(kennzeichen: string, kundeId: string, markeModell = "", umhaengen = true): Promise<string | null> {
   const kz = kennzeichenFormat(kennzeichen);
   if (!kz) return null;
   const norm = kz.replace(/[^A-ZÄÖÜ0-9]/g, "");
   const { data } = await db().from("fahrzeuge").select("id, marke_modell").eq("kennzeichen_norm", norm).maybeSingle();
+  if (data && !umhaengen) return data.id;
   if (data) {
     await db()
       .from("fahrzeuge")
@@ -833,6 +857,8 @@ export async function terminEintragen(
     /** Aus der Kartei gewählt: Der Termin hängt direkt an diesem Kunden (und Fahrzeug) */
     kundeId?: string | null;
     fahrzeugId?: string | null;
+    /** Ohne gewählten Kunden: false = Antwort „Nein“ auf „Als Kunde übernehmen?“, die Angaben gelten nur für diesen Termin */
+    kartei?: boolean;
   },
   vonBenutzer: string,
 ): Promise<GeplanterTermin> {
@@ -847,8 +873,9 @@ export async function terminEintragen(
   if (e.mitarbeiter !== "auto") await personPruefen(mitarbeiter, plan, Boolean(e.ueberbuchen));
   await geraetePruefen(plan.leistungIds, e.datum, Boolean(e.ueberbuchen));
   const kontakt = { name: e.name, email: e.email, telefon: e.telefon };
-  const kundeId = e.kundeId ? await gewaehlterKunde(e.kundeId, kontakt) : await kundeFindenOderAnlegen(kontakt);
-  const fahrzeugId = await gewaehltesFahrzeug(e.fahrzeugId, e.kennzeichen, kundeId, e.fahrzeug);
+  const nurAuftrag = !e.kundeId && e.kartei === false;
+  const kundeId = e.kundeId ? await gewaehlterKunde(e.kundeId, kontakt) : nurAuftrag ? await kundeNurFuerAuftrag(kontakt) : await kundeFindenOderAnlegen(kontakt);
+  const fahrzeugId = await gewaehltesFahrzeug(e.fahrzeugId, e.kennzeichen, kundeId, e.fahrzeug, !nurAuftrag);
 
   const { data: id, error } = await dbRoh().rpc("termin_anlegen", {
     p: {

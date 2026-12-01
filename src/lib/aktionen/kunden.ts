@@ -150,3 +150,18 @@ export async function einwilligungAendern(id: string, art: Einwilligung, erteilt
     return { status: "ok", meldung: erteilt ? "Einwilligung eingetragen." : "Einwilligung widerrufen." };
   });
 }
+
+/**
+ * Angaben, die nur für einen Auftrag gespeichert wurden (Frage „Als Kunde übernehmen?“ mit Nein beantwortet), doch
+ * in die Kartei übernehmen: ab jetzt unter Kunden, in der Suche und als Treffer für neue Einträge.
+ */
+export async function kundeInKartei(id: string): Promise<Ergebnis> {
+  return sicher(null, async () => {
+    await benutzerMitRecht("kunden");
+    const { data } = await db().from("kunden").update({ in_kartei: true }).eq("id", id).eq("in_kartei", false).select("id, nummer, name").maybeSingle();
+    if (data) await melden("kunde.angelegt", { kunde_id: data.id, nummer: data.nummer, name: data.name, quelle: "auftrag" });
+    revalidatePath("/admin/kunden", "layout");
+    revalidatePath("/app/kunden", "layout");
+    return { status: "ok", meldung: "In die Kartei übernommen." };
+  });
+}

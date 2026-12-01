@@ -4,7 +4,7 @@ import { Formular, Senden } from "@/components/admin/formular";
 import { MarkeModell, type Typen } from "@/components/admin/marke-modell";
 import { NotizenAbschnitt } from "@/components/admin/notizen";
 import { Abschnitt, Feld, Kopf, Marke, Textfeld } from "@/components/admin/ui";
-import { einwilligungAendern, fahrzeugSpeichern, kundeSpeichern } from "@/lib/aktionen/kunden";
+import { einwilligungAendern, fahrzeugSpeichern, kundeInKartei, kundeSpeichern } from "@/lib/aktionen/kunden";
 import { belegAnlegen } from "@/lib/aktionen/belege";
 import { FruehereRechnungen, fruehereSumme } from "@/components/admin/fruehere-rechnungen";
 import { KundeLoeschen, type LoeschFolgen } from "@/components/admin/kunde-loeschen";
@@ -98,6 +98,13 @@ export default async function KundeDetail({ params }: { params: Promise<{ id: st
         </form>
         <KundeLoeschen kundeId={k.id} name={k.name} folgen={loeschFolgen} />
       </Kopf>
+
+      {k.in_kartei === false ? (
+        <Formular aktion={kundeInKartei.bind(null, k.id)} className="mb-6 flex flex-wrap items-center justify-between gap-3 bg-kreide px-4 py-3">
+          <p className="min-w-0">Nur für einen Auftrag gespeichert, nicht in der Kundenkartei: erscheint nicht unter Kunden und nicht in der Suche.</p>
+          <Senden art="rahmen" klein vorab="Übernommen">In die Kartei übernehmen</Senden>
+        </Formular>
+      ) : null}
 
       <dl className="mb-8 grid grid-cols-2 gap-px bg-linie md:grid-cols-4">
         {kennzahlen.map(([t, v, ton]) => (

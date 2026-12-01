@@ -165,7 +165,7 @@ function alsAnzeige(k: KundeZeile): BildschirmKunde {
 async function kundenMitTelefon(telefon: string, ohne?: string): Promise<KundeZeile[]> {
   const soll = telefonVergleich(telefon);
   if (soll.replace(/^49/, "").length < 6) return [];
-  const { data, error } = await db().from("kunden").select(SPALTEN).ilike("telefon", `%${soll.slice(-4)}%`).limit(200);
+  const { data, error } = await db().from("kunden").select(SPALTEN).eq("in_kartei", true).ilike("telefon", `%${soll.slice(-4)}%`).limit(200);
   if (error) throw new DbFehler(error);
   return ((data ?? []) as unknown as KundeZeile[]).filter((k) => k.id !== ohne && k.telefon && telefonVergleich(k.telefon) === soll);
 }
@@ -261,7 +261,7 @@ export async function kundeSpeichern(id: string | null, e: KundenEingabe): Promi
   if (!alt) {
     const doppelt =
       (stamm.telefon && (await kundenMitTelefon(stamm.telefon)).length > 0) ||
-      (stamm.email && (await db().from("kunden").select("id").ilike("email", stamm.email.replace(/[\\%_]/g, (z) => `\\${z}`)).limit(1)).data?.length);
+      (stamm.email && (await db().from("kunden").select("id").eq("in_kartei", true).ilike("email", stamm.email.replace(/[\\%_]/g, (z) => `\\${z}`)).limit(1)).data?.length);
     if (doppelt) throw new BildschirmFehler("fehlerSchonBekannt");
     const { data, error } = await db()
       .from("kunden")

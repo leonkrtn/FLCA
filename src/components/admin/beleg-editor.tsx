@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useId, useMemo, useState, useTransition } from "react";
+import { useActionState, useId, useMemo, useRef, useState, useTransition } from "react";
+import { useKarteiFrage } from "./kartei-frage";
 import { Kreuz } from "@/components/icons";
 import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { type BelegArt, gemerktLadenAktion } from "@/lib/aktionen/belege";
@@ -141,6 +142,22 @@ export function BelegEditor({
   const [stellenOffen, setStellenOffen] = useState(false);
   const [paketWuensche, setPaketWuensche] = useState<{ name: string; indizes: number[] }[]>([]);
   const [zustand, aktion, laeuft] = useActionState(SPEICHERN[art].bind(null, id), LEER);
+  // Stellen bzw. Abschließen ohne Kunden aus der Kartei: erst fragen, ob der Empfänger als Kunde übernommen wird
+  const kartei = useRef<HTMLInputElement>(null);
+  const karteiFrage = useKarteiFrage();
+  /** true = Frage gestellt (Absenden verhindert), das Formular geht nach der Antwort mit diesem Knopf erneut ab */
+  const karteiFragen = (ev: React.MouseEvent<HTMLButtonElement>): boolean => {
+    const name = d.empfaenger.name?.trim();
+    if (auftrag || d.kunde_id || !name || kartei.current?.value) return false;
+    ev.preventDefault();
+    const knopf = ev.currentTarget;
+    void karteiFrage.fragen(name, art === "rechnung" ? "diese Rechnung" : "diesen Kostenvoranschlag").then((a) => {
+      if (!a || !kartei.current) return;
+      kartei.current.value = a;
+      knopf.form?.requestSubmit(knopf);
+    });
+    return true;
+  };
   const auftrag = art === "auftrag";
   const [grenze, setGrenze] = useState(() => centZuText(start.kostengrenze_cent));
   const summen = useMemo(() => berechne(d.positionen), [d.positionen]);
@@ -329,7 +346,11 @@ export function BelegEditor({
   };
 
   const e = (k: string) => d.empfaenger[k] ?? "";
-  const setE = (k: string, v: string) => setD((x) => ({ ...x, empfaenger: { ...x.empfaenger, [k]: v } }));
+  const setE = (k: string, v: string) => {
+    // Anderer Name: Die Antwort auf „Als Kunde übernehmen?“ galt dem alten, also wieder fragen
+    if (k === "name" && kartei.current) kartei.current.value = "";
+    setD((x) => ({ ...x, empfaenger: { ...x.empfaenger, [k]: v } }));
+  };
 
   // Klassen je Darstellung. Ausgeschrieben statt zusammengesetzt, damit Tailwind sie findet.
   const tabelle = !kompakt;
@@ -346,6 +367,8 @@ export function BelegEditor({
         <input type="hidden" name="daten" value={JSON.stringify({ ...d, ...(auftrag && { kostengrenze_cent: grenze.trim() ? textZuCent(grenze) : null }) })} />
       </form>
     <form action={aktion} className="grid min-w-0 gap-8">
+      <input ref={kartei} type="hidden" name="kartei" defaultValue="" />
+      {karteiFrage.dialog}
       <input
         type="hidden"
         name="daten"
@@ -790,7 +813,7 @@ export function BelegEditor({
             </button>
           </div>
           <div className="flex flex-wrap gap-3">
-            <button type="submit" name="weiter" value="stellen" disabled={laeuft} className="knopf knopf-dunkel">Jetzt stellen</button>
+            <button type="submit" name="weiter" value="stellen" disabled={laeuft} onClick={karteiFragen} className="knopf knopf-dunkel">Jetzt stellen</button>
             <button type="button" onClick={() => setStellenOffen(false)} className="knopf knopf-rahmen">Abbrechen</button>
           </div>
         </section>
@@ -811,7 +834,8 @@ export function BelegEditor({
           onClick={(ev) => {
             // Rechnung: erst der Abschnitt zum Bestätigen und Pakete benennen; Kostenvoranschlag wie bisher.
             if (art === "rechnung") return setStellenOffen(true);
-            if (t.frage && !window.confirm(t.frage)) ev.preventDefault();
+            if (t.frage && !window.confirm(t.frage)) return ev.preventDefault();
+            karteiFragen(ev);
           }}
         >
           {t.stellen}

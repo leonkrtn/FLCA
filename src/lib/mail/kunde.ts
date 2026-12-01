@@ -33,7 +33,7 @@ export type KundeKurz = {
 /** Kunde zu einer Adresse, mit dem, was man beim Antworten braucht. Nur mit Recht „kunden“. */
 export async function kundeZuAdresse(z: Zugang, adresse: string): Promise<KundeKurz | null> {
   if (!adresse || !darf(z.rolle, "kunden")) return null;
-  const { data: k } = await db().from("kunden").select("id, nummer, name, firma, telefon").ilike("email", genau(adresse)).limit(1).maybeSingle();
+  const { data: k } = await db().from("kunden").select("id, nummer, name, firma, telefon").eq("in_kartei", true).ilike("email", genau(adresse)).limit(1).maybeSingle();
   if (!k) return null;
   return kundeKurz(z, k as { id: string; nummer: number; name: string; firma: string; telefon: string });
 }
@@ -104,7 +104,7 @@ export async function kontakteSuchen(z: Zugang, eingabe: string): Promise<Kontak
   if (q.length < 2) return [];
   const [kunden, team, zuletzt] = await Promise.all([
     darf(z.rolle, "kunden")
-      ? db().from("kunden").select("name, email").neq("email", "").or(`name.ilike.%${q}%,email.ilike.%${q}%,firma.ilike.%${q}%`).limit(6)
+      ? db().from("kunden").select("name, email").eq("in_kartei", true).neq("email", "").or(`name.ilike.%${q}%,email.ilike.%${q}%,firma.ilike.%${q}%`).limit(6)
       : Promise.resolve({ data: [] }),
     db().from("profile").select("name, mail_name").eq("aktiv", true).ilike("name", `%${q}%`).limit(4),
     db().from("mails").select("postfach, zugewiesen_an, von, von_name").eq("richtung", "eingang").or(`von.ilike.%${q}%,von_name.ilike.%${q}%`).order("erstellt_am", { ascending: false }).limit(30),

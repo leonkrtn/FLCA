@@ -28,7 +28,7 @@ export async function entwurfSpeichernAktion(id: string, _v: Ergebnis, fd: FormD
     neuLaden(id);
     if (fd.get("weiter") === "stellen") {
       const b = await benutzerMitRecht("rechnungen");
-      const nummer = await stellen(id, b.id, paketeAus(roh.pakete));
+      const nummer = await stellen(id, b.id, paketeAus(roh.pakete), fd.get("kartei") !== "nein");
       // Korrektur: Das Original ist jetzt storniert, die Seite des Originals zeigt das ebenfalls.
       const korrektur = (await rechnungLaden(id))?.korrektur_zu;
       if (korrektur) neuLaden(korrektur);

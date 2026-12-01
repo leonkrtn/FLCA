@@ -1,4 +1,5 @@
 import { Formular, Senden } from "./formular";
+import { KarteiFrage } from "./kartei-frage";
 import type { KundenWahl } from "./kunden-suche";
 import { LeistungenWahl } from "./leistungen-wahl";
 import { TerminKunde } from "./termin-kunde";
@@ -51,6 +52,8 @@ export function TerminFormular({
       {Object.entries(versteckt).map(([name, wert]) => (
         <input key={name} type="hidden" name={name} value={wert} />
       ))}
+      {/* Ohne Kunden aus der Kartei: vor dem Speichern fragen, ob die Person als Kunde übernommen wird */}
+      <KarteiFrage was={versteckt.auftrag ? "diesen Auftrag" : "diesen Termin"} />
       <LeistungenWahl leistungen={leistungen} kompakt={kompakt} start={v?.leistungIds ?? leistungIds} frei={v?.leistungFrei} dauer={v?.dauer} />
       <Feld label="Datum" name="datum" typ="date" wert={v?.datum || datum} required />
       <Feld label="Uhrzeit" name="uhrzeit" typ="time" wert={v?.uhrzeit || uhrzeit} required />
