@@ -10,7 +10,7 @@ import { monatsexport } from "./rechnung/datev";
 import { zeit } from "./format";
 import { mailer } from "./services/email";
 import { pushSenden } from "./services/push";
-import { db, dbRoh } from "./supabase/admin";
+import { db } from "./supabase/admin";
 import { erinnerungenSenden } from "./notizen";
 import { erinnerungSenden, type GeplanterTermin, TERMIN_FELDER, type Termin } from "./termine";
 import { berlin, berlinDatum, berlinUhrzeit, plusMonate, plusTage } from "./zeit";
@@ -46,10 +46,16 @@ async function tagesvorschau(heute: string): Promise<number> {
   return gesendet;
 }
 
-/** Trägt eine erledigte Aufgabe ein. false = gab es schon (dann nichts tun). */
+/**
+ * Trägt eine erledigte Aufgabe ein. false = gab es schon (dann nichts tun).
+ * ON CONFLICT DO NOTHING statt eines Fehlers: Ein schlichtes insert lief bei jedem Takt nach 6 Uhr in den
+ * Schlüssel von „taeglich“ und schrieb jede Minute ein 409 ins Supabase-Log, das echte Fehler verdeckte.
+ * Ob eingetragen wurde, zeigt die zurückgegebene Zeile. Echte Datenbankfehler werfen jetzt (db()), statt
+ * still als „schon erledigt“ zu gelten.
+ */
 async function einmalig(art: string, bezug: string): Promise<boolean> {
-  const { error } = await dbRoh().from("automatik_log").insert({ art, bezug });
-  return !error;
+  const { data } = await db().from("automatik_log").upsert({ art, bezug }, { onConflict: "art,bezug", ignoreDuplicates: true }).select("art");
+  return (data?.length ?? 0) > 0;
 }
 
 type Bericht = Record<string, number | string>;
