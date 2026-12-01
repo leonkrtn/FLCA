@@ -258,3 +258,16 @@ export const Textbaustein = (p: Props) => (
     <path d="M4 6h16M4 12h10M4 18h7M18 15v6M15 18h6" />
   </Icon>
 );
+/** Kundenbildschirm (Tablet am Tresen) */
+export const Bildschirm = (p: Props) => (
+  <Icon {...p}>
+    <rect x="3" y="4" width="18" height="12" rx="1.5" />
+    <path d="M9 20h6M12 16v4" />
+  </Icon>
+);
+/** Unterpunkte auf- und zuklappen (zeigt nach unten, gedreht nach rechts) */
+export const Winkel = (p: Props) => (
+  <Icon {...p}>
+    <path d="m7 10 5 5 5-5" />
+  </Icon>
+);

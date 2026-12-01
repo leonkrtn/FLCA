@@ -45,6 +45,8 @@ export type Leistung = {
   aktiv?: boolean;
   /** Weitere Namen, unter denen die Spracheingabe den Eintrag erkennt (seit der Migration „sprachnamen“). */
   sprachnamen?: string[];
+  /** Vorlage für Ablaufpläne: Arbeitsschritte zum Abhaken (seit der Migration „ablaufplaene“). */
+  ablauf_schritte?: string[];
   /** Nur für die Anzeige (Website): laufendes Angebot. preis_cent ist dann schon der Angebotspreis. */
   angebot?: AngebotsPreis | null;
 };

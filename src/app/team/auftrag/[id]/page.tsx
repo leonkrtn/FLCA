@@ -13,6 +13,7 @@ import { lektionenZuLeistungen } from "@/lib/schulung/daten";
 import { dauerText } from "@/lib/schulung/inhalt";
 import { istGeplant, leistungIdsVon, TERMIN_FELDER, type Termin } from "@/lib/termine";
 import { auftragZeiten, fahrzeugAkte, MELDUNG_STATUS, MELDUNG_TEXT, meldungenZumTermin } from "@/lib/werkstatt";
+import { planNummer, planZumTermin } from "@/lib/ablauf/daten";
 import { stunden } from "@/lib/zeiterfassung";
 
 export const metadata = { title: "Auftrag" };
@@ -33,13 +34,14 @@ export default async function TeamAuftrag({ params }: { params: Promise<{ id: st
   if (b.rolle === "mitarbeiter" && t.zugewiesen_an !== b.id && !frei) notFound();
   const eigen = t.zugewiesen_an === b.id || b.rolle !== "mitarbeiter";
 
-  const [akte, zeiten, meldungen, zusatz, anleitungen] = await Promise.all([
+  const [akte, zeiten, meldungen, zusatz, anleitungen, ablauf] = await Promise.all([
     fahrzeugAkte(t.fahrzeug?.id ?? null, t.id),
     weich(auftragZeiten([t.id]), [], "Auftragszeiten am Auftrag"),
     weich(meldungenZumTermin(t.id), [], "Meldungen am Auftrag"),
     eigen ? terminZusatz(t.id) : Promise.resolve(null),
     // Lektionen der Schulung zu den Leistungen dieses Auftrags
     weich(lektionenZuLeistungen(leistungIdsVon(t)), [], "Anleitungen am Auftrag"),
+    eigen ? weich(planZumTermin(t.id), null, "Ablaufplan am Auftrag") : Promise.resolve(null),
   ]);
   const meine = zeiten.filter((z) => z.profil_id === b.id);
   const laufend = meine.find((z) => !z.ende);
@@ -98,6 +100,20 @@ export default async function TeamAuftrag({ params }: { params: Promise<{ id: st
           {t.notiz_intern ? <p className="mt-1 text-sm">Hinweis: {t.notiz_intern}</p> : null}
           {grenzeText(t) ? <p className="mt-2 text-sm font-semibold text-rot">{grenzeText(t)}</p> : null}
         </Karte>
+
+        {ablauf ? (
+          <Karte href={`/team/ablauf/${ablauf.id}`}>
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="font-semibold">Ablaufplan</h2>
+                <p className="zahlen text-sm text-grau">
+                  {planNummer(ablauf)} · {ablauf.erledigt_am ? "abgeschlossen" : `${ablauf.gesamt - ablauf.offen} von ${ablauf.gesamt} erledigt`}
+                </p>
+              </div>
+              <span aria-hidden>→</span>
+            </div>
+          </Karte>
+        ) : null}
 
         {anleitungen.length ? (
           <Karte>

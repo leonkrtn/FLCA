@@ -16,6 +16,7 @@ import { bewertungen, oeffentlicheLeistungen, stellen } from "../inhalte";
 import { fahrzeugTypen, kundeLaden, kundenSuchen } from "../kunden";
 import { geraeteLaden } from "../kundenbildschirm/daten";
 import { faelligLaden, geraeteListe, planGrundlage } from "../geraete/daten";
+import { plaeneListe } from "../ablauf/daten";
 import { einrichtungPruefen } from "../mail/einrichtung";
 import { listeLaden, ungelesen, zugang } from "../mail/postfach";
 import { belegungenMitPerson, planPersonen, urlaubKonten } from "../mitarbeiter";
@@ -138,6 +139,11 @@ function lesen(b: Benutzer | null): Promise<Eintrag>[] {
       const [{ geraete, unmigriert }, f, plan] = await Promise.all([geraeteListe(), faelligLaden(), planGrundlage()]);
       if (unmigriert) throw new Warnung("Migration für die Geräteverwaltung fehlt.");
       return `${anzahl(geraete.length, "Gerät", "Geräte")}, ${f.liste.filter((x) => x.stufe === "ueberfaellig").length} überfällig, ${plan.ausfaelle.length} Ausfälle in der Planung`;
+    }),
+    pruefen(g, "Ablaufpläne", async () => {
+      const { plaene, unmigriert } = await plaeneListe("offen");
+      if (unmigriert) throw new Warnung("Migration für Ablaufpläne fehlt.");
+      return anzahl(plaene.length, "offener Plan", "offene Pläne");
     }),
     pruefen(g, "Sprache: Begriffe", async () => void (await sprachGrundlagen())),
     pruefen(g, "Notizen", () => mitPerson(async (p) => `${anzahl((await notizenLaden(p)).length, "offene Notiz", "offene Notizen")}, ${await faelligeAnzahl(p)} fällig`)),

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { abmelden } from "@/app/login/actions";
 import { Logo } from "@/components/logo";
-import { AdminNav, EinstellungenSymbol, KontoMenue, type NavEintrag } from "@/components/admin/nav";
+import { AdminNav, EinstellungenSymbol, KontoMenue, KopfSymbole, type NavEintrag } from "@/components/admin/nav";
 import { benutzerMitRecht } from "@/lib/auth";
 import { erinnerungenNachholen } from "@/lib/automatik";
 import { einstellungen } from "@/lib/einstellungen";
@@ -54,32 +54,84 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     darf(b.rolle, "rechnungen") ? weich(eingangUeberfaellig(), 0, "Menü-Zähler Eingangsrechnungen") : 0,
   ]);
 
-  const alle: (NavEintrag & { recht: Parameters<typeof darf>[1]; modul?: keyof typeof e.module })[] = [
+  type Recht = Parameters<typeof darf>[1];
+  type Modul = keyof typeof e.module;
+  type Punkt = { href: string; text: string; anzahl?: number; recht: Recht; modul?: Modul };
+  type Roh = Partial<Punkt> & { text: string; gruppe?: string; nurMobil?: boolean; kinder?: Punkt[] };
+  // Zwölf Einträge in drei Gruppen; was zusammengehört (Kalender und Terminliste, Ausgangs- und
+  // Eingangsrechnungen …), steht als Unterpunkte unter einem Eintrag. Notizen, Mail und Kundenbildschirm sind
+  // Posteingänge und stehen als Symbole oben (KopfSymbole).
+  const roh: Roh[] = [
     { href: "/admin", text: "Übersicht", recht: "termine" },
-    { href: "/admin/kalender", text: "Kalender", recht: "termine", gruppe: "Werkstatt", anzahl: ohnePerson },
-    { href: "/admin/termine", text: "Termine", recht: "termine", anzahl: anfragen },
-    { href: "/admin/auftraege", text: "Werkstattaufträge", recht: "termine", anzahl: meldungen },
-    { href: "/admin/notizen", text: "Notizen", recht: "notizen", anzahl: erinnerungen },
-    { href: "/admin/mail", text: "Mail", recht: "werkstatt", anzahl: post.gesamt },
-    { href: "/admin/kunden", text: "Kunden", recht: "kunden" },
-    { href: "/admin/kundenbildschirm", text: "Kundenbildschirm", recht: "kunden", anzahl: kundenEingaben },
-    { href: "/admin/einlagerung", text: "Einlagerung", recht: "einlagerung", modul: "einlagerung" },
-    { href: "/admin/rechnungen", text: "Rechnungen", recht: "rechnungen", gruppe: "Geld" },
-    { href: "/admin/eingangsrechnungen", text: "Eingangsrechnungen", recht: "rechnungen", anzahl: eingang },
-    { href: "/admin/kostenvoranschlaege", text: "Kostenvoranschläge", recht: "rechnungen" },
-    { href: "/admin/preisliste", text: "Preisliste", recht: "rechnungen" },
-    { href: "/admin/angebote", text: "Angebote", recht: "angebote" },
-    { href: "/admin/mitarbeiter", text: "Mitarbeiter", recht: "team", anzahl: abwesenheiten, gruppe: "Betrieb" },
-    { href: "/admin/geraete", text: "Geräte", recht: "geraete", anzahl: geraete, modul: "geraete" },
-    { href: "/admin/partner", text: "Partner", recht: "geraete" },
-    { href: "/admin/schulung", text: "Schulung", recht: "schulung" },
-    { href: "/admin/karriere", text: "Karriere", recht: "karriere", anzahl: bewerbungen, modul: "karriere" },
-    { href: "/admin/website", text: "Website", recht: "website" },
+    {
+      text: "Kalender",
+      gruppe: "Werkstatt",
+      kinder: [
+        { href: "/admin/kalender", text: "Kalender", recht: "termine", anzahl: ohnePerson },
+        { href: "/admin/termine", text: "Terminliste", recht: "termine", anzahl: anfragen },
+      ],
+    },
+    {
+      text: "Aufträge",
+      gruppe: "Werkstatt",
+      kinder: [
+        { href: "/admin/auftraege", text: "Werkstattaufträge", recht: "termine", anzahl: meldungen },
+        { href: "/admin/ablaufplaene", text: "Ablaufpläne", recht: "termine" },
+      ],
+    },
+    { href: "/admin/kunden", text: "Kunden", recht: "kunden", gruppe: "Werkstatt" },
+    { href: "/admin/einlagerung", text: "Einlagerung", recht: "einlagerung", modul: "einlagerung", gruppe: "Werkstatt" },
+    {
+      text: "Rechnungen",
+      gruppe: "Geld",
+      kinder: [
+        { href: "/admin/rechnungen", text: "Ausgang", recht: "rechnungen" },
+        { href: "/admin/eingangsrechnungen", text: "Eingang", recht: "rechnungen", anzahl: eingang },
+      ],
+    },
+    {
+      text: "Angebote",
+      gruppe: "Geld",
+      kinder: [
+        { href: "/admin/kostenvoranschlaege", text: "Kostenvoranschläge", recht: "rechnungen" },
+        { href: "/admin/angebote", text: "Aktionen", recht: "angebote" },
+      ],
+    },
+    { href: "/admin/preisliste", text: "Preisliste", recht: "rechnungen", gruppe: "Geld" },
+    {
+      text: "Team",
+      gruppe: "Betrieb",
+      kinder: [
+        { href: "/admin/mitarbeiter", text: "Mitarbeiter", recht: "team", anzahl: abwesenheiten },
+        { href: "/admin/schulung", text: "Schulungen", recht: "schulung" },
+      ],
+    },
+    { href: "/admin/geraete", text: "Geräte", recht: "geraete", anzahl: geraete, modul: "geraete", gruppe: "Betrieb" },
+    { href: "/admin/partner", text: "Partner", recht: "geraete", gruppe: "Betrieb" },
+    {
+      text: "Website",
+      gruppe: "Betrieb",
+      kinder: [
+        { href: "/admin/website", text: "Website", recht: "website" },
+        { href: "/admin/karriere", text: "Karriere", recht: "karriere", anzahl: bewerbungen, modul: "karriere" },
+      ],
+    },
     // Das Büro sieht dort nur den Reiter „Gemerkte Preise“ (Recht „rechnungen“). Am großen Bildschirm steht
     // Einstellungen als Zahnrad im Benutzerblock unten, in der waagerechten Leiste am Handy weiter als Text.
     { href: "/admin/einstellungen", text: "Einstellungen", recht: darf(b.rolle, "einstellungen") ? "einstellungen" : "rechnungen", anzahl: fehler, nurMobil: true },
   ];
-  const eintraege = alle.filter((n) => darf(b.rolle, n.recht) && (!n.modul || e.module[n.modul]));
+  const sichtbar = (x: { recht?: Recht; modul?: Modul }) => Boolean(x.recht && darf(b.rolle, x.recht) && (!x.modul || e.module[x.modul]));
+  // Ein Eintrag mit Unterpunkten führt zum ersten, den die Person sehen darf; bleibt keiner, fällt er weg.
+  const eintraege: NavEintrag[] = roh.flatMap((x): NavEintrag[] => {
+    if (!x.kinder) return sichtbar(x) ? [{ href: x.href!, text: x.text, anzahl: x.anzahl, gruppe: x.gruppe, nurMobil: x.nurMobil }] : [];
+    const kinder = x.kinder.filter(sichtbar).map(({ href, text, anzahl }) => ({ href, text, anzahl }));
+    return kinder.length ? [{ href: kinder[0].href, text: x.text, gruppe: x.gruppe, kinder }] : [];
+  });
+  const symbole = [
+    ...(darf(b.rolle, "notizen") ? [{ href: "/admin/notizen", text: "Notizen und Erinnerungen", anzahl: erinnerungen, symbol: "glocke" as const }] : []),
+    { href: "/admin/mail", text: "Mail", anzahl: post.gesamt, symbol: "brief" as const },
+    ...(darf(b.rolle, "kunden") ? [{ href: "/admin/kundenbildschirm", text: "Kundenbildschirm", anzahl: kundenEingaben, symbol: "bildschirm" as const }] : []),
+  ];
   const einstellungenEintrag = eintraege.find((n) => n.href === "/admin/einstellungen");
 
   return (
@@ -90,13 +142,16 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           Überscrollen mit und änderte mit der ein- und ausfahrenden Adressleiste (dvh) seine Höhe, dann stand der
           dunkle Balken versetzt. Passt das Menü nicht in die Höhe, scrollt es in sich. */}
       <aside className="sticky top-0 z-30 flex flex-col gap-3 bg-graphit pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-boden lg:fixed lg:inset-y-0 lg:left-0 lg:w-60 lg:overflow-y-auto lg:overscroll-contain lg:pb-5 lg:pt-[max(1.25rem,env(safe-area-inset-top))]">
-        <div className="flex items-center justify-between px-6">
-          <Link href="/admin" aria-label="Übersicht">
-            <Logo className="h-10 w-auto lg:h-16" />
+        <div className="flex items-center justify-between gap-3 px-6 lg:flex-col lg:items-start lg:px-5">
+          <Link href="/admin" aria-label="Übersicht" className="lg:px-1">
+            <Logo className="h-10 w-auto lg:h-14" />
           </Link>
-          <Link href="/app" className="text-xs text-grau-hell underline lg:hidden">
-            Handy-Ansicht
-          </Link>
+          <div className="flex items-center gap-2">
+            <KopfSymbole eintraege={symbole} />
+            <Link href="/app" className="text-xs text-grau-hell underline lg:hidden">
+              Handy-Ansicht
+            </Link>
+          </div>
         </div>
         <AdminNav eintraege={eintraege} />
         <div className="mx-3 mt-auto hidden border-t border-white/10 px-3 pt-4 text-sm lg:block">

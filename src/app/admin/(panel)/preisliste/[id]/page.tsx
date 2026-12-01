@@ -102,6 +102,19 @@ export default async function PreislistePosition({ params }: { params: Promise<{
           </div>
         </fieldset>
 
+        <section className="nur-leistung mb-8 min-w-0 bg-weiss p-4 md:p-6 lg:col-span-2">
+          <div className="mb-4 flex h-9 items-center">
+            <h2 className="text-lg font-semibold">Ablauf in der Werkstatt</h2>
+          </div>
+          <Textfeld
+            label="Arbeitsschritte (eine Zeile je Schritt)"
+            name="ablauf_schritte"
+            wert={(l?.ablauf_schritte ?? []).join("\n")}
+            zeilen={6}
+            hilfe="Vorlage für den Ablaufplan am Termin: Wer einen Plan anlegt, bekommt diese Schritte zum Abhaken und kann sie dort anpassen. Leer = der Name der Leistung als ein Schritt."
+          />
+        </section>
+
         <div className="lg:col-span-2">
           <Senden vorab={neu ? "Angelegt" : "Gespeichert"}>{neu ? "Anlegen" : "Speichern"}</Senden>
         </div>

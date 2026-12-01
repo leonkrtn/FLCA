@@ -1,0 +1,38 @@
+import Link from "next/link";
+import { Formular, Senden } from "@/components/admin/formular";
+import { Marke } from "@/components/admin/ui";
+import { planNummer, planZumTermin } from "@/lib/ablauf/daten";
+import { ablaufAmTermin } from "@/lib/aktionen/ablauf";
+import { weich } from "@/lib/fehler";
+
+/**
+ * Ablaufplan am Termin (Verwaltung und Werkstatt-App): Stand und Links, sonst „Ablaufplan anlegen“. Die Punkte
+ * kommen dann aus den Leistungen des Termins (Preisliste → „Ablauf in der Werkstatt“).
+ */
+export async function AblaufAmTermin({ terminId }: { terminId: string }) {
+  const p = await weich(planZumTermin(terminId), null, "Ablaufplan am Termin");
+  if (!p) {
+    return (
+      <Formular aktion={ablaufAmTermin.bind(null, terminId)} className="grid gap-2">
+        <p className="text-sm text-grau">Schritte zum Abhaken für die Werkstatt, in der Team-App oder ausgedruckt. Nicht nötig für jeden Termin.</p>
+        <div>
+          <Senden art="rahmen" vorab="Angelegt">Ablaufplan anlegen</Senden>
+        </div>
+      </Formular>
+    );
+  }
+  return (
+    <div className="grid gap-3">
+      <Link href={`/admin/ablaufplaene/${p.id}`} className="flex items-center justify-between gap-3 hover:underline">
+        <span className="min-w-0">
+          <span className="zahlen">{planNummer(p)}</span> · {p.gesamt - p.offen} von {p.gesamt} erledigt
+        </span>
+        {p.erledigt_am ? <Marke ton="ok">abgeschlossen</Marke> : p.offen < p.gesamt ? <Marke ton="warnung">in Arbeit</Marke> : <Marke ton="hell">offen</Marke>}
+      </Link>
+      <div className="knopfreihe">
+        <Link href={`/admin/ablaufplaene/${p.id}`} className="knopf knopf-rahmen knopf-klein">Öffnen</Link>
+        <a href={`/admin/ablaufplaene/${p.id}/pdf`} target="_blank" rel="noreferrer" className="knopf knopf-rahmen knopf-klein">Drucken</a>
+      </div>
+    </div>
+  );
+}

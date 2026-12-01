@@ -17,6 +17,7 @@ import { abwesenheitAm, abwesenheitText, arbeitsfenster } from "@/lib/planung";
 import { db } from "@/lib/supabase/admin";
 import { type GeplanterTermin, TERMIN_FELDER } from "@/lib/termine";
 import { auftragZeiten, freieAuftraege } from "@/lib/werkstatt";
+import { meineFreienPlaene, planNummer } from "@/lib/ablauf/daten";
 import { berlin, berlinDatum, plusTage } from "@/lib/zeit";
 import { monatszeiten, stunden, type Zeiteintrag } from "@/lib/zeiterfassung";
 
@@ -40,11 +41,13 @@ export default async function TeamHeute() {
   ]);
   // Nach Zeitraum gefragt: Jeder Treffer hat eine Zeit.
   const liste = (auftraege ?? []) as GeplanterTermin[];
-  const [zeiten, frei, pflege, unterweisungen] = await Promise.all([
+  const [zeiten, frei, pflege, unterweisungen, plaene] = await Promise.all([
     weich(auftragZeiten(liste.map((t) => t.id)), [], "Auftragszeiten in der Team-App"),
     weich(freieAuftraege(b.id), [], "Freie Aufträge in der Team-App"),
     module.geraete ? weich(pflegeFuer(b.id), [], "Pflege in der Team-App") : [],
     module.geraete ? weich(unterweisungenFuer(b.id), [], "Unterweisungen in der Team-App") : [],
+    // Ablaufpläne ohne Termin (Werkstattpflege, interne Arbeiten); die am Termin hängen am Auftrag
+    weich(meineFreienPlaene(b.id), [], "Ablaufpläne in der Team-App"),
   ]);
   // Wochenplan, Ausnahme für heute und Abwesenheit (auch halbe Tage) wie in der Planung
   const abw = plan ? abwesenheitAm(plan, heute) : null;
@@ -119,6 +122,20 @@ export default async function TeamHeute() {
           <AuftragKarte key={t.id} t={t} {...zeitVon(t.id)} />
         ))}
         {!liste.length ? <p className="px-2 py-6 text-center text-grau">Heute ist dir kein Auftrag zugewiesen.</p> : null}
+
+        {plaene.length ? (
+          <>
+            <h2 className="px-2 pt-4 font-semibold">Ablaufpläne</h2>
+            {plaene.map((p) => (
+              <Karte key={p.id} href={`/team/ablauf/${p.id}`}>
+                <p className="font-semibold">{p.titel}</p>
+                <p className="zahlen text-sm text-grau">
+                  {planNummer(p)} · {p.gesamt - p.offen} von {p.gesamt} erledigt
+                </p>
+              </Karte>
+            ))}
+          </>
+        ) : null}
 
         {frei.length ? (
           <>

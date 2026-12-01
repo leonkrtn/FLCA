@@ -32,6 +32,15 @@ function sprachnamenAus(roh: string): string[] {
   return [...new Map(liste.map((x) => [x.toLowerCase(), x])).values()].slice(0, 10);
 }
 
+/** Arbeitsschritte für Ablaufpläne: eine Zeile je Schritt, Aufzählungszeichen weg, höchstens 60. */
+function schritteAus(roh: string): string[] {
+  return roh
+    .split("\n")
+    .map((z) => z.replace(/^\s*(?:[-*•–]|\d+[.)])\s*/, "").replace(/\s+/g, " ").trim().slice(0, 300))
+    .filter(Boolean)
+    .slice(0, 60);
+}
+
 /**
  * Speichert eine Position der Preisliste (Tabelle leistungen). Preis, Nummer, Einheit und MwSt. darf, wer
  * Rechnungen schreibt. Was die Website zeigt (Texte, Bild, sichtbar, buchbar), nur, wer die Website
@@ -62,6 +71,8 @@ export async function preislisteSpeichern(id: string | null, _v: Ergebnis, fd: F
       art,
       aktiv,
     };
+    // Ablauf: wer Rechnungen schreibt, pflegt auch die Schritte (nicht an das Website-Recht gebunden)
+    if (fd.has("ablauf_schritte")) daten.ablauf_schritte = schritteAus(text(fd, "ablauf_schritte", 20000));
     // Die Dauer steht im Bereich „Termin und Website“, der ohne Website-Recht gesperrt ist und dann nicht mitgeschickt wird.
     if (fd.has("dauer_min")) daten.dauer_min = Math.min(Math.max(Math.round(zahl(fd, "dauer_min") ?? 60), 5), 720);
     if (website) {
@@ -87,12 +98,16 @@ export async function preislisteSpeichern(id: string | null, _v: Ergebnis, fd: F
     else if (website && art === "leistung" && gewuenscht) daten.slug = gewuenscht;
 
     let antwort = id ? await dbRoh().from("leistungen").update(daten).eq("id", id).select("id").single() : await dbRoh().from("leistungen").insert(daten).select("id").single();
-    // Spalte „sprachnamen“ gibt es erst nach der Migration: dann ohne sie speichern statt gar nicht
+    // Spalten „sprachnamen“ und „ablauf_schritte“ gibt es erst nach ihrer Migration: dann ohne sie speichern statt gar nicht
     let ohneSprachnamen = false;
-    if (antwort.error && SPALTE_FEHLT.includes(antwort.error.code) && /sprachnamen/.test(antwort.error.message)) {
-      delete daten.sprachnamen;
-      ohneSprachnamen = true;
-      antwort = id ? await dbRoh().from("leistungen").update(daten).eq("id", id).select("id").single() : await dbRoh().from("leistungen").insert(daten).select("id").single();
+    let ohneAblauf = false;
+    for (const spalte of ["sprachnamen", "ablauf_schritte"] as const) {
+      if (antwort.error && SPALTE_FEHLT.includes(antwort.error.code) && antwort.error.message.includes(spalte)) {
+        delete daten[spalte];
+        if (spalte === "sprachnamen") ohneSprachnamen = true;
+        else ohneAblauf = true;
+        antwort = id ? await dbRoh().from("leistungen").update(daten).eq("id", id).select("id").single() : await dbRoh().from("leistungen").insert(daten).select("id").single();
+      }
     }
     if (antwort.error?.code === "23505" && art === "position") {
       daten.slug = `${daten.slug ?? `position-${adresse(name)}`}-${randomBytes(2).toString("hex")}`;
@@ -105,6 +120,7 @@ export async function preislisteSpeichern(id: string | null, _v: Ergebnis, fd: F
       await weich(sperrenFuerNeueLeistung(antwort.data.id, String(daten.kategorie ?? "")), undefined, "Fähigkeiten für neue Leistung");
     }
     revalidatePath("/", "layout");
+    if (ohneAblauf) return { status: "ok", meldung: "Gespeichert, ohne die Arbeitsschritte: Dafür fehlt noch die Migration „ablaufplaene“." };
     if (ohneSprachnamen && sprachnamen.length) return { status: "ok", meldung: "Gespeichert, ohne die weiteren Namen: Dafür fehlt noch die Migration „sprachnamen“." };
     return { status: "ok", meldung: website ? "Gespeichert. Die Website zeigt es in wenigen Minuten." : "Gespeichert." };
   });
