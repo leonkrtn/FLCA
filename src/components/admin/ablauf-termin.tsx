@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Formular, Senden } from "@/components/admin/formular";
 import { Marke } from "@/components/admin/ui";
+import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { planNummer, planZumTermin } from "@/lib/ablauf/daten";
 import { ablaufAmTermin } from "@/lib/aktionen/ablauf";
 import { weich } from "@/lib/fehler";
@@ -31,7 +32,7 @@ export async function AblaufAmTermin({ terminId, ort = "admin" }: { terminId: st
       </Link>
       <div className="knopfreihe">
         <Link href={`/${ort}/ablaufplaene/${p.id}`} className="knopf knopf-rahmen knopf-klein">{ort === "app" ? "Öffnen und einscannen" : "Öffnen"}</Link>
-        <a href={`/admin/ablaufplaene/${p.id}/pdf`} target="_blank" rel="noreferrer" className="knopf knopf-rahmen knopf-klein">Drucken</a>
+        <DateiKnopf art="datei" href={`/admin/ablaufplaene/${p.id}/pdf`} className="knopf knopf-rahmen knopf-klein">Drucken</DateiKnopf>
       </div>
     </div>
   );
