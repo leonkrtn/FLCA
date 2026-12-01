@@ -10,6 +10,7 @@ import { benutzerMitRecht } from "@/lib/auth";
 import { einstellungen } from "@/lib/einstellungen";
 import { weich } from "@/lib/fehler";
 import { datumKurzText, datumLangText, zeit } from "@/lib/format";
+import { pflegeFuer, unterweisungenFuer } from "@/lib/geraete/daten";
 import { planPersonen } from "@/lib/mitarbeiter";
 import { faelligeAnzahl } from "@/lib/notizen";
 import { abwesenheitAm, abwesenheitText, arbeitsfenster } from "@/lib/planung";
@@ -39,9 +40,11 @@ export default async function TeamHeute() {
   ]);
   // Nach Zeitraum gefragt: Jeder Treffer hat eine Zeit.
   const liste = (auftraege ?? []) as GeplanterTermin[];
-  const [zeiten, frei] = await Promise.all([
+  const [zeiten, frei, pflege, unterweisungen] = await Promise.all([
     weich(auftragZeiten(liste.map((t) => t.id)), [], "Auftragszeiten in der Team-App"),
     weich(freieAuftraege(b.id), [], "Freie Aufträge in der Team-App"),
+    module.geraete ? weich(pflegeFuer(b.id), [], "Pflege in der Team-App") : [],
+    module.geraete ? weich(unterweisungenFuer(b.id), [], "Unterweisungen in der Team-App") : [],
   ]);
   // Wochenplan, Ausnahme für heute und Abwesenheit (auch halbe Tage) wie in der Planung
   const abw = plan ? abwesenheitAm(plan, heute) : null;
@@ -67,6 +70,13 @@ export default async function TeamHeute() {
         {erinnerungen ? (
           <Link href="/team/notizen" className="flex items-center justify-between gap-3 bg-kreide px-4 py-3 font-semibold text-tinte">
             {erinnerungen === 1 ? "1 Erinnerung fällig" : `${erinnerungen} Erinnerungen fällig`}
+            <span aria-hidden>→</span>
+          </Link>
+        ) : null}
+
+        {pflege.length || unterweisungen.length ? (
+          <Link href="/team/geraete" className="flex items-center justify-between gap-3 bg-kreide px-4 py-3 font-semibold text-tinte">
+            {[pflege.length ? `${pflege.length} ${pflege.length === 1 ? "Pflegeaufgabe" : "Pflegeaufgaben"} an Geräten` : "", unterweisungen.length ? `${unterweisungen.length} ${unterweisungen.length === 1 ? "Unterweisung" : "Unterweisungen"} offen` : ""].filter(Boolean).join(" · ")}
             <span aria-hidden>→</span>
           </Link>
         ) : null}

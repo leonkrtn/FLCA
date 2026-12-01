@@ -5,6 +5,8 @@ import { benutzerMitRecht } from "@/lib/auth";
 import { offeneFehlerAnzahl } from "@/lib/fehlerprotokoll";
 import { datumKurzText, datumLangText, euro, zeit } from "@/lib/format";
 import { darf } from "@/lib/rollen";
+import { einstellungen } from "@/lib/einstellungen";
+import { faelligLaden, ueberbuchteTermine } from "@/lib/geraete/daten";
 import { TERMIN_TON } from "@/lib/status";
 import { db } from "@/lib/supabase/admin";
 import { weich } from "@/lib/fehler";
@@ -16,7 +18,8 @@ export const metadata = { title: "Übersicht" };
 export default async function Uebersicht() {
   const b = await benutzerMitRecht("termine");
   const heute = berlinDatum();
-  const [heuteRes, anfragenRes, offenRes, abwRes, fehler, wartend] = await Promise.all([
+  const { module } = await einstellungen();
+  const [heuteRes, anfragenRes, offenRes, abwRes, fehler, wartend, geraete] = await Promise.all([
     db().from("termine").select(TERMIN_FELDER).in("status", ["bestaetigt", "erledigt", "angefragt"]).gte("beginn", berlin(heute).toISOString()).lt("beginn", berlin(plusTage(heute, 1)).toISOString()).order("beginn"),
     db().from("termine").select(TERMIN_FELDER).eq("status", "angefragt").order("beginn").limit(8),
     // „*“: bereits_bezahlt_cent (Korrektur) gibt es erst nach der Migration „rechnung_korrigieren“.
@@ -24,6 +27,14 @@ export default async function Uebersicht() {
     db().from("abwesenheiten").select("id, art, von, bis, status, profil:profile!abwesenheiten_profil_id_fkey(name)").lte("von", heute).gte("bis", heute).neq("status", "abgelehnt"),
     darf(b.rolle, "einstellungen") ? offeneFehlerAnzahl() : 0,
     weich(auftraegeOhneTerminAnzahl(), 0, "Übersicht: Aufträge ohne Termin zählen"),
+    // Geräte: Defekte, überbuchte Termine und was in den nächsten Tagen ansteht
+    darf(b.rolle, "geraete") && module.geraete
+      ? weich(
+          Promise.all([faelligLaden(false), ueberbuchteTermine()]).then(([f, u]) => ({ f, u })),
+          null,
+          "Übersicht: Geräte",
+        )
+      : null,
   ]);
   // Heute (nach Zeitraum gefragt) und Anfragen haben immer eine Zeit.
   const heuteTermine = (heuteRes.data ?? []) as GeplanterTermin[];
@@ -95,6 +106,37 @@ export default async function Uebersicht() {
                 {wartend === 1 ? "Ein Werkstattauftrag ist" : `${wartend} Werkstattaufträge sind`} erteilt, aber noch nicht eingeplant.
               </p>
               <Link href="/admin/auftraege?ansicht=ohne" className="mt-3 inline-block text-sm underline">einplanen</Link>
+            </Abschnitt>
+          ) : null}
+          {geraete && !geraete.f.unmigriert && (geraete.f.liste.some((x) => x.stufe !== "spaeter") || geraete.f.stoerungen.length || geraete.u.length) ? (
+            <Abschnitt titel="Geräte" className={geraete.f.stoerungen.some((s) => s.art === "defekt") || geraete.u.length ? "border-l-4 border-rot" : "border-l-4 border-kreide"} aktion={<Link href="/admin/geraete?ansicht=faellig" className="text-sm underline">alle</Link>}>
+              <ul className="grid gap-2 text-sm">
+                {geraete.f.stoerungen.map((s) => (
+                  <li key={s.id}>
+                    <Link href={`/admin/geraete/${s.geraet.id}`} className="hover:underline">
+                      <span className="font-semibold">{s.art === "defekt" ? "Defekt" : "Schaden"}:</span> {s.geraet.name}
+                    </Link>
+                  </li>
+                ))}
+                {geraete.u.length ? (
+                  <li>
+                    <Link href="/admin/geraete?ansicht=faellig" className="font-semibold text-rot hover:underline">
+                      {geraete.u.length === 1 ? "Ein Termin ist" : `${geraete.u.length} Termine sind`} wegen eines Ausfalls überbucht
+                    </Link>
+                  </li>
+                ) : null}
+                {geraete.f.liste
+                  .filter((x) => x.stufe !== "spaeter")
+                  .slice(0, 5)
+                  .map((x) => (
+                    <li key={x.schluessel}>
+                      <Link href={x.geraetId ? `/admin/geraete/${x.geraetId}` : "/admin/geraete?ansicht=faellig"} className="hover:underline">
+                        <span className={`zahlen ${x.stufe === "ueberfaellig" ? "font-semibold text-rot" : ""}`}>{datumKurzText(x.datum)}</span> {x.titel}
+                        <span className="block truncate text-grau">{x.detail}</span>
+                      </Link>
+                    </li>
+                  ))}
+              </ul>
             </Abschnitt>
           ) : null}
           <Abschnitt titel="Offene Rechnungen">

@@ -35,18 +35,23 @@ const SPALTEN = [
   "Buchungstext",
 ];
 
-type Buchung = { cent: number; konto: string; gegenkonto: string; datum: string; beleg: string; text: string };
+/** `bu`: BU-Schlüssel (z. B. 9 = 19 % Vorsteuer, 8 = 7 % Vorsteuer bei Eingangsrechnungen); leer bei Automatikkonten. */
+export type Buchung = { cent: number; konto: string; gegenkonto: string; datum: string; beleg: string; text: string; bu?: string; beleg2?: string };
 
-export function buchungsstapel(buchungen: Buchung[], monat: string, d: Einstellungen["automatik"]["datev"]): string {
-  const [jahr, mon] = monat.split("-");
-  const letzter = new Date(Date.UTC(Number(jahr), Number(mon), 0)).getUTCDate();
+/**
+ * Buchungsstapel für einen Zeitraum. `monat` als JJJJ-MM (ein Monat) oder JJJJ (ganzes Jahr, z. B. AfA).
+ */
+export function buchungsstapel(buchungen: Buchung[], monat: string, d: Einstellungen["automatik"]["datev"], titel = "Ausgangsrechnungen"): string {
+  const [jahr, mon = ""] = monat.split("-");
+  const ganzesJahr = !mon;
+  const letzter = ganzesJahr ? 31 : new Date(Date.UTC(Number(jahr), Number(mon), 0)).getUTCDate();
   const jetzt = new Date();
   const erstellt =
     jetzt.toISOString().replace(/[-:TZ.]/g, "").slice(0, 17);
   const kopf = [
     zelle("EXTF"), 700, 21, zelle("Buchungsstapel"), 13, erstellt, "", zelle("RE"), zelle(""), zelle(""),
     Number(d.beraterNr) || "", Number(d.mandantNr) || "", `${jahr}0101`, d.sachkontenlaenge,
-    `${jahr}${mon}01`, `${jahr}${mon}${String(letzter).padStart(2, "0")}`, zelle(`Ausgangsrechnungen ${mon}/${jahr}`),
+    ganzesJahr ? `${jahr}0101` : `${jahr}${mon}01`, ganzesJahr ? `${jahr}1231` : `${jahr}${mon}${String(letzter).padStart(2, "0")}`, zelle(`${titel} ${ganzesJahr ? jahr : `${mon}/${jahr}`}`),
     zelle(""), 1, 0, 0, zelle("EUR"), "", zelle(""), "", "", zelle(""), zelle(""),
   ].join(";");
   const zeilen = buchungen.map((b) =>
@@ -59,10 +64,10 @@ export function buchungsstapel(buchungen: Buchung[], monat: string, d: Einstellu
       zelle(""),
       zelle(b.konto),
       zelle(b.gegenkonto),
-      zelle(""),
+      zelle(b.bu ?? ""),
       zelle(ddmm(b.datum)),
       zelle(b.beleg.slice(0, 36)),
-      zelle(""),
+      zelle((b.beleg2 ?? "").slice(0, 12)),
       "",
       zelle(b.text.slice(0, 60)),
     ].join(";"),
@@ -71,7 +76,7 @@ export function buchungsstapel(buchungen: Buchung[], monat: string, d: Einstellu
   return [kopf, SPALTEN.map(zelle).join(";"), ...zeilen].join("\r\n") + "\r\n";
 }
 
-export async function monatsexport(monat: string, d: Einstellungen["automatik"]["datev"]): Promise<{ zip: Buffer; anzahl: number }> {
+export async function monatsexport(monat: string, d: Einstellungen["automatik"]["datev"]): Promise<{ zip: Buffer; anzahl: number; eingang: number }> {
   const von = `${monat}-01`;
   const [j, m] = monat.split("-").map(Number);
   const bis = new Date(Date.UTC(j, m, 1)).toISOString().slice(0, 10);
@@ -113,5 +118,12 @@ export async function monatsexport(monat: string, d: Einstellungen["automatik"][
   for (const r of (gestellt ?? []) as Rechnung[]) {
     dateien[`Rechnungen/${dateiname(r)}`] = new Uint8Array(await pdfErzeugen(r));
   }
-  return { zip: Buffer.from(zipSync(dateien)), anzahl: (gestellt ?? []).length };
+  // Eingangsrechnungen des Monats im selben Paket (eigener Buchungsstapel). Dynamisch geladen: Die Geräteverwaltung
+  // nutzt selbst den Buchungsstapel von hier. Fehlt ihre Migration, geht das Paket ohne sie raus.
+  const eingang = await import("../geraete/export").then((m) => m.eingangDateien(monat)).catch((fehler: { code?: string }) => {
+    if (["42P01", "PGRST205"].includes(fehler?.code ?? "")) return { dateien: {}, anzahl: 0 };
+    throw fehler;
+  });
+  Object.assign(dateien, eingang.dateien);
+  return { zip: Buffer.from(zipSync(dateien)), anzahl: (gestellt ?? []).length, eingang: eingang.anzahl };
 }

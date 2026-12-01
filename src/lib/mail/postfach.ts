@@ -868,6 +868,22 @@ export async function anhangLink(z: Zugang, mailId: string, nr: number): Promise
   return data?.signedUrl ?? null;
 }
 
+/**
+ * Einen Anhang aus dem Postfach in einen anderen Speicher kopieren (z. B. eine Rechnung als Eingangsrechnung in
+ * „geraete“). Prüft wie das Öffnen, ob man die Mail sehen darf; null, wenn es sie oder den Anhang nicht gibt.
+ */
+export async function anhangKopieren(z: Zugang, mailId: string, nr: number, ziel: { bucket: string; pfad: (endung: string) => string }): Promise<{ pfad: string; name: string; typ: string } | null> {
+  const m = await mailLaden(z, mailId);
+  const a = m?.anhaenge[nr];
+  if (!a) return null;
+  const { data } = await db().storage.from("mail").download(a.pfad);
+  if (!data) return null;
+  const endung = (a.name.match(/\.(\w{2,5})$/)?.[1] ?? (a.typ === "application/pdf" ? "pdf" : "bin")).toLowerCase();
+  const pfad = ziel.pfad(endung);
+  await db().storage.from(ziel.bucket).upload(pfad, data, { contentType: a.typ || data.type, upsert: false });
+  return { pfad, name: a.name, typ: a.typ };
+}
+
 /** Anhänge einer Mail für eine Weiterleitung in den Ausgang kopieren (der Entwurf hat dann eigene Dateien). */
 export async function anhaengeKopieren(z: Zugang, mailId: string): Promise<Anhang[]> {
   const m = await mailLaden(z, mailId);

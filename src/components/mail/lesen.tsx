@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { DateiKnopf } from "@/components/mobil/datei-knopf";
-import { datumZeit, euro } from "@/lib/format";
+import { datumZeit, euro, telHref } from "@/lib/format";
 import { groesse } from "@/lib/mail/adressen";
 import { verlaufAbschneiden } from "@/lib/mail/inhalt";
-import { kundeZuAdresse } from "@/lib/mail/kunde";
+import { kundeZuAdresse, type PartnerKurz, partnerZuAdresse } from "@/lib/mail/kunde";
+import { PARTNER_ROLLEN, type PartnerRolle } from "@/lib/geraete/regeln";
 import { gespraechLaden, mailLaden, type MailZeile, type Zugang } from "@/lib/mail/postfach";
 import { darf } from "@/lib/rollen";
 import { ansichtHref, type MailAnsicht } from "./ansicht";
@@ -45,9 +46,14 @@ export async function Lesebereich({
   const ungelesen = mails.some((m) => m.richtung === "eingang" && !m.gelesen_am);
   const gegenueber = letzteEingang.richtung === "eingang" ? letzteEingang.von : letzte.an[0];
   const kunde = await kundeZuAdresse(z, gegenueber ?? "");
+  // Kein Kunde: vielleicht ein Partner (Lieferant, Service); dann dessen Daten und PDF-Anhänge als Eingangsrechnung
+  const partner = kunde ? null : await partnerZuAdresse(z, gegenueber ?? "");
+  const rechnungen = partner && darf(z.rolle, "rechnungen")
+    ? letzteEingang.anhaenge.map((a, i) => ({ a, i })).filter(({ a }) => a.typ === "application/pdf" || /\.pdf$/i.test(a.name)).map(({ a, i }) => ({ name: a.name, href: `/admin/eingangsrechnungen/neu?mail=${letzteEingang.id}&anhang=${i}&partner=${partner.id}` }))
+    : [];
   const zurueck = mobil ? ansichtHref(basis, { ...ansicht, g: "" }) : ansichtHref(basis, ansicht, { g: "" });
   const zuweisbar = z.firma && mails.some((m) => m.postfach === null);
-  const kundeDaten = { kunde, adresse: gegenueber ?? "", name: letzteEingang.richtung === "eingang" ? letzteEingang.von_name : "", ort, z };
+  const kundeDaten = { kunde, partner, rechnungen, adresse: gegenueber ?? "", name: letzteEingang.richtung === "eingang" ? letzteEingang.von_name : "", ort, z };
 
   return (
     <div className="@container">
@@ -158,7 +164,44 @@ function Nachricht({ m, offen, kuerzen, mobil }: { m: MailZeile; offen: boolean;
   );
 }
 
-type KundenDaten = { kunde: Awaited<ReturnType<typeof kundeZuAdresse>>; adresse: string; name: string; ort: "admin" | "app" | "team"; z: Zugang };
+type KundenDaten = {
+  kunde: Awaited<ReturnType<typeof kundeZuAdresse>>;
+  partner: PartnerKurz | null;
+  rechnungen: { name: string; href: string }[];
+  adresse: string;
+  name: string;
+  ort: "admin" | "app" | "team";
+  z: Zugang;
+};
+
+/** Partner statt Kunde: Name, Rolle, Hotline, Kundennummer dort; PDF-Anhänge lassen sich als Eingangsrechnung erfassen. */
+function PartnerBlock({ p, rechnungen, spalte }: { p: PartnerKurz; rechnungen: { name: string; href: string }[]; spalte: boolean }) {
+  const k = `knopf knopf-rahmen knopf-klein ${spalte ? "w-full" : ""}`;
+  const tel = p.hotline || p.telefon;
+  return (
+    <>
+      <p className={`grid min-w-0 gap-0.5 ${spalte ? "" : "flex-1 basis-56"}`}>
+        {spalte ? <span className="text-xs font-semibold uppercase tracking-[0.12em] text-grau">Partner</span> : null}
+        <span className="truncate">
+          <Link href={`/admin/partner/${p.id}`} className="-my-2 py-2 font-semibold hover:underline">{p.name}</Link>
+          {!spalte && p.rollen.length ? <span className="text-grau"> · {p.rollen.map((r) => PARTNER_ROLLEN[r as PartnerRolle]).join(", ")}</span> : null}
+        </span>
+        {spalte && p.rollen.length ? <span className="text-grau">{p.rollen.map((r) => PARTNER_ROLLEN[r as PartnerRolle]).join(", ")}</span> : null}
+        {p.kundennummer ? <span className="zahlen text-grau">Unsere Kundennr. {p.kundennummer}</span> : null}
+        {tel ? <a href={telHref(tel)} className="text-grau underline">{p.hotline ? `Hotline ${p.hotline}` : p.telefon}</a> : null}
+      </p>
+      {rechnungen.length ? (
+        <div className={spalte ? "grid gap-2" : "knopfreihe knopfreihe-frei"}>
+          {rechnungen.map((r) => (
+            <Link key={r.href} href={r.href} className={k} title={r.name}>
+              {rechnungen.length > 1 ? `${r.name.slice(0, 24)} erfassen` : "Als Eingangsrechnung erfassen"}
+            </Link>
+          ))}
+        </div>
+      ) : null}
+    </>
+  );
+}
 
 /** Ziele für Kundenspalte und Kundenzeile, damit beide dasselbe verlinken. */
 function kundenLinks({ kunde, adresse, name, ort, z }: KundenDaten) {
@@ -174,6 +217,13 @@ function kundenLinks({ kunde, adresse, name, ort, z }: KundenDaten) {
 /** Kunde als Zeile unter dem Kopf, solange der Lesebereich für die Spalte daneben zu schmal ist. */
 function KundenZeile(d: KundenDaten) {
   const { kunde, adresse, z } = d;
+  if (d.partner) {
+    return (
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-linie bg-papier px-4 py-2 text-sm @[60rem]:hidden">
+        <PartnerBlock p={d.partner} rechnungen={d.rechnungen} spalte={false} />
+      </div>
+    );
+  }
   if (!darf(z.rolle, "kunden") || !adresse) return null;
   const l = kundenLinks(d);
   const k = "knopf knopf-rahmen knopf-klein";
@@ -219,6 +269,15 @@ function KundenZeile(d: KundenDaten) {
 /** Kunde zur Adresse des Gegenübers: Fahrzeuge, nächster Termin, offene Rechnungen und Knöpfe zum Anlegen. */
 function KundenSpalte(d: KundenDaten) {
   const { kunde, adresse, z } = d;
+  if (d.partner) {
+    return (
+      <aside className="hidden border-l border-linie bg-papier p-4 text-sm @[60rem]:block">
+        <div className="grid gap-3">
+          <PartnerBlock p={d.partner} rechnungen={d.rechnungen} spalte />
+        </div>
+      </aside>
+    );
+  }
   if (!darf(z.rolle, "kunden") || !adresse) return null;
   const { pfad, termin, notiz, anlegen } = kundenLinks(d);
   const k = "knopf knopf-rahmen knopf-klein w-full";
@@ -230,7 +289,7 @@ function KundenSpalte(d: KundenDaten) {
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-grau">Kunde</p>
             <Link href={`${pfad}/kunden/${kunde.id}`} className="text-base font-semibold hover:underline">{kunde.name}</Link>
             <p className="zahlen text-grau">Nr. {kunde.nummer}{kunde.firma ? ` · ${kunde.firma}` : ""}</p>
-            {kunde.telefon ? <a href={`tel:${kunde.telefon}`} className="text-grau underline">{kunde.telefon}</a> : null}
+            {kunde.telefon ? <a href={telHref(kunde.telefon)} className="text-grau underline">{kunde.telefon}</a> : null}
           </div>
           {kunde.fahrzeuge.length ? (
             <div>

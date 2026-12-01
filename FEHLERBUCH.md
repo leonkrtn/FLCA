@@ -18,6 +18,21 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-01 · Tabellen: Zahlen der letzten Spalte nicht bündig mit der Linie darüber
+
+- **Stand:** behoben
+- **Wo:** `Tabelle` in `src/components/admin/ui.tsx` (alle Tabellen der Verwaltung)
+- **Was man sah:** (bei der Sichtprüfung der Geräteverwaltung bemerkt) Beträge in der letzten Spalte (Buchwert, Netto)
+  endeten 12 px vor dem rechten Ende der Kopflinie und des Kastens; die erste Spalte saß dagegen bündig links.
+- **Ursache:** Jede Zelle hat `px-3`. Für die erste Spalte gab es schon `pl-0` ab `md`, für die letzte nicht.
+- **Behebung:** letzte Spalte (Kopf und Zellen) `pr-0` ab `md`, darunter `pr-4` wie links (die Tabelle reicht dort
+  mit `-mx-4` bis an den Rand).
+- **Muster:** Ein Abstand wird an einer Seite eines Bausteins weggenommen (erste Spalte, erstes Element), an der
+  gegenüberliegenden nicht. Spiegelbildlich prüfen: `first:` ohne passendes `last:`.
+- **Weitere Stellen:** `grep -rn "first:pl-" src`: sonst nur der Wochenplan (`src/app/admin/(panel)/mitarbeiter/page.tsx`),
+  dessen letzte Spalte ist ein Tag mit Feldern, keine Zahl; bewusst gelassen. Listen mit `divide-y` haben keinen
+  seitlichen Abstand.
+
 ### 2026-11-30 · Mail am iPad: geöffnete Mail in einem schmalen Streifen
 
 - **Stand:** behoben
@@ -759,7 +774,10 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
   zurechtgebogen statt in der gemeinsamen Hilfsfunktion; dann fehlen die Formen, an die der Aufrufer nicht dachte.
 - **Weitere Stellen:** übrige `whatsappHref`-Aufrufe (Website, mobile Leiste) geben die Firmennummer aus den
   Einstellungen; die profitieren mit, falls dort `0…` steht. Andere Umrechnungen von Telefonnummern am Aufrufer
-  nicht gefunden (`grep "replace(/^0"`).
+  nicht gefunden (`grep "replace(/^0"`). 2026-12-01 (beim Bau der Geräteverwaltung): `tel:` direkt aus der
+  Kundennummer ohne `telHref` in der Kundenspalte des Postfachs (`src/components/mail/lesen.tsx`), mitbehoben;
+  neue Telefonlinks bei Partnern, Verträgen und Ansprechpartnern gehen alle über `telHref`
+  (`grep -rn 'href={\`tel:' src` findet keine mehr).
 
 ### 2026-11-22 · Kalender: Zurück, Eintragen und Löschen landeten bei „Termine“, der Kalender vergaß die Woche
 

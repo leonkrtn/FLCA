@@ -62,6 +62,16 @@ export const EREIGNIS_TYPEN = {
   "zeit.ausserhalb": "Einstempeln außerhalb der Werkstatt wurde gesperrt",
   "auftrag.meldung": "Die Werkstatt meldet am Auftrag einen Befund oder fordert ein Teil an",
   "mail.eingegangen": "Eine Mail ist eingegangen (postfach = firma oder person; Inhalt und Absender nur beim Firmenpostfach)",
+  "geraet.angelegt": "Ein Gerät wurde angelegt (inventarnummer, name)",
+  "geraet.stoerung": "An einem Gerät wurde ein Schaden oder Defekt gemeldet (art = schaden oder defekt)",
+  "geraet.behoben": "Eine Störung an einem Gerät ist behoben",
+  "geraet.erledigt": "Eine Prüfung, Wartung, Kalibrierung oder Pflege an einem Gerät wurde eingetragen (art, ergebnis)",
+  "geraet.ausgegeben": "Ein Gerät wurde an eine Person ausgegeben oder zurückgegeben (zurueck = true)",
+  "geraet.abgang": "Ein Gerät ist ausgeschieden (Verkauf, Verschrottung, Diebstahl, Rückgabe)",
+  "geraet.unterweisung": "Eine Person hat die Unterweisung an einem Gerät bestätigt",
+  "partner.angelegt": "Ein Partner (Lieferant, Service, Prüfer …) wurde angelegt",
+  "eingangsrechnung.angelegt": "Eine Eingangsrechnung wurde erfasst",
+  "eingangsrechnung.bezahlt": "Eine Eingangsrechnung wurde als bezahlt markiert (oder wieder offen: offen = true)",
   "mail.gesendet": "Eine Mail wurde aus der Anwendung gesendet (postfach = firma oder person)",
 } as const;
 

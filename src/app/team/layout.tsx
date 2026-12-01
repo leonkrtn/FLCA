@@ -44,7 +44,7 @@ export default async function TeamLayout({ children }: { children: React.ReactNo
           ...(zeiten ? [{ href: "/team/zeiten", text: "Zeiten", icon: <Uhr /> }] : []),
           { href: "/team/mail", text: "Mail", icon: <Brief />, anzahl: post.gesamt },
           // Schulung und Erinnerungen öffnet man aus „Mehr“, dort bleibt der Tab markiert
-          { href: "/team/mehr", text: "Mehr", icon: <Mehr />, auch: ["/team/schulung", "/team/notizen"] },
+          { href: "/team/mehr", text: "Mehr", icon: <Mehr />, auch: ["/team/schulung", "/team/notizen", "/team/geraete"] },
         ]}
       />
     </div>

@@ -249,14 +249,14 @@ export function Tabelle({ kopf, children }: { kopf: (string | { text: string; za
             {kopf.map((k) => {
               const t = typeof k === "string" ? { text: k } : k;
               return (
-                <th key={t.text} className={`px-3 py-2 font-semibold first:pl-4 md:first:pl-0 ${t.zahl ? "text-right" : ""}`}>
+                <th key={t.text} className={`px-3 py-2 font-semibold first:pl-4 last:pr-4 md:first:pl-0 md:last:pr-0 ${t.zahl ? "text-right" : ""}`}>
                   {t.text}
                 </th>
               );
             })}
           </tr>
         </thead>
-        <tbody className="[&_td.zahl]:tabular-nums [&_td.zahl]:text-right [&_td]:border-b [&_td]:border-linie [&_td]:px-3 [&_td]:py-2.5 [&_td:first-child]:pl-4 md:[&_td:first-child]:pl-0">
+        <tbody className="[&_td.zahl]:tabular-nums [&_td.zahl]:text-right [&_td]:border-b [&_td]:border-linie [&_td]:px-3 [&_td]:py-2.5 [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 md:[&_td:first-child]:pl-0 md:[&_td:last-child]:pr-0">
           {children}
         </tbody>
       </table>

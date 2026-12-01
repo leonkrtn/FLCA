@@ -297,6 +297,7 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
             <Schalter label="Rädereinlagerung" name="einlagerung" an={e.module.einlagerung} />
             <Schalter label="Zeiterfassung" name="zeiterfassung" an={e.module.zeiterfassung} hilfe="Stempeln in der Team-App (pro Person zusätzlich einschalten)" />
             <Schalter label="Bewertungen auf der Startseite" name="bewertungen" an={e.module.bewertungen} />
+            <Schalter label="Geräteverwaltung" name="geraete" an={e.module.geraete} hilfe="Geräte mit Prüfungen, Wartung, Verträgen und Abschreibung; in der Team-App Störung melden und Pflege. Partner und Eingangsrechnungen bleiben immer." />
             <div><Senden vorab="Gespeichert">Speichern</Senden></div>
           </Formular>
         </Abschnitt>

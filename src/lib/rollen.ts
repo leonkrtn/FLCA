@@ -16,11 +16,12 @@ export type Bereich =
   | "einstellungen"
   | "benutzer"
   | "werkstatt"
-  | "firmenmail";
+  | "firmenmail"
+  | "geraete";
 
 export const ROLLEN: { wert: Rolle; name: string; beschreibung: string }[] = [
   { wert: "inhaber", name: "Inhaber", beschreibung: "Alles, inklusive Einstellungen, Benutzer und Rechnungsnummern" },
-  { wert: "buero", name: "Büro", beschreibung: "Termine, Notizen, Kunden, Rechnungen, Angebote, Einlagerung, Bewerbungen, Mitarbeiterplanung, Schulung, Firmenpostfach" },
+  { wert: "buero", name: "Büro", beschreibung: "Termine, Notizen, Kunden, Rechnungen, Angebote, Einlagerung, Bewerbungen, Mitarbeiterplanung, Schulung, Firmenpostfach, Geräte und Partner" },
   { wert: "mitarbeiter", name: "Mitarbeiter", beschreibung: "Eigene Arbeitszeiten, Aufträge, Urlaub, Zeiterfassung und eigenes Postfach" },
 ];
 
@@ -48,6 +49,9 @@ const RECHTE: Record<Bereich, Rolle[]> = {
   werkstatt: ["inhaber", "buero", "mitarbeiter"],
   // Firmenpostfach (info@, termine@ …). Das eigene Postfach hat jede Person mit Konto (Recht „werkstatt“).
   firmenmail: ["inhaber", "buero"],
+  // Geräteverwaltung und Partner: Inhaber und Büro gleich, auch EK und Abschreibung. Mitarbeiter sehen Geräte in der
+  // Team-App (Recht „werkstatt“), ohne Preise, Kosten und Verträge.
+  geraete: ["inhaber", "buero"],
 };
 
 export function darf(rolle: Rolle | null | undefined, bereich: Bereich): boolean {

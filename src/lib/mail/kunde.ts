@@ -4,7 +4,8 @@ import { offenerBetrag } from "../rechnung/korrektur";
 import { kvDateiname, kvLaden, kvPdf } from "../rechnung/kostenvoranschlaege";
 import { dateiname, pdfErzeugen, rechnungLaden } from "../rechnung/rechnungen";
 import { darf } from "../rollen";
-import { db } from "../supabase/admin";
+import { partnerZurAdresse } from "../geraete/regeln";
+import { db, dbRoh } from "../supabase/admin";
 import { type Anhang, anhangAblegen, darfMail, type MailZeile, personenAdresse, type Zugang } from "./postfach";
 
 /**
@@ -126,6 +127,43 @@ export async function mailsZuKunde(z: Zugang, email: string): Promise<Pick<MailZ
     .from("mails")
     .select("id, gespraech, postfach, zugewiesen_an, richtung, betreff, von, von_name, an, erstellt_am, ordner")
     .or(`von.eq."${a}",an.cs.{"${a}"}`)
+    .not("ordner", "in", "(papierkorb,entwuerfe)")
+    .order("erstellt_am", { ascending: false })
+    .limit(30);
+  return ((data ?? []) as (MailZeile & { zugewiesen_an: string | null })[]).filter((m) => darfMail(z, m));
+}
+
+export type PartnerKurz = { id: string; name: string; rollen: string[]; telefon: string; hotline: string; kundennummer: string };
+
+/**
+ * Partner (Lieferant, Service, Prüfer …) zu einer Adresse: über die Adresse des Partners, eines Ansprechpartners
+ * oder seine Mail-Domain. Nur mit Recht „geraete“; fehlt die Tabelle noch, gibt es keinen.
+ */
+export async function partnerZuAdresse(z: Zugang, adresse: string): Promise<PartnerKurz | null> {
+  if (!adresse.includes("@") || !darf(z.rolle, "geraete")) return null;
+  // Wenige Partner: alle aktiven laden und ohne Datenbank zuordnen (Adresse, Ansprechpartner, Domain)
+  const [p, k] = await Promise.all([
+    dbRoh().from("partner").select("id, name, rollen, telefon, hotline, kundennummer, email, mail_domain").eq("aktiv", true).limit(1000),
+    dbRoh().from("partner_kontakte").select("partner_id, email").ilike("email", genau(adresse)).limit(5),
+  ]);
+  if (p.error || k.error) return null;
+  type Zeile = PartnerKurz & { email: string; mail_domain: string };
+  const liste = ((p.data ?? []) as Zeile[]).map((x) => ({ ...x, kontakte: (k.data ?? []).filter((y) => y.partner_id === x.id).map((y) => ({ email: y.email as string })) }));
+  const t = partnerZurAdresse(liste, adresse);
+  return t ? { id: t.id, name: t.name, rollen: t.rollen, telefon: t.telefon, hotline: t.hotline, kundennummer: t.kundennummer } : null;
+}
+
+/** Mails mit einem Partner (Partnerseite): an oder von seinen Adressen oder seiner Domain, nur aus sichtbaren Postfächern. */
+export async function mailsZuPartner(z: Zugang, adressen: string[], domain: string): Promise<Pick<MailZeile, "id" | "gespraech" | "postfach" | "richtung" | "betreff" | "von" | "von_name" | "an" | "erstellt_am" | "ordner">[]> {
+  const sauber = (x: string) => x.trim().toLowerCase().replace(/["\\{},()]/g, "");
+  const liste = [...new Set(adressen.map(sauber).filter((x) => x.includes("@")))].slice(0, 10);
+  const d = sauber(domain).replace(/^@/, "").replace(/[%_]/g, "");
+  const bedingungen = [...liste.flatMap((a) => [`von.eq."${a}"`, `an.cs.{"${a}"}`]), ...(d ? [`von.ilike.*@${d}`] : [])];
+  if (!bedingungen.length) return [];
+  const { data } = await db()
+    .from("mails")
+    .select("id, gespraech, postfach, zugewiesen_an, richtung, betreff, von, von_name, an, erstellt_am, ordner")
+    .or(bedingungen.join(","))
     .not("ordner", "in", "(papierkorb,entwuerfe)")
     .order("erstellt_am", { ascending: false })
     .limit(30);

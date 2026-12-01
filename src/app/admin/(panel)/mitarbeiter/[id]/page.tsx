@@ -26,6 +26,7 @@ import { datum, datumKurzText, datumZeit, zeit } from "@/lib/format";
 import { KATEGORIEN } from "@/lib/inhalte";
 import { istPlanbar, loeschHindernisse, planPersonen, urlaubKonten, zeitkonto, zugangVon } from "@/lib/mitarbeiter";
 import { weich } from "@/lib/fehler";
+import { ausgegebenAn } from "@/lib/geraete/daten";
 import { startNachricht } from "@/lib/mitarbeiter-nachricht";
 import { WhatsappKnopf } from "@/components/mobil/whatsapp-knopf";
 import { abwesenheitAm, abwesenheitText, arbeitsfenster, kalenderwoche } from "@/lib/planung";
@@ -149,6 +150,7 @@ async function Uebersicht({ id, aktiv, planbar, abw, heute, link }: { id: string
       : Promise.resolve({ data: [] }),
   ]);
   const person = personen[0];
+  const geraete = await weich(ausgegebenAn(id), [], "Personenseite: ausgegebene Geräte");
   const antraege = abw.filter((a) => a.status === "beantragt").sort((x, y) => x.von.localeCompare(y.von));
   const kommend = abw.filter((a) => a.status === "genehmigt" && a.bis >= heute).sort((x, y) => x.von.localeCompare(y.von)).slice(0, 3);
   type T = { id: string; beginn: string; leistung_name: string; status: string; fahrzeug: { kennzeichen: string } | null };
@@ -174,6 +176,21 @@ async function Uebersicht({ id, aktiv, planbar, abw, heute, link }: { id: string
           <p className="text-grau">{aktiv ? "Noch nicht freigeschaltet, deshalb ohne Planung." : "Deaktiviert: wird nicht eingeplant."}</p>
         )}
       </Abschnitt>
+
+      {geraete.length ? (
+        <Abschnitt titel="Geräte bei dieser Person">
+          <ul className="divide-y divide-linie text-sm">
+            {geraete.map((g) => (
+              <li key={g.id}>
+                <Link href={`/admin/geraete/${g.id}`} className="flex items-baseline justify-between gap-3 py-2 hover:bg-papier">
+                  <span className="font-semibold">{g.name}</span>
+                  <span className="zahlen text-grau">{g.inventarnummer}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Abschnitt>
+      ) : null}
 
       <div className="grid gap-x-8 2xl:grid-cols-2">
         <Abschnitt titel="Anträge und Abwesenheiten" aktion={<Link href={link("abwesenheiten")} className="text-sm text-grau underline hover:text-tinte">Alle</Link>}>

@@ -252,6 +252,7 @@ export async function moduleSpeichern(_v: Ergebnis, fd: FormData): Promise<Ergeb
       einlagerung: ja(fd, "einlagerung"),
       zeiterfassung: ja(fd, "zeiterfassung"),
       bewertungen: ja(fd, "bewertungen"),
+      geraete: ja(fd, "geraete"),
     });
     alles();
     return { status: "ok", meldung: "Gespeichert." };

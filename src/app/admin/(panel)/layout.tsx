@@ -16,6 +16,7 @@ import { db } from "@/lib/supabase/admin";
 import { weich } from "@/lib/fehler";
 import { offeneFehlerAnzahl } from "@/lib/fehlerprotokoll";
 import { ungelesen, zugang } from "@/lib/mail/postfach";
+import { eingangUeberfaellig, geraeteZaehler } from "@/lib/geraete/daten";
 
 export const metadata: Metadata = { title: { default: "Verwaltung", template: "%s | Verwaltung FLC" }, robots: { index: false } };
 
@@ -28,7 +29,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // Ein kaputter Zähler darf nicht jede Seite der Verwaltung umwerfen: dann 0, aber im Fehlerprotokoll.
   const zaehlen = (tabelle: string, spalte: string, wert: string) =>
     weich(db().from(tabelle).select("id", { count: "exact", head: true }).eq(spalte, wert).then((r) => r.count ?? 0), 0, `Menü-Zähler ${tabelle}`);
-  const [anfragen, abwesenheiten, bewerbungen, erinnerungen, ohnePerson, fehler, meldungen, kundenEingaben, post] = await Promise.all([
+  const [anfragen, abwesenheiten, bewerbungen, erinnerungen, ohnePerson, fehler, meldungen, kundenEingaben, post, geraete, eingang] = await Promise.all([
     zaehlen("termine", "status", "angefragt"),
     darf(b.rolle, "team") ? zaehlen("abwesenheiten", "status", "beantragt") : 0,
     darf(b.rolle, "karriere") ? zaehlen("bewerbungen", "status", "neu") : 0,
@@ -47,6 +48,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       : 0,
     // Ungelesen im eigenen und (mit Recht) im Firmenpostfach
     weich(zugang(b).then(ungelesen), { eigene: 0, firma: 0, zugewiesen: 0, gesamt: 0 }, "Menü-Zähler Mail"),
+    // Geräte: Überfälliges (Prüfung, Frist) und Defekte
+    darf(b.rolle, "geraete") && e.module.geraete ? weich(geraeteZaehler(), 0, "Menü-Zähler Geräte") : 0,
+    // Eingangsrechnungen, deren Zahlungsziel überschritten ist
+    darf(b.rolle, "rechnungen") ? weich(eingangUeberfaellig(), 0, "Menü-Zähler Eingangsrechnungen") : 0,
   ]);
 
   const alle: (NavEintrag & { recht: Parameters<typeof darf>[1]; modul?: keyof typeof e.module })[] = [
@@ -60,10 +65,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/admin/kundenbildschirm", text: "Kundenbildschirm", recht: "kunden", anzahl: kundenEingaben },
     { href: "/admin/einlagerung", text: "Einlagerung", recht: "einlagerung", modul: "einlagerung" },
     { href: "/admin/rechnungen", text: "Rechnungen", recht: "rechnungen", gruppe: "Geld" },
+    { href: "/admin/eingangsrechnungen", text: "Eingangsrechnungen", recht: "rechnungen", anzahl: eingang },
     { href: "/admin/kostenvoranschlaege", text: "Kostenvoranschläge", recht: "rechnungen" },
     { href: "/admin/preisliste", text: "Preisliste", recht: "rechnungen" },
     { href: "/admin/angebote", text: "Angebote", recht: "angebote" },
     { href: "/admin/mitarbeiter", text: "Mitarbeiter", recht: "team", anzahl: abwesenheiten, gruppe: "Betrieb" },
+    { href: "/admin/geraete", text: "Geräte", recht: "geraete", anzahl: geraete, modul: "geraete" },
+    { href: "/admin/partner", text: "Partner", recht: "geraete" },
     { href: "/admin/schulung", text: "Schulung", recht: "schulung" },
     { href: "/admin/karriere", text: "Karriere", recht: "karriere", anzahl: bewerbungen, modul: "karriere" },
     { href: "/admin/website", text: "Website", recht: "website" },

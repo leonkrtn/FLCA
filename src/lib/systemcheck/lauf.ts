@@ -15,6 +15,7 @@ import { protokollLaden } from "../fehlerprotokoll";
 import { bewertungen, oeffentlicheLeistungen, stellen } from "../inhalte";
 import { fahrzeugTypen, kundeLaden, kundenSuchen } from "../kunden";
 import { geraeteLaden } from "../kundenbildschirm/daten";
+import { faelligLaden, geraeteListe, planGrundlage } from "../geraete/daten";
 import { einrichtungPruefen } from "../mail/einrichtung";
 import { listeLaden, ungelesen, zugang } from "../mail/postfach";
 import { belegungenMitPerson, planPersonen, urlaubKonten } from "../mitarbeiter";
@@ -133,6 +134,11 @@ function lesen(b: Benutzer | null): Promise<Eintrag>[] {
       return anzahl(s.lektionen.length, "Lektion", "Lektionen");
     }),
     pruefen(g, "Kundenbildschirme", () => liste(geraeteLaden)),
+    pruefen(g, "Geräteverwaltung", async () => {
+      const [{ geraete, unmigriert }, f, plan] = await Promise.all([geraeteListe(), faelligLaden(), planGrundlage()]);
+      if (unmigriert) throw new Warnung("Migration für die Geräteverwaltung fehlt.");
+      return `${anzahl(geraete.length, "Gerät", "Geräte")}, ${f.liste.filter((x) => x.stufe === "ueberfaellig").length} überfällig, ${plan.ausfaelle.length} Ausfälle in der Planung`;
+    }),
     pruefen(g, "Sprache: Begriffe", async () => void (await sprachGrundlagen())),
     pruefen(g, "Notizen", () => mitPerson(async (p) => `${anzahl((await notizenLaden(p)).length, "offene Notiz", "offene Notizen")}, ${await faelligeAnzahl(p)} fällig`)),
     pruefen(g, "Postfach", () =>
@@ -177,6 +183,19 @@ async function schreiben(): Promise<Eintrag[]> {
     ms: s.ms,
     ursache: s.ok ? undefined : { message: s.text, code: s.code },
   }));
+  // Geräteverwaltung: eigene Datenbankfunktion (eigene Migration); fehlt sie noch, nur gelb
+  const startG = Date.now();
+  const g = await dbRoh().rpc("systemcheck_geraete");
+  if (g.error && ["42883", "PGRST202"].includes(g.error.code ?? "")) {
+    liste.push({ gruppe: "Schreiben", name: "Geräteverwaltung", stand: "warnung", text: "Migration für die Geräteverwaltung fehlt.", ms: Date.now() - startG });
+  } else if (g.error) {
+    const ursache = new DbFehler(g.error, { funktion: "systemcheck_geraete" });
+    liste.push({ gruppe: "Schreiben", name: "Datenbankfunktion systemcheck_geraete()", stand: "fehler", text: ursache.message, ms: Date.now() - startG, ursache });
+  } else {
+    for (const s of (g.data ?? []) as { schritt: string; ok: boolean; text: string; code: string | null; ms: number }[]) {
+      liste.push({ gruppe: "Schreiben", name: `Geräte: ${s.schritt}`, stand: s.ok ? "ok" : "fehler", text: s.ok ? s.text : `${s.text} Die übrigen Schritte wurden nicht mehr geprüft.`, ms: s.ms, ursache: s.ok ? undefined : { message: s.text, code: s.code } });
+    }
+  }
   if (liste.every((s) => s.stand === "ok")) {
     liste.push({ gruppe: "Schreiben", name: "Alles zurückgenommen", stand: "ok", text: "Testdaten per Rollback entfernt, Nummernkreise unverändert.", ms: 0 });
   }
