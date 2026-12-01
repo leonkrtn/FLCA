@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { Absenden } from "@/components/admin/formular";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Bildschirm, Brief, Glocke, Winkel, Zahnrad } from "@/components/icons";
+import { useEffect, useRef, useState } from "react";
 import { useGemerkterKalender } from "@/lib/hooks/kalender-merken";
 import { useZielPfad } from "@/lib/hooks/ziel-pfad";
 
@@ -13,39 +12,21 @@ const KALENDER = "/admin/kalender";
 /** Pfad ist der Menüpunkt selbst oder eine Unterseite davon. Nur ganze Abschnitte: „/admin/kunden“ markiert nicht „/admin/kundenbildschirm“. */
 const unter = (pfad: string, href: string) => pfad === href || pfad.startsWith(`${href}/`);
 
-// nurMobil: am großen Bildschirm steht der Punkt woanders (Einstellungen als Zahnrad unten im Benutzerblock)
 export type NavUnterpunkt = { href: string; text: string; anzahl?: number };
-export type NavEintrag = { href: string; text: string; anzahl?: number; gruppe?: string; nurMobil?: boolean; kinder?: NavUnterpunkt[] };
-
-/** Gruppen, die zu Beginn eingeklappt sind (selten gebraucht); enthalten sie die offene Seite, gehen sie auf. */
-const ZU_START = ["Betrieb"];
-const SPEICHER = "admin-menue-gruppen";
-
-// Zustand der Gruppen im Browser-Speicher; gelesen über useSyncExternalStore (der Server kennt ihn nicht).
-function gespeicherteGruppen(): string {
-  try {
-    return localStorage.getItem(SPEICHER) ?? "{}";
-  } catch {
-    return "{}";
-  }
-}
-
-function gruppenAbonnieren(neu: () => void) {
-  window.addEventListener(SPEICHER, neu);
-  return () => window.removeEventListener(SPEICHER, neu);
-}
+export type NavEintrag = { href: string; text: string; anzahl?: number; gruppe?: string; kinder?: NavUnterpunkt[] };
 
 const summe = (kinder: NavUnterpunkt[]) => kinder.reduce((s, k) => s + (k.anzahl ?? 0), 0);
 
 function Zaehler({ anzahl }: { anzahl?: number }) {
-  return anzahl ? <span className="zahlen min-w-5 rounded-full bg-rot px-1.5 text-center text-[11px] leading-[18px] text-weiss">{anzahl}</span> : null;
+  return anzahl ? <span className="zahlen min-w-5 rounded-full bg-rot px-1.5 text-center text-[11px] leading-[18px] text-weiss">{anzahl > 99 ? "99+" : anzahl}</span> : null;
 }
 
 /**
- * Menü der Verwaltung. Am großen Bildschirm in Gruppen (Werkstatt, Geld, Betrieb), jede Gruppe auf- und
- * zuklappbar (gemerkt im Browser); Einträge mit Unterseiten (Kalender und Terminliste, Ausgangs- und
- * Eingangsrechnungen …) zeigen diese darunter, sobald man in dem Bereich ist oder den Winkel antippt. Am Handy
- * eine waagerechte Leiste mit allen Seiten einzeln, dort gibt es kein Aufklappen.
+ * Menü der Verwaltung, ohne Symbole. Am großen Bildschirm in Gruppen (Kommunikation, Werkstatt, Geld, Betrieb),
+ * die immer offen stehen. Ein Eintrag mit Unterseiten (Kalender und Terminliste, Ausgangs- und
+ * Eingangsrechnungen …) ist selbst kein Link: Ein Klick klappt seine Unterpunkte auf und andere zu, damit nur ein
+ * Bereich offen steht. Offen ist zunächst der Bereich der aktuellen Seite. Am Handy eine waagerechte Leiste mit
+ * allen Seiten einzeln, dort gibt es kein Aufklappen.
  */
 export function AdminNav({ eintraege }: { eintraege: NavEintrag[] }) {
   const [echterPfad, merken] = useZielPfad();
@@ -56,32 +37,16 @@ export function AdminNav({ eintraege }: { eintraege: NavEintrag[] }) {
   const pathname = usePathname();
   const ausKalender = such.has("kal") && echterPfad === pathname && echterPfad.startsWith("/admin/termine");
   const pfad = ausKalender ? KALENDER : echterPfad;
-  const gespeichert = useSyncExternalStore(gruppenAbonnieren, gespeicherteGruppen, () => "{}");
-  // Ohne Browser-Speicher (privates Fenster) gilt das Auf- und Zuklappen bis zum Neuladen
-  const [lokal, setLokal] = useState<Record<string, boolean>>({});
-  const gruppen = useMemo<Record<string, boolean>>(() => {
-    try {
-      return { ...(JSON.parse(gespeichert) as Record<string, boolean>), ...lokal };
-    } catch {
-      return lokal;
-    }
-  }, [gespeichert, lokal]);
-  const [aufgeklappt, setAufgeklappt] = useState<Record<string, boolean>>({});
 
   const istAktiv = (href: string) => (href === "/admin" ? pfad === href : unter(pfad, href));
   const eintragAktiv = (e: NavEintrag) => istAktiv(e.href) || (e.kinder ?? []).some((k) => istAktiv(k.href));
   const ziel = (href: string) => (href === KALENDER && gemerkt ? gemerkt : href);
-  const gruppeOffen = (g: string) => gruppen[g] ?? (!ZU_START.includes(g) || eintraege.some((e) => e.gruppe === g && eintragAktiv(e)));
-  const gruppeSchalten = (g: string) => {
-    const neu = { ...gruppen, [g]: !gruppeOffen(g) };
-    setLokal(neu);
-    try {
-      localStorage.setItem(SPEICHER, JSON.stringify(neu));
-      window.dispatchEvent(new Event(SPEICHER));
-    } catch {
-      // ohne Speicher gilt es nur bis zum Neuladen
-    }
-  };
+
+  // Von Hand auf- oder zugeklappt gilt nur, solange man auf derselben Seite bleibt; nach dem Wechsel steht
+  // wieder der Bereich der neuen Seite offen. `null` = alles zu.
+  const [gewaehlt, setGewaehlt] = useState<{ pfad: string; eintrag: string | null } | null>(null);
+  const aktiverEintrag = eintraege.find((e) => (e.kinder?.length ?? 0) > 1 && eintragAktiv(e))?.text ?? null;
+  const offenerEintrag = gewaehlt && gewaehlt.pfad === pfad ? gewaehlt.eintrag : aktiverEintrag;
 
   const verweis = (href: string, text: string, aktiv: boolean, anzahl: number | undefined, klasse: string) => (
     <Link
@@ -108,127 +73,56 @@ export function AdminNav({ eintraege }: { eintraege: NavEintrag[] }) {
         {eintraege.flatMap((e) => (e.kinder?.length ? e.kinder : [e])).map((k) => verweis(k.href, k.text, istAktiv(k.href), k.anzahl, "flex-none py-1.5 text-sm"))}
       </nav>
 
-      {/* Großer Bildschirm: Gruppen und Unterpunkte */}
+      {/* Großer Bildschirm: Gruppen (immer offen) und aufklappbare Unterpunkte */}
       <nav aria-label="Verwaltung" className="hidden flex-col px-3 lg:flex">
         {reihenfolge.map((g) => {
-          const liste = eintraege.filter((e) => (e.gruppe ?? "") === g && !e.nurMobil);
-          if (!liste.length) return null;
-          const offen = !g || gruppeOffen(g);
-          const verdeckt = offen ? 0 : liste.reduce((s, e) => s + (e.anzahl ?? 0) + summe(e.kinder ?? []), 0);
+          const liste = eintraege.filter((e) => (e.gruppe ?? "") === g);
           return (
-            <div key={g || "oben"} className={g ? "mt-2.5" : ""}>
-              {g ? (
-                <button
-                  type="button"
-                  onClick={() => gruppeSchalten(g)}
-                  aria-expanded={offen}
-                  className="flex h-6 w-full items-center justify-between gap-2 rounded-sm px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-grau-hell hover:text-weiss"
-                >
-                  <span className="flex items-center gap-1">
-                    {g}
-                    <Winkel className={`size-3.5 transition-transform ${offen ? "" : "-rotate-90"}`} />
-                  </span>
-                  {verdeckt ? <Zaehler anzahl={verdeckt} /> : null}
-                </button>
-              ) : null}
-              {offen ? (
-                <ul className="grid gap-px">
-                  {liste.map((e) => {
-                    const kinder = e.kinder ?? [];
-                    const mitUnter = kinder.length > 1;
-                    const aktiv = eintragAktiv(e);
-                    const zeigen = mitUnter && (aufgeklappt[e.href] ?? aktiv);
+            <div key={g || "oben"} className={g ? "mt-3" : ""}>
+              {g ? <p className="flex h-6 items-center px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-grau-hell">{g}</p> : null}
+              <ul className="grid gap-px">
+                {liste.map((e) => {
+                  const kinder = e.kinder ?? [];
+                  if (kinder.length <= 1) {
                     return (
-                      <li key={e.href}>
-                        <div className="flex items-center">
-                          {verweis(e.href, e.text, mitUnter ? aktiv && !zeigen : aktiv, mitUnter && !zeigen ? summe(kinder) : (e.anzahl ?? (kinder.length === 1 ? kinder[0].anzahl : undefined)), "h-7 text-sm")}
-                          {mitUnter ? (
-                            <button
-                              type="button"
-                              onClick={() => setAufgeklappt((a) => ({ ...a, [e.href]: !zeigen }))}
-                              aria-expanded={zeigen}
-                              aria-label={`${e.text}: Unterseiten ${zeigen ? "zuklappen" : "aufklappen"}`}
-                              className="ml-0.5 grid size-7 shrink-0 place-items-center rounded-sm text-grau-hell hover:bg-white/10 hover:text-weiss"
-                            >
-                              <Winkel className={`size-4 transition-transform ${zeigen ? "" : "-rotate-90"}`} />
-                            </button>
-                          ) : null}
-                        </div>
-                        {zeigen ? (
-                          <ul className="mb-1 ml-3 mt-px grid gap-px border-l border-white/10 pl-1.5">
-                            {kinder.map((k) => (
-                              <li key={k.href} className="flex">
-                                {verweis(k.href, k.text, istAktiv(k.href), k.anzahl, "h-6 text-[13px]")}
-                              </li>
-                            ))}
-                          </ul>
-                        ) : null}
+                      <li key={e.href} className="flex">
+                        {verweis(e.href, e.text, eintragAktiv(e), e.anzahl ?? kinder[0]?.anzahl, "h-7 text-sm")}
                       </li>
                     );
-                  })}
-                </ul>
-              ) : null}
+                  }
+                  const aktiv = eintragAktiv(e);
+                  const zeigen = offenerEintrag === e.text;
+                  return (
+                    <li key={e.href}>
+                      <button
+                        type="button"
+                        onClick={() => setGewaehlt({ pfad, eintrag: zeigen ? null : e.text })}
+                        aria-expanded={zeigen}
+                        className={`flex h-7 w-full items-center justify-between gap-3 whitespace-nowrap rounded-sm px-3 text-left text-sm font-semibold transition-colors ${
+                          aktiv && !zeigen ? "bg-weiss text-tinte" : zeigen ? "text-weiss hover:bg-white/10" : "text-boden/80 hover:bg-white/10 hover:text-weiss"
+                        }`}
+                      >
+                        <span className="truncate">{e.text}</span>
+                        {zeigen ? null : <Zaehler anzahl={summe(kinder)} />}
+                      </button>
+                      {zeigen ? (
+                        <ul className="mb-1 ml-3 mt-px grid gap-px border-l border-white/10 pl-1.5">
+                          {kinder.map((k) => (
+                            <li key={k.href} className="flex">
+                              {verweis(k.href, k.text, istAktiv(k.href), k.anzahl, "h-6 text-[13px]")}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
           );
         })}
       </nav>
     </>
-  );
-}
-
-/**
- * Posteingänge statt Arbeitsbereiche: Erinnerungen, Mail und was Kunden am Kundenbildschirm eingetragen haben,
- * als Symbole mit Zähler oben neben dem Logo.
- */
-export function KopfSymbole({ eintraege }: { eintraege: { href: string; text: string; anzahl?: number; symbol: "glocke" | "brief" | "bildschirm" }[] }) {
-  const [pfad, merken] = useZielPfad();
-  const symbole = { glocke: Glocke, brief: Brief, bildschirm: Bildschirm };
-  return (
-    <div className="flex items-center gap-0.5">
-      {eintraege.map((e) => {
-        const Symbol = symbole[e.symbol];
-        const aktiv = unter(pfad, e.href);
-        return (
-          <Link
-            key={e.href}
-            href={e.href}
-            onClick={(ev) => merken(e.href, ev)}
-            aria-current={aktiv ? "page" : undefined}
-            aria-label={e.anzahl ? `${e.text}, ${e.anzahl} neu` : e.text}
-            title={e.text}
-            className={`relative grid size-9 shrink-0 place-items-center rounded-sm transition-colors ${aktiv ? "bg-weiss text-tinte" : "text-boden/80 hover:bg-white/10 hover:text-weiss"}`}
-          >
-            <Symbol />
-            {e.anzahl ? (
-              <span className="zahlen absolute -right-1 -top-1 min-w-4 rounded-full bg-rot px-1 text-center text-[10px] leading-4 text-weiss">{e.anzahl > 99 ? "99+" : e.anzahl}</span>
-            ) : null}
-          </Link>
-        );
-      })}
-    </div>
-  );
-}
-
-/** Einstellungen am großen Bildschirm: nur das Zahnrad unten rechts im Benutzerblock, mit Fehlerzähler als Badge. */
-export function EinstellungenSymbol({ href, anzahl }: { href: string; anzahl?: number }) {
-  const [pfad, merken] = useZielPfad();
-  const aktiv = unter(pfad, href);
-  return (
-    <Link
-      href={href}
-      onClick={(ev) => merken(href, ev)}
-      aria-current={aktiv ? "page" : undefined}
-      aria-label={anzahl ? `Einstellungen, ${anzahl} offene Fehler` : "Einstellungen"}
-      title="Einstellungen"
-      className={`relative grid size-9 shrink-0 place-items-center rounded-sm transition-colors ${
-        aktiv ? "bg-weiss text-tinte" : "text-boden/80 hover:bg-white/10 hover:text-weiss"
-      }`}
-    >
-      <Zahnrad />
-      {anzahl ? (
-        <span className="zahlen absolute -right-1 -top-1 min-w-4 rounded-full bg-rot px-1 text-center text-[10px] leading-4 text-weiss">{anzahl}</span>
-      ) : null}
-    </Link>
   );
 }
 

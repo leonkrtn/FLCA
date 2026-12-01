@@ -5,7 +5,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { abmelden } from "@/app/login/actions";
 import { Logo } from "@/components/logo";
-import { AdminNav, EinstellungenSymbol, KontoMenue, KopfSymbole, type NavEintrag } from "@/components/admin/nav";
+import { AdminNav, KontoMenue, type NavEintrag } from "@/components/admin/nav";
 import { benutzerMitRecht } from "@/lib/auth";
 import { erinnerungenNachholen } from "@/lib/automatik";
 import { einstellungen } from "@/lib/einstellungen";
@@ -56,13 +56,17 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   type Recht = Parameters<typeof darf>[1];
   type Modul = keyof typeof e.module;
-  type Punkt = { href: string; text: string; anzahl?: number; recht: Recht; modul?: Modul };
-  type Roh = Partial<Punkt> & { text: string; gruppe?: string; nurMobil?: boolean; kinder?: Punkt[] };
-  // Zwölf Einträge in drei Gruppen; was zusammengehört (Kalender und Terminliste, Ausgangs- und
-  // Eingangsrechnungen …), steht als Unterpunkte unter einem Eintrag. Notizen, Mail und Kundenbildschirm sind
-  // Posteingänge und stehen als Symbole oben (KopfSymbole).
+  // Ohne Recht sieht jeder in der Verwaltung den Punkt (Mail: jeder hat sein eigenes Postfach)
+  type Punkt = { href: string; text: string; anzahl?: number; recht?: Recht; modul?: Modul };
+  type Roh = Partial<Punkt> & { text: string; gruppe?: string; kinder?: Punkt[] };
+  // Vier Gruppen, alle immer offen. Was zusammengehört (Kalender und Terminliste, Ausgangs- und
+  // Eingangsrechnungen …), steht als Unterpunkte unter einem Eintrag, der sich per Klick aufklappt.
+  // Die Posteingänge (Mail, Notizen, Kundenbildschirm) stehen als eigene Gruppe oben, ohne Symbole.
   const roh: Roh[] = [
     { href: "/admin", text: "Übersicht", recht: "termine" },
+    { href: "/admin/mail", text: "Mail", anzahl: post.gesamt, gruppe: "Kommunikation" },
+    { href: "/admin/notizen", text: "Notizen", recht: "notizen", anzahl: erinnerungen, gruppe: "Kommunikation" },
+    { href: "/admin/kundenbildschirm", text: "Kundenbildschirm", recht: "kunden", anzahl: kundenEingaben, gruppe: "Kommunikation" },
     {
       text: "Kalender",
       gruppe: "Werkstatt",
@@ -116,23 +120,16 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         { href: "/admin/karriere", text: "Karriere", recht: "karriere", anzahl: bewerbungen, modul: "karriere" },
       ],
     },
-    // Das Büro sieht dort nur den Reiter „Gemerkte Preise“ (Recht „rechnungen“). Am großen Bildschirm steht
-    // Einstellungen als Zahnrad im Benutzerblock unten, in der waagerechten Leiste am Handy weiter als Text.
-    { href: "/admin/einstellungen", text: "Einstellungen", recht: darf(b.rolle, "einstellungen") ? "einstellungen" : "rechnungen", anzahl: fehler, nurMobil: true },
+    // Das Büro sieht dort nur den Reiter „Gemerkte Preise“ (Recht „rechnungen“)
+    { href: "/admin/einstellungen", text: "Einstellungen", recht: darf(b.rolle, "einstellungen") ? "einstellungen" : "rechnungen", anzahl: fehler, gruppe: "Betrieb" },
   ];
-  const sichtbar = (x: { recht?: Recht; modul?: Modul }) => Boolean(x.recht && darf(b.rolle, x.recht) && (!x.modul || e.module[x.modul]));
+  const sichtbar = (x: { recht?: Recht; modul?: Modul }) => (!x.recht || darf(b.rolle, x.recht)) && (!x.modul || e.module[x.modul]);
   // Ein Eintrag mit Unterpunkten führt zum ersten, den die Person sehen darf; bleibt keiner, fällt er weg.
   const eintraege: NavEintrag[] = roh.flatMap((x): NavEintrag[] => {
-    if (!x.kinder) return sichtbar(x) ? [{ href: x.href!, text: x.text, anzahl: x.anzahl, gruppe: x.gruppe, nurMobil: x.nurMobil }] : [];
+    if (!x.kinder) return sichtbar(x) ? [{ href: x.href!, text: x.text, anzahl: x.anzahl, gruppe: x.gruppe }] : [];
     const kinder = x.kinder.filter(sichtbar).map(({ href, text, anzahl }) => ({ href, text, anzahl }));
     return kinder.length ? [{ href: kinder[0].href, text: x.text, gruppe: x.gruppe, kinder }] : [];
   });
-  const symbole = [
-    ...(darf(b.rolle, "notizen") ? [{ href: "/admin/notizen", text: "Notizen und Erinnerungen", anzahl: erinnerungen, symbol: "glocke" as const }] : []),
-    { href: "/admin/mail", text: "Mail", anzahl: post.gesamt, symbol: "brief" as const },
-    ...(darf(b.rolle, "kunden") ? [{ href: "/admin/kundenbildschirm", text: "Kundenbildschirm", anzahl: kundenEingaben, symbol: "bildschirm" as const }] : []),
-  ];
-  const einstellungenEintrag = eintraege.find((n) => n.href === "/admin/einstellungen");
 
   return (
     <div className="min-h-dvh bg-boden lg:pl-60">
@@ -146,19 +143,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <Link href="/admin" aria-label="Übersicht" className="lg:px-1">
             <Logo className="h-10 w-auto lg:h-14" />
           </Link>
-          <div className="flex items-center gap-2">
-            <KopfSymbole eintraege={symbole} />
-            <Link href="/app" className="text-xs text-grau-hell underline lg:hidden">
-              Handy-Ansicht
-            </Link>
-          </div>
+          <Link href="/app" className="text-xs text-grau-hell underline lg:hidden">
+            Handy-Ansicht
+          </Link>
         </div>
         <AdminNav eintraege={eintraege} />
         <div className="mx-3 mt-auto hidden border-t border-white/10 px-3 pt-4 text-sm lg:block">
-          <div className="flex items-start justify-between gap-2">
-            <KontoMenue name={b.name || b.email} rolle={rollenName(b.rolle)} abmelden={abmelden} />
-            {einstellungenEintrag ? <EinstellungenSymbol href={einstellungenEintrag.href} anzahl={einstellungenEintrag.anzahl} /> : null}
-          </div>
+          <KontoMenue name={b.name || b.email} rolle={rollenName(b.rolle)} abmelden={abmelden} />
         </div>
       </aside>
       <main className="min-w-0 px-4 py-6 md:px-8 lg:px-10 lg:py-10">
