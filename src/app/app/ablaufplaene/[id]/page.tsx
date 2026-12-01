@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Abschliessen, Checkliste, KommentarFormular, PunkteErgaenzen } from "@/components/ablauf";
 import { ScanEinlesen } from "@/components/mobil/ablauf-scan";
+import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { Karte, MobilKopf } from "@/components/mobil/teile";
 import { kommentareLaden, personName, planLaden, planNummer, punktAnsicht, punkteLaden, scansLaden } from "@/lib/ablauf/daten";
 import { benutzerMitRecht } from "@/lib/auth";
@@ -54,9 +55,9 @@ export default async function AppAblaufplan({ params }: { params: Promise<{ id: 
         <h2 className="px-2 pt-4 font-semibold">Blatt einscannen</h2>
         <Karte>
           <ScanEinlesen planId={p.id} />
-          <a href={`/admin/ablaufplaene/${p.id}/pdf`} target="_blank" rel="noreferrer" className="mt-3 inline-block py-2 text-sm text-grau underline">
+          <DateiKnopf art="datei" href={`/admin/ablaufplaene/${p.id}/pdf`} className="mt-3 inline-block py-2 text-sm text-grau underline">
             Blatt zum Ausfüllen drucken
-          </a>
+          </DateiKnopf>
         </Karte>
 
         <h2 className="px-2 pt-4 font-semibold">Punkte</h2>

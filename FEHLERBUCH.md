@@ -18,6 +18,31 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-01 · Handy-Apps: PDF öffnete ohne Zurück-Knopf, zurück nur per Wischen
+
+- **Stand:** behoben
+- **Wo:** `src/components/mobil/datei-knopf.tsx`, neu `src/components/mobil/pdf-anzeige.tsx` und `src/lib/pdf-anzeige.ts`
+- **Was man sah:** In Werkstatt- und Team-App (Rechnung, Kostenvoranschlag, Werkstattauftrag, Vorschau im Editor,
+  Ablaufplan drucken, Gerätedateien, Mail-Anhänge) erschien das PDF bildschirmfüllend ohne Kopf; zurück kam man
+  nur mit Wischen vom Rand.
+- **Ursache:** Eine installierte Web-App hat keine Tabs. `target="_blank"` auf eine Adresse im Bereich der App
+  (`scope: "/"`) öffnet iOS im selben Fenster, und Safari zeigt ein PDF dort ohne jede Bedienung. `DateiKnopf`
+  schickte die Datei zwar ins Teilen-Menü, aber nur wenn `navigator.share` und das Teilen von Dateien gingen, sonst
+  setzte er die Datei als `location.href`; die Ablaufplan-Links waren ohnehin nackte `<a target="_blank">`.
+- **Behebung:** In den Apps (installiert oder unter `/app` und `/team`) öffnet `DateiKnopf` PDFs und Bilder im
+  eigenen Anzeiger: Kopf wie jede App-Seite mit „← zurück“ und „Teilen“ (Drucken, Sichern, Mail, WhatsApp), Seiten
+  gezeichnet von pdf.js (ein PDF im iframe zeigt iOS nur mit der ersten Seite). Öffnen legt einen Eintrag in den
+  Verlauf, damit auch die Zurück-Geste nur den Anzeiger schließt. XML und andere Dateien gehen wie bisher ins
+  Teilen-Menü. Die beiden Ablaufplan-Links laufen jetzt über `DateiKnopf`.
+- **Muster:** Jeder Link auf eine Datei (`/pdf`, `/datei/`, `/beleg`, `/api/mail/anhang/`), der in den Apps
+  erreichbar ist und nicht über `DateiKnopf` geht. Erkennbar an `target="_blank"` auf eine solche Adresse oder an
+  einer Formular-Vorschau mit `target`.
+- **Weitere Stellen:** `ablauf-termin.tsx` (Verwaltung und Werkstatt-App) und `app/ablaufplaene/[id]` umgestellt.
+  Fotos am Auftrag und am Ablaufplan (`auftrag.tsx`, `ablauf.tsx`, `team/auftrag/[id]`, `app/ablaufplaene/[id]`)
+  öffnen das Bild weiter mit `target="_blank"` im selben Fenster: kein PDF, bewusst gelassen, könnte aber denselben
+  Anzeiger bekommen. Nur in der Verwaltung (Etiketten, Anlagenspiegel, Archiv, Lebenslauf) bleibt `target="_blank"`,
+  am Rechner ist das ein neuer Tab.
+
 ### 2026-12-01 · Stempeln: „Pause“ hätte mit „Ausstempeln nur vor Ort“ ausgestempelt
 
 - **Stand:** behoben (beim Einbau aufgefallen, nie ausgeliefert)
