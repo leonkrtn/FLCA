@@ -9,7 +9,7 @@ import type { Stoerung } from "@/lib/geraete/daten";
  * Schaden oder Defekt melden. Die Wahl ist Pflicht und erklärt, was sie bewirkt: Ein Defekt nimmt das Gerät aus
  * dem Betrieb (und aus der Planung), ein Schaden nicht. `buero`: auch „voraussichtlich repariert bis“.
  */
-export function StoerungMelden({ geraetId, buero = false, du = false }: { geraetId: string; buero?: boolean; du?: boolean }) {
+export function StoerungMelden({ geraetId, buero = false, du = false, breit = false }: { geraetId: string; buero?: boolean; du?: boolean; breit?: boolean }) {
   return (
     <Formular aktion={stoerungMelden.bind(null, geraetId)} zuruecksetzen className="grid gap-4">
       <fieldset className="grid gap-2">
@@ -41,8 +41,11 @@ export function StoerungMelden({ geraetId, buero = false, du = false }: { geraet
           <span className="mt-1 block text-sm text-grau">Bis dahin rechnet die Planung ohne das Gerät, danach wieder mit ihm.</span>
         </label>
       ) : null}
+      {/* In den Handy-Apps so breit wie die übrigen Knöpfe der Akte */}
       <div>
-        <Senden vorab="Gemeldet">Melden</Senden>
+        <Senden className={breit ? "w-full" : ""} vorab="Gemeldet">
+          Melden
+        </Senden>
       </div>
     </Formular>
   );

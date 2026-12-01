@@ -26,7 +26,7 @@ export function ErFormular({
 }) {
   const heute = berlinDatum();
   const start: ErZeile[] = positionen.length
-    ? positionen.map((p) => ({ bezeichnung: p.bezeichnung, netto: String(Number(p.netto_cent) / 100).replace(".", ","), mwst_satz: Number(p.mwst_satz), kostenart: p.kostenart, geraet_id: p.geraet_id ?? "", neu_name: "", konto: p.konto }))
+    ? positionen.map((p) => ({ bezeichnung: p.bezeichnung, netto: (Number(p.netto_cent) / 100).toFixed(2).replace(".", ","), mwst_satz: Number(p.mwst_satz), kostenart: p.kostenart, geraet_id: p.geraet_id ?? "", neu_name: "", konto: p.konto }))
     : vorgabe.geraetId
       ? [{ bezeichnung: "", netto: "", mwst_satz: 19, kostenart: "wartung", geraet_id: vorgabe.geraetId, neu_name: "", konto: "" }]
       : [];

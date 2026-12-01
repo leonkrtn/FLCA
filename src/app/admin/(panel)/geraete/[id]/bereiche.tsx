@@ -52,7 +52,7 @@ import { db } from "@/lib/supabase/admin";
 import { leistungen } from "@/lib/termine";
 import { berlinDatum } from "@/lib/zeit";
 
-const cent = (c: number | null | undefined) => (c === null || c === undefined ? "" : String(c / 100).replace(".", ","));
+const cent = (c: number | null | undefined) => (c === null || c === undefined ? "" : (c / 100).toFixed(2).replace(".", ","));
 const partnerName = (akte: Akte, id: string | null) => (id ? (akte.partner.get(id)?.name ?? "") : "");
 const ERGEBNIS = { bestanden: "bestanden", maengel: "mit Mängeln", nicht_bestanden: "nicht bestanden" } as const;
 const EINHEIT_OPT = Object.entries(EINHEITEN).map(([k, [, mehr]]) => [k, mehr]) as [string, string][];
@@ -144,7 +144,7 @@ export async function Uebersicht({ akte }: { akte: Akte }) {
                 </div>
               ) : (
                 <Formular aktion={ausgeben.bind(null, g.id)} className="grid gap-3">
-                  <Auswahl label="Ausgeben an" name="profil_id" optionen={leute.map((p) => [p.id, p.name])} />
+                  <Auswahl label="Ausgeben an" name="profil_id" leer="– Person wählen –" optionen={leute.map((p) => [p.id, p.name])} />
                   <Feld label="Notiz (freiwillig)" name="notiz" />
                   <Senden art="rahmen" vorab="Ausgegeben">
                     Ausgeben

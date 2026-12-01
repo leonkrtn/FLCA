@@ -67,7 +67,7 @@ export function ErPositionen({ start, geraete }: { start: ErZeile[]; geraete: { 
               </label>
               {z.geraet_id === "neu" ? <input className="feld" value={z.neu_name} placeholder="Name des neuen Geräts" aria-label="Name des neuen Geräts" onChange={(e) => setze(i, { neu_name: e.target.value })} /> : null}
             </div>
-            <button type="button" className="knopf knopf-rahmen knopf-klein justify-self-start @3xl:mb-1.5" onClick={() => setZeilen((x) => (x.length > 1 ? x.filter((_, j) => j !== i) : [leer()]))}>
+            <button type="button" className="knopf knopf-rahmen justify-self-start" onClick={() => setZeilen((x) => (x.length > 1 ? x.filter((_, j) => j !== i) : [leer()]))}>
               Entfernen
             </button>
             <details className="@3xl:col-span-6">
@@ -81,19 +81,24 @@ export function ErPositionen({ start, geraete }: { start: ErZeile[]; geraete: { 
         <button type="button" className="knopf knopf-rahmen knopf-klein" onClick={() => setZeilen((x) => [...x, { ...leer(), mwst_satz: x.at(-1)?.mwst_satz ?? 19, kostenart: x.at(-1)?.kostenart ?? "sonstiges", geraet_id: x.at(-1)?.geraet_id === "neu" ? "" : (x.at(-1)?.geraet_id ?? "") }])}>
           Position hinzufügen
         </button>
-        <dl className="zahlen ml-auto grid min-w-56 grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm">
-          <dt className="text-grau">Netto</dt>
-          <dd className="text-right">{eur(summe.netto)}</dd>
+        {/* Je Zeile Begriff und Betrag; die Linie über Brutto läuft durch (kein Spaltenabstand dazwischen) */}
+        <dl className="zahlen ml-auto grid min-w-56 gap-1 text-sm">
+          <div className="flex justify-between gap-6">
+            <dt className="text-grau">Netto</dt>
+            <dd>{eur(summe.netto)}</dd>
+          </div>
           {summe.jeSatz
             .filter((s) => s.satz)
             .map((s) => (
-              <div key={s.satz} className="contents">
+              <div key={s.satz} className="flex justify-between gap-6">
                 <dt className="text-grau">USt. {s.satz} %</dt>
-                <dd className="text-right">{eur(s.steuer)}</dd>
+                <dd>{eur(s.steuer)}</dd>
               </div>
             ))}
-          <dt className="border-t border-tinte pt-1 font-semibold">Brutto</dt>
-          <dd className="border-t border-tinte pt-1 text-right font-semibold">{eur(summe.brutto)}</dd>
+          <div className="flex justify-between gap-6 border-t border-tinte pt-1 font-semibold">
+            <dt>Brutto</dt>
+            <dd>{eur(summe.brutto)}</dd>
+          </div>
         </dl>
       </div>
     </div>

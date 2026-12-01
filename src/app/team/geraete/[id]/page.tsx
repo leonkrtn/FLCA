@@ -111,7 +111,7 @@ export default async function TeamGeraet({ params }: { params: Promise<{ id: str
         </Karte>
         <div className="grid gap-px overflow-hidden rounded-lg bg-linie">
           <MobilBereich titel="Störung melden" offen={!offen.length}>
-            <StoerungMelden geraetId={g.id} du />
+            <StoerungMelden geraetId={g.id} du breit />
           </MobilBereich>
           <MobilBereich titel="Anleitungen" zusatz={`${dokumente.length}`}>
             {dokumente.length ? (

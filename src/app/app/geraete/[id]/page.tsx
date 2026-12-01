@@ -93,7 +93,7 @@ export default async function AppGeraet({ params }: { params: Promise<{ id: stri
 
           {!g.abgang_am ? (
             <MobilBereich titel="Störung melden">
-              <StoerungMelden geraetId={g.id} buero />
+              <StoerungMelden geraetId={g.id} buero breit />
             </MobilBereich>
           ) : null}
 
@@ -114,7 +114,8 @@ export default async function AppGeraet({ params }: { params: Promise<{ id: stri
                 <Formular aktion={ausgeben.bind(null, g.id)} className="grid gap-3">
                   <label className="block">
                     <span className="label">Ausgeben an</span>
-                    <select name="profil_id" className="feld">
+                    <select name="profil_id" defaultValue="" className="feld">
+                      <option value="">– Person wählen –</option>
                       {leute.map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.name}

@@ -309,13 +309,13 @@ async function Anlagen({ jahr, geraete }: { jahr: number; geraete: ListenGeraet[
           </button>
         </form>
         <div className="knopfreihe knopfreihe-frei">
-          <a href={`/admin/geraete/anlagen/export?jahr=${jahr}&format=pdf`} className="knopf knopf-rahmen knopf-klein">
+          <a href={`/admin/geraete/anlagen/export?jahr=${jahr}&format=pdf`} className="knopf knopf-rahmen">
             Anlagenspiegel PDF
           </a>
-          <a href={`/admin/geraete/anlagen/export?jahr=${jahr}&format=csv`} className="knopf knopf-rahmen knopf-klein">
+          <a href={`/admin/geraete/anlagen/export?jahr=${jahr}&format=csv`} className="knopf knopf-rahmen">
             CSV (Excel)
           </a>
-          <a href={`/admin/geraete/anlagen/export?jahr=${jahr}&format=datev`} className="knopf knopf-rahmen knopf-klein">
+          <a href={`/admin/geraete/anlagen/export?jahr=${jahr}&format=datev`} className="knopf knopf-rahmen">
             DATEV: AfA-Buchungen
           </a>
         </div>
@@ -426,12 +426,17 @@ function KategorieZeilen({ name, summe, eintraege }: { name: string; summe: Awai
   );
 }
 
+/** Raster der Kategorien: Name, Jahre, Konto, Knopf, löschen (am Handy Knopf und löschen in einer zweiten Zeile). */
+const KAT = "grid grid-cols-[minmax(0,1fr)_4.5rem_5.5rem] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_5rem_6rem_8rem_4rem] [&_p[role=status]]:col-span-full [&_p[role=status]]:mt-0";
+/** Raster der Standorte: Name, Knopf, löschen. */
+const ORT = "grid grid-cols-[minmax(0,1fr)_8rem_4rem] items-center gap-2 [&_p[role=status]]:col-span-full [&_p[role=status]]:mt-0";
+
 const KONTEN: [string, string][] = [
-  ["kreditorSammel", "Kreditoren-Sammelkonto"],
-  ["anlagenSonstige", "Anlagen ohne Kategorie-Konto"],
-  ["gwg", "Geringwertige Wirtschaftsgüter"],
+  ["kreditorSammel", "Kreditoren (Sammel)"],
+  ["anlagenSonstige", "Anlagen ohne Konto"],
+  ["gwg", "GWG"],
   ["sammelposten", "Sammelposten"],
-  ["sofort", "Sofort-Aufwand bis 250 €"],
+  ["sofort", "Sofort-Aufwand"],
   ["afa", "AfA Sachanlagen"],
   ["afaGwg", "AfA GWG"],
   ["afaSammelposten", "AfA Sammelposten"],
@@ -450,8 +455,10 @@ const KONTEN: [string, string][] = [
 async function Einrichtung() {
   const [e, { kategorien, standorte, vorlagen }] = await Promise.all([einstellungen(), einrichtung()]);
   return (
-    <div className="grid gap-x-8 xl:grid-cols-2">
-      <div>
+    <>
+      {/* Kategorien über die volle Breite: ihre Zeilen haben fünf Spalten und brauchen den Platz. Die übrigen
+          Abschnitte stehen paarweise direkt im Raster und werden so gleich hoch. */}
+      <div className="grid gap-x-8 xl:grid-cols-2">
         <Abschnitt titel="Erinnerungen und Unterweisung">
           <Formular aktion={geraeteEinstellungenSpeichern} className="grid gap-4">
             <Feld label="Erinnern so viele Tage vorher" name="vorlaufTage" wert={e.geraete.vorlaufTage} inputMode="numeric" hilfe="Für Prüfungen, Wartung, Kündigungsfristen, Garantie- und Vertragsende. Push an die zuständige Person und das Büro, ohne Zuständigen an Inhaber und Büro." />
@@ -461,62 +468,69 @@ async function Einrichtung() {
             </div>
           </Formular>
         </Abschnitt>
-        <Abschnitt titel="Kategorien" aktion={<span className="text-sm text-grau">Nutzungsdauer und Anlagenkonto sind Vorschläge</span>}>
-          <ul className="grid gap-3">
-            {kategorien.map((k) => (
-              <li key={k.id}>
-                <Formular aktion={kategorieSpeichern.bind(null, k.id)} className="grid grid-cols-[minmax(0,1fr)_5rem_5.5rem] items-end gap-2 sm:grid-cols-[minmax(0,1fr)_6rem_6rem_auto]">
-                  <Feld label="Name" name="name" wert={k.name} />
-                  <Feld label="Jahre" name="nutzungsdauer_jahre" wert={k.nutzungsdauer_jahre} inputMode="numeric" />
-                  <Feld label="Konto" name="anlagenkonto" wert={k.anlagenkonto} inputMode="numeric" />
-                  <div className="col-span-3 knopfreihe sm:col-span-1">
-                    <Senden art="rahmen" klein vorab="Gespeichert">
-                      Speichern
-                    </Senden>
-                  </div>
-                </Formular>
-                <Formular aktion={kategorieLoeschen.bind(null, k.id)} bestaetigen={`Kategorie „${k.name}“ löschen?`}>
-                  <Absenden className="mt-1 text-sm text-grau underline">löschen</Absenden>
-                </Formular>
-              </li>
-            ))}
-          </ul>
-          <Formular aktion={kategorieSpeichern.bind(null, null)} zuruecksetzen className="mt-5 grid grid-cols-[minmax(0,1fr)_5rem_5.5rem] items-end gap-2 border-t border-linie pt-4 sm:grid-cols-[minmax(0,1fr)_6rem_6rem_auto]">
-            <Feld label="Neue Kategorie" name="name" />
-            <Feld label="Jahre" name="nutzungsdauer_jahre" wert={10} inputMode="numeric" />
-            <Feld label="Konto" name="anlagenkonto" inputMode="numeric" />
-            <div className="col-span-3 sm:col-span-1">
-              <Senden art="rahmen" klein vorab="Angelegt">
-                Anlegen
-              </Senden>
-            </div>
-          </Formular>
-        </Abschnitt>
         <Abschnitt titel="Standorte">
-          <ul className="grid gap-3">
+          <div className={ORT}>
             {standorte.map((s) => (
-              <li key={s.id} className="flex items-end gap-2">
-                <Formular aktion={standortSpeichern.bind(null, s.id)} className="flex flex-1 items-end gap-2">
-                  <Feld label="Name" name="name" wert={s.name} className="flex-1" />
-                  <Senden art="rahmen" klein vorab="Gespeichert">
+              <div key={s.id} className="contents">
+                <Formular aktion={standortSpeichern.bind(null, s.id)} className="contents">
+                  <input name="name" defaultValue={s.name} aria-label="Name des Standorts" className="feld" />
+                  <Senden art="rahmen" className="w-full" vorab="Gespeichert">
                     Speichern
                   </Senden>
                 </Formular>
-                <Formular aktion={standortLoeschen.bind(null, s.id)} bestaetigen={`Standort „${s.name}“ löschen?`}>
-                  <Absenden className="mb-2 text-sm text-grau underline">löschen</Absenden>
+                <Formular aktion={standortLoeschen.bind(null, s.id)} bestaetigen={`Standort „${s.name}“ löschen?`} className="contents">
+                  <Absenden className="min-h-12 text-sm text-grau underline">löschen</Absenden>
                 </Formular>
-              </li>
+              </div>
             ))}
-          </ul>
-          <Formular aktion={standortSpeichern.bind(null, null)} zuruecksetzen className="mt-5 flex items-end gap-2 border-t border-linie pt-4">
-            <Feld label="Neuer Standort" name="name" className="flex-1" placeholder="z. B. Bühne 3, Lager hinten" />
-            <Senden art="rahmen" klein vorab="Angelegt">
-              Anlegen
-            </Senden>
-          </Formular>
+          </div>
+          <div className={`mt-5 border-t border-linie pt-4 ${ORT}`}>
+            <Formular aktion={standortSpeichern.bind(null, null)} zuruecksetzen className="contents">
+              <input name="name" placeholder="Neuer Standort, z. B. Bühne 3" aria-label="Neuer Standort" className="feld" />
+              <Senden art="rahmen" className="w-full" vorab="Angelegt">
+                Anlegen
+              </Senden>
+            </Formular>
+          </div>
         </Abschnitt>
       </div>
-      <div>
+        <Abschnitt titel="Kategorien" aktion={<span className="text-sm text-grau">Nutzungsdauer und Anlagenkonto sind Vorschläge</span>}>
+          {/* Ein Raster für Kopf, Zeilen und neue Zeile: Felder, Knopf und „löschen“ stehen in denselben Spalten.
+              Die Formulare sind „contents“, damit ihre Felder direkt im Raster liegen. */}
+          <div className={KAT}>
+            <span className="label mb-0">Name</span>
+            <span className="label mb-0">Jahre</span>
+            <span className="label mb-0">Konto</span>
+            <span className="hidden sm:block" />
+            <span className="hidden sm:block" />
+            {kategorien.map((k) => (
+              <div key={k.id} className="contents">
+                <Formular aktion={kategorieSpeichern.bind(null, k.id)} className="contents">
+                  <input name="name" defaultValue={k.name} aria-label="Name" className="feld" />
+                  <input name="nutzungsdauer_jahre" defaultValue={k.nutzungsdauer_jahre} aria-label="Nutzungsdauer in Jahren" inputMode="numeric" className="feld zahlen" />
+                  <input name="anlagenkonto" defaultValue={k.anlagenkonto} aria-label="Anlagenkonto" inputMode="numeric" className="feld zahlen" />
+                  <Senden art="rahmen" className="col-span-2 w-full sm:col-span-1" vorab="Gespeichert">
+                    Speichern
+                  </Senden>
+                </Formular>
+                <Formular aktion={kategorieLoeschen.bind(null, k.id)} bestaetigen={`Kategorie „${k.name}“ löschen?`} className="contents">
+                  <Absenden className="min-h-12 text-sm text-grau underline">löschen</Absenden>
+                </Formular>
+              </div>
+            ))}
+          </div>
+          <div className={`mt-5 border-t border-linie pt-4 ${KAT}`}>
+            <Formular aktion={kategorieSpeichern.bind(null, null)} zuruecksetzen className="contents">
+              <input name="name" placeholder="Neue Kategorie" aria-label="Neue Kategorie" className="feld" />
+              <input name="nutzungsdauer_jahre" defaultValue={10} aria-label="Nutzungsdauer in Jahren" inputMode="numeric" className="feld zahlen" />
+              <input name="anlagenkonto" placeholder="Konto" aria-label="Anlagenkonto" inputMode="numeric" className="feld zahlen" />
+              <Senden art="rahmen" className="col-span-2 w-full sm:col-span-1" vorab="Angelegt">
+                Anlegen
+              </Senden>
+            </Formular>
+          </div>
+        </Abschnitt>
+      <div className="grid gap-x-8 xl:grid-cols-2">
         <Abschnitt titel="Vorlagen für Prüfung, Wartung und Pflege">
           <p className="mb-4 text-sm text-grau">Neue Geräte einer Kategorie bekommen diese Aufgaben von selbst. Übliche Intervalle; die Gefährdungsbeurteilung kann kürzere verlangen.</p>
           <ul className="grid gap-2">
@@ -550,7 +564,7 @@ async function Einrichtung() {
           </details>
         </Abschnitt>
         <Abschnitt titel="Konten für DATEV" aktion={<span className="text-sm text-grau">SKR03-Vorschlag</span>}>
-          <Formular aktion={geraeteEinstellungenSpeichern} className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <Formular aktion={geraeteEinstellungenSpeichern} className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3">
             {KONTEN.map(([k, t]) => (
               <Feld key={k} label={t} name={k} wert={e.geraete.konten[k as keyof typeof e.geraete.konten]} inputMode="numeric" />
             ))}
@@ -561,7 +575,7 @@ async function Einrichtung() {
           </Formular>
         </Abschnitt>
       </div>
-    </div>
+    </>
   );
 }
 

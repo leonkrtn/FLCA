@@ -62,7 +62,9 @@ export function MobilBereich({ titel, offen = false, zusatz, children }: { titel
         <span className="font-semibold">{titel}</span>
         <span className="flex items-center gap-2 text-sm text-grau">
           {zusatz}
-          <span aria-hidden className="transition-transform group-open:rotate-90">›</span>
+          <svg aria-hidden viewBox="0 0 24 24" className="size-4 shrink-0 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m9 6 6 6-6 6" />
+          </svg>
         </span>
       </summary>
       <div className="border-t border-linie px-4 py-4">{children}</div>

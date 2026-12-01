@@ -48,10 +48,13 @@ export default async function GeraetSeite({ params, searchParams }: { params: Pr
         zurueck={{ href: "/admin/geraete", text: "Geräte" }}
         unter={
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="zahlen font-semibold text-tinte">{g.inventarnummer}</span>
-            {[akte.kategorie?.name, akte.standort?.name, bei ? `bei ${bei.profil_name}` : null].filter(Boolean).map((t) => (
-              <span key={t}>· {t}</span>
-            ))}
+            <span>
+              <span className="zahlen font-semibold text-tinte">{g.inventarnummer}</span>
+              {[akte.kategorie?.name, akte.standort?.name, bei ? `bei ${bei.profil_name}` : null]
+                .filter(Boolean)
+                .map((t) => ` · ${t}`)
+                .join("")}
+            </span>
             <StatusMarke status={akte.status} pruefgerecht={pruefgerecht(akte.aufgaben, heute)} />
             {g.ist_arbeitsplatz ? <Marke ton="hell">Arbeitsplatz</Marke> : null}
           </span>

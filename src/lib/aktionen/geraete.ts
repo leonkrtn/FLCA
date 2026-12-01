@@ -489,6 +489,9 @@ async function profilName(id: string): Promise<string | null> {
 export async function ausgeben(geraetId: string, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {
   return sicher(fd, async () => {
     const b = await benutzerMitRecht("werkstatt");
+    // Das Büro wählt die Person ausdrücklich (keine Vorauswahl, sonst landet es versehentlich beim Ersten der
+    // Liste); in der Team-App ohne Auswahl nimmt man es sich selbst.
+    if (darf(b.rolle, "geraete") && fd.has("profil_id") && !uuid(fd, "profil_id")) return { status: "fehler", meldung: "Bitte wählen, an wen es geht." };
     const an = darf(b.rolle, "geraete") ? (uuid(fd, "profil_id") ?? b.id) : b.id;
     const name = await profilName(an);
     if (!name) return { status: "fehler", meldung: "Diese Person gibt es nicht oder sie ist deaktiviert." };

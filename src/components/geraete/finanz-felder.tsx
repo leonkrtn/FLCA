@@ -115,14 +115,14 @@ export function FinanzFelder({ w, partner, ndVorschlag }: { w: FinanzWerte; part
             )}
           </div>
           {gilt === "linear" ? (
-            <div className="grid grid-cols-2 gap-2 sm:col-span-2">
+            <>
               <L label="Nutzungsdauer (Jahre)" hilfe={`Leer = aus der Kategorie (${ndVorschlag})`}>
                 <input name="nutzungsdauer_jahre" defaultValue={w.nutzungsdauer_jahre} inputMode="numeric" className="feld zahlen" placeholder={String(ndVorschlag)} />
               </L>
               <L label="und Monate">
                 <input name="nutzungsdauer_monate_rest" defaultValue={w.nutzungsdauer_monate_rest} inputMode="numeric" className="feld zahlen" placeholder="0" />
               </L>
-            </div>
+            </>
           ) : null}
         </fieldset>
       ) : (
