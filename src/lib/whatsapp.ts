@@ -102,7 +102,7 @@ export const WHATSAPP_PLATZHALTER: [string, string][] = [
   ["vorname", "Vorname des Mitarbeiters (Start im Team)"],
   ["email", "E-Mail zum Anmelden (Start im Team)"],
   ["zugang", "Zeile mit dem Startpasswort, falls noch eines gilt (Start im Team)"],
-  ["standort", "Hinweis zum Abstand beim Einstempeln, nur wenn „Einstempeln nur vor Ort“ an ist (Start im Team)"],
+  ["standort", "Hinweis zum Abstand beim Stempeln, nur wenn „Ein- oder Ausstempeln nur vor Ort“ an ist (Start im Team)"],
   ["datenschutz", "Datenschutzhinweise in der Team-App (Start im Team)"],
 ];
 

@@ -452,9 +452,10 @@ async function Personen({ personen, standortRecht, einladenRecht }: { personen: 
         </Abschnitt>
         ) : null}
         {standortRecht ? (
-          <Abschnitt titel="Einstempeln nur vor Ort">
+          <Abschnitt titel="Stempeln nur vor Ort">
             <Formular aktion={standortSpeichern} className="grid gap-4">
-              <Schalter label="Nur in der Werkstatt einstempeln" name="nurVorOrt" an={standort.nurVorOrt} hilfe="Das Handy schickt beim Einstempeln seinen Standort. Versuche von außerhalb meldet die App dem Inhaber per Push. Ausstempeln geht überall." />
+              <Schalter label="Nur in der Werkstatt einstempeln" name="nurVorOrt" an={standort.nurVorOrt} hilfe="Das Handy schickt beim Einstempeln seinen Standort. Versuche von außerhalb meldet die App dem Inhaber per Push." />
+              <Schalter label="Nur in der Werkstatt ausstempeln" name="ausNurVorOrt" an={standort.ausNurVorOrt} hilfe="Wie beim Einstempeln. Ist es aus, geht Ausstempeln überall. Wer es vergisst, kann dann nicht von unterwegs nachholen; die Zeit trägt der Inhaber nach." />
               <StandortFelder lat={standort.lat} lng={standort.lng} radiusM={standort.radiusM} />
               <div><Senden vorab="Gespeichert">Speichern</Senden></div>
             </Formular>

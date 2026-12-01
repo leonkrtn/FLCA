@@ -72,9 +72,12 @@ export type Einstellungen = {
     einleitung: string;
     fusstext: string;
   };
-  /** Einstempeln in der Team-App nur in der Nähe der Werkstatt (Standort des Handys) */
+  /** Ein- bzw. Ausstempeln in der Team-App nur in der Nähe der Werkstatt (Standort des Handys) */
   standort: {
+    /** Einstempeln nur vor Ort */
     nurVorOrt: boolean;
+    /** Ausstempeln nur vor Ort (eigener Schalter: wer es vergisst, kann sonst von unterwegs nachholen) */
+    ausNurVorOrt: boolean;
     lat: number | null;
     lng: number | null;
     /** Erlaubter Abstand zur Werkstatt in Metern */
@@ -246,7 +249,7 @@ export const STANDARD: Einstellungen = {
     fusstext:
       "Es gelten unsere Allgemeinen Geschäftsbedingungen. Mit einer Kostengrenze führen wir Arbeiten darüber hinaus erst nach Rücksprache aus. Für Wertsachen im Fahrzeug übernehmen wir keine Haftung.",
   },
-  standort: { nurVorOrt: false, lat: null, lng: null, radiusM: 150 },
+  standort: { nurVorOrt: false, ausNurVorOrt: false, lat: null, lng: null, radiusM: 150 },
   benachrichtigung: { emails: [] },
   automatik: {
     erinnerung: { aktiv: true },

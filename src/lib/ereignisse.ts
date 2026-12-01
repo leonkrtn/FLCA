@@ -59,7 +59,7 @@ export const EREIGNIS_TYPEN = {
   "abwesenheit.eingetragen": "Eine Abwesenheit gilt (genehmigt, krank gemeldet oder vom Inhaber eingetragen)",
   "zeit.gestempelt": "Ein Mitarbeiter hat ein- oder ausgestempelt",
   "zeit.pause": "Ein Mitarbeiter hat eine Pause begonnen oder beendet",
-  "zeit.ausserhalb": "Einstempeln außerhalb der Werkstatt wurde gesperrt",
+  "zeit.ausserhalb": "Ein- oder Ausstempeln außerhalb der Werkstatt wurde gesperrt (art = kommt oder geht)",
   "auftrag.meldung": "Die Werkstatt meldet am Auftrag einen Befund oder fordert ein Teil an",
   "mail.eingegangen": "Eine Mail ist eingegangen (postfach = firma oder person; Inhalt und Absender nur beim Firmenpostfach)",
   "geraet.angelegt": "Ein Gerät wurde angelegt (inventarnummer, name)",

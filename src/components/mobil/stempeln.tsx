@@ -8,16 +8,30 @@ import { zeit } from "@/lib/format";
 type Stand = { seit: string | null; pauseSeit: string | null };
 
 /**
- * Ein- und Ausstempeln. Ist „nur vor Ort“ eingeschaltet, holt das Handy vor dem Einstempeln seinen Standort und
- * schickt ihn mit; der Server entscheidet. Ausstempeln geht ohne Standort.
+ * Ein- und Ausstempeln. Ist „nur vor Ort“ für die Richtung eingeschaltet (`einVorOrt`, `ausVorOrt`), holt das
+ * Handy vorher seinen Standort und schickt ihn mit; der Server entscheidet.
  *
  * Der Tipp wirkt sofort (`useOptimistic`, erst nach der Ortung): Text und Knöpfe zeigen gleich den neuen Stand.
  * Lehnt der Server ab (zu weit weg), steht wieder der alte da, darunter der Grund. `seit`/`pauseSeit` kommen
  * aus dem offenen Zeiteintrag, `monat` ist der fertige Text für die Monatssumme.
  */
-export function Stempeln({ seit, pauseSeit, nurVorOrt, monat }: { seit: string | null; pauseSeit: string | null; nurVorOrt: boolean; monat: string }) {
+export function Stempeln({
+  seit,
+  pauseSeit,
+  einVorOrt,
+  ausVorOrt,
+  monat,
+}: {
+  seit: string | null;
+  pauseSeit: string | null;
+  einVorOrt: boolean;
+  ausVorOrt: boolean;
+  monat: string;
+}) {
   const [stand, setzeStand] = useOptimistic<Stand>({ seit, pauseSeit });
   const eingestempelt = Boolean(stand.seit);
+  const nurVorOrt = eingestempelt ? ausVorOrt : einVorOrt;
+  const wort = eingestempelt ? "Ausstempeln" : "Einstempeln";
   const pause = Boolean(stand.pauseSeit);
   const jetzt = () => new Date().toISOString();
   const text = `${stand.seit ? (stand.pauseSeit ? `Pause seit ${zeit(stand.pauseSeit)} Uhr` : `Eingestempelt seit ${zeit(stand.seit)} Uhr`) : "Nicht eingestempelt"} · Monat: ${monat}`;
@@ -36,13 +50,14 @@ export function Stempeln({ seit, pauseSeit, nurVorOrt, monat }: { seit: string |
         form.current = el?.querySelector("form") ?? null;
       }}
       onSubmitCapture={(e) => {
-        if (eingestempelt || !nurVorOrt || bereit.current) {
+        // Nur das Stempel-Formular; das Pause-Formular im selben Block geht ohne Standort durch.
+        if (e.target !== form.current || !nurVorOrt || bereit.current) {
           bereit.current = false;
           return;
         }
         e.preventDefault();
         setHinweis("");
-        if (!navigator.geolocation) return setHinweis("Dieses Handy kann seinen Standort nicht bestimmen. Einstempeln geht nur mit Standort.");
+        if (!navigator.geolocation) return setHinweis(`Dieses Handy kann seinen Standort nicht bestimmen. ${wort} geht nur mit Standort.`);
         setOrten(true);
         navigator.geolocation.getCurrentPosition(
           (pos) => {
@@ -74,9 +89,10 @@ export function Stempeln({ seit, pauseSeit, nurVorOrt, monat }: { seit: string |
           {orten ? "Standort wird geprüft …" : eingestempelt ? "Ausstempeln" : "Einstempeln"}
         </Senden>
         {/* Art. 13 DSGVO / § 26 BDSG: Wer geortet wird, erfährt vorher, was gespeichert wird und wer es sieht. */}
-        {nurVorOrt && !eingestempelt ? (
+        {nurVorOrt ? (
           <p className="text-xs text-grau">
-            Einstempeln geht nur in der Werkstatt. Dafür prüft das Handy einmal beim Einstempeln den Standort. Gespeichert wird nur der Abstand zur Werkstatt, nicht der Ort. Versuchst du es von weiter weg, bekommt der Inhaber eine Mitteilung mit Name und Abstand.
+            {wort} geht nur in der Werkstatt. Dafür prüft das Handy einmal beim {wort} den Standort. Gespeichert wird nur der Abstand zur Werkstatt, nicht der Ort. Versuchst du es von weiter weg, bekommt der Inhaber eine Mitteilung mit Name und Abstand.
+            {eingestempelt ? " Vergessen auszustempeln? Dann trägt der Inhaber die Zeit nach." : null}
           </p>
         ) : null}
         {hinweis ? <p role="status" className="text-sm font-semibold text-rot">{hinweis}</p> : null}

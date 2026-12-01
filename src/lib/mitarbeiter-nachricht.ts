@@ -22,9 +22,7 @@ export async function startNachricht(p: { name: string; email: string; telefon: 
     link: `${ENV.siteUrl}/team`,
     email: p.email,
     zugang: startpasswort ? `Startpasswort: ${startpasswort}` : "",
-    standort: standort.nurVorOrt
-      ? "- Einstempeln geht nur in der Werkstatt. Dafür prüft die App beim Einstempeln einmal den Abstand zur Werkstatt. Gespeichert wird nur dieser Abstand, nie dein Standort, und es wird nicht laufend geortet. Stempelst du von weiter weg ein, bekommt der Inhaber eine Mitteilung mit Name und Abstand."
-      : "",
+    standort: standortHinweis(standort.nurVorOrt, standort.ausNurVorOrt),
     datenschutz: `${ENV.siteUrl}/team/mehr`,
   });
   const betreff = `Willkommen bei ${firma.name}: deine Team-App`;
@@ -32,4 +30,12 @@ export async function startNachricht(p: { name: string; email: string; telefon: 
     whatsapp: p.telefon?.trim() ? whatsappHref(p.telefon, text) : null,
     mail: p.email ? `mailto:${p.email}?subject=${encodeURIComponent(betreff)}&body=${encodeURIComponent(text)}` : null,
   };
+}
+
+/** Zeile „Stempeln nur in der Werkstatt“ für die Startnachricht, je nachdem, welche Richtung geprüft wird. */
+function standortHinweis(ein: boolean, aus: boolean): string {
+  if (!ein && !aus) return "";
+  const was = ein && aus ? "Ein- und Ausstempeln" : ein ? "Einstempeln" : "Ausstempeln";
+  const wann = ein && aus ? "dabei jeweils" : `beim ${was}`;
+  return `- ${was} geht nur in der Werkstatt. Dafür prüft die App ${wann} einmal den Abstand zur Werkstatt. Gespeichert wird nur dieser Abstand, nie dein Standort, und es wird nicht laufend geortet. Versuchst du es von weiter weg, bekommt der Inhaber eine Mitteilung mit Name und Abstand.`;
 }
