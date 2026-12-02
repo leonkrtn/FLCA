@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Absenden } from "@/components/admin/formular";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Zahnrad } from "@/components/icons";
 import { useGemerkterKalender } from "@/lib/hooks/kalender-merken";
 import { useZielPfad } from "@/lib/hooks/ziel-pfad";
 
@@ -13,7 +14,8 @@ const KALENDER = "/admin/kalender";
 const unter = (pfad: string, href: string) => pfad === href || pfad.startsWith(`${href}/`);
 
 export type NavUnterpunkt = { href: string; text: string; anzahl?: number };
-export type NavEintrag = { href: string; text: string; anzahl?: number; gruppe?: string; kinder?: NavUnterpunkt[] };
+// nurMobil: am großen Bildschirm steht der Punkt woanders (Einstellungen als Zahnrad unten im Benutzerblock)
+export type NavEintrag = { href: string; text: string; anzahl?: number; gruppe?: string; nurMobil?: boolean; kinder?: NavUnterpunkt[] };
 
 const summe = (kinder: NavUnterpunkt[]) => kinder.reduce((s, k) => s + (k.anzahl ?? 0), 0);
 
@@ -22,7 +24,7 @@ function Zaehler({ anzahl }: { anzahl?: number }) {
 }
 
 /**
- * Menü der Verwaltung, ohne Symbole. Am großen Bildschirm in Gruppen (Kommunikation, Werkstatt, Geld, Betrieb),
+ * Menü der Verwaltung, ohne Symbole (nur Einstellungen steht als Zahnrad unten, `EinstellungenSymbol`). Am großen Bildschirm in Gruppen (Kommunikation, Werkstatt, Geld, Betrieb),
  * die immer offen stehen. Ein Eintrag mit Unterseiten (Kalender und Terminliste, Ausgangs- und
  * Eingangsrechnungen …) ist selbst kein Link: Ein Klick klappt seine Unterpunkte auf und andere zu, damit nur ein
  * Bereich offen steht. Offen ist zunächst der Bereich der aktuellen Seite. Am Handy eine waagerechte Leiste mit
@@ -76,7 +78,8 @@ export function AdminNav({ eintraege }: { eintraege: NavEintrag[] }) {
       {/* Großer Bildschirm: Gruppen (immer offen) und aufklappbare Unterpunkte */}
       <nav aria-label="Verwaltung" className="hidden flex-col px-3 lg:flex">
         {reihenfolge.map((g) => {
-          const liste = eintraege.filter((e) => (e.gruppe ?? "") === g);
+          const liste = eintraege.filter((e) => (e.gruppe ?? "") === g && !e.nurMobil);
+          if (!liste.length) return null;
           return (
             <div key={g || "oben"} className={g ? "mt-3" : ""}>
               {g ? <p className="flex h-6 items-center px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-grau-hell">{g}</p> : null}
@@ -123,6 +126,29 @@ export function AdminNav({ eintraege }: { eintraege: NavEintrag[] }) {
         })}
       </nav>
     </>
+  );
+}
+
+/** Einstellungen am großen Bildschirm: nur das Zahnrad unten rechts im Benutzerblock, mit Fehlerzähler als Badge. */
+export function EinstellungenSymbol({ href, anzahl }: { href: string; anzahl?: number }) {
+  const [pfad, merken] = useZielPfad();
+  const aktiv = unter(pfad, href);
+  return (
+    <Link
+      href={href}
+      onClick={(ev) => merken(href, ev)}
+      aria-current={aktiv ? "page" : undefined}
+      aria-label={anzahl ? `Einstellungen, ${anzahl} offene Fehler` : "Einstellungen"}
+      title="Einstellungen"
+      className={`relative grid size-9 shrink-0 place-items-center rounded-sm transition-colors ${
+        aktiv ? "bg-weiss text-tinte" : "text-boden/80 hover:bg-white/10 hover:text-weiss"
+      }`}
+    >
+      <Zahnrad />
+      {anzahl ? (
+        <span className="zahlen absolute -right-1 -top-1 min-w-4 rounded-full bg-rot px-1 text-center text-[10px] leading-4 text-weiss">{anzahl}</span>
+      ) : null}
+    </Link>
   );
 }
 
