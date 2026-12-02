@@ -5,7 +5,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { abmelden } from "@/app/login/actions";
 import { Logo } from "@/components/logo";
-import { AdminNav, KontoMenue, type NavEintrag } from "@/components/admin/nav";
+import { AdminNav, EinstellungenSymbol, KontoMenue, type NavEintrag } from "@/components/admin/nav";
 import { benutzerMitRecht } from "@/lib/auth";
 import { erinnerungenNachholen } from "@/lib/automatik";
 import { einstellungen } from "@/lib/einstellungen";
@@ -58,7 +58,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   type Modul = keyof typeof e.module;
   // Ohne Recht sieht jeder in der Verwaltung den Punkt (Mail: jeder hat sein eigenes Postfach)
   type Punkt = { href: string; text: string; anzahl?: number; recht?: Recht; modul?: Modul };
-  type Roh = Partial<Punkt> & { text: string; gruppe?: string; kinder?: Punkt[] };
+  type Roh = Partial<Punkt> & { text: string; gruppe?: string; nurMobil?: boolean; kinder?: Punkt[] };
   // Vier Gruppen, alle immer offen. Was zusammengehört (Kalender und Terminliste, Ausgangs- und
   // Eingangsrechnungen …), steht als Unterpunkte unter einem Eintrag, der sich per Klick aufklappt.
   // Die Posteingänge (Mail, Notizen, Kundenbildschirm) stehen als eigene Gruppe oben, ohne Symbole.
@@ -120,16 +120,19 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         { href: "/admin/karriere", text: "Karriere", recht: "karriere", anzahl: bewerbungen, modul: "karriere" },
       ],
     },
-    // Das Büro sieht dort nur den Reiter „Gemerkte Preise“ (Recht „rechnungen“)
-    { href: "/admin/einstellungen", text: "Einstellungen", recht: darf(b.rolle, "einstellungen") ? "einstellungen" : "rechnungen", anzahl: fehler, gruppe: "Betrieb" },
+    // Das Büro sieht dort nur den Reiter „Gemerkte Preise“ (Recht „rechnungen“). Am großen Bildschirm steht
+    // Einstellungen als Zahnrad im Benutzerblock unten (einziges Symbol der Leiste, Wunsch des Betreibers), in der
+    // waagerechten Leiste am Handy als Text.
+    { href: "/admin/einstellungen", text: "Einstellungen", recht: darf(b.rolle, "einstellungen") ? "einstellungen" : "rechnungen", anzahl: fehler, nurMobil: true },
   ];
   const sichtbar = (x: { recht?: Recht; modul?: Modul }) => (!x.recht || darf(b.rolle, x.recht)) && (!x.modul || e.module[x.modul]);
   // Ein Eintrag mit Unterpunkten führt zum ersten, den die Person sehen darf; bleibt keiner, fällt er weg.
   const eintraege: NavEintrag[] = roh.flatMap((x): NavEintrag[] => {
-    if (!x.kinder) return sichtbar(x) ? [{ href: x.href!, text: x.text, anzahl: x.anzahl, gruppe: x.gruppe }] : [];
+    if (!x.kinder) return sichtbar(x) ? [{ href: x.href!, text: x.text, anzahl: x.anzahl, gruppe: x.gruppe, nurMobil: x.nurMobil }] : [];
     const kinder = x.kinder.filter(sichtbar).map(({ href, text, anzahl }) => ({ href, text, anzahl }));
     return kinder.length ? [{ href: kinder[0].href, text: x.text, gruppe: x.gruppe, kinder }] : [];
   });
+  const einstellungenEintrag = eintraege.find((n) => n.href === "/admin/einstellungen");
 
   return (
     <div className="min-h-dvh bg-boden lg:pl-60">
@@ -149,7 +152,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </div>
         <AdminNav eintraege={eintraege} />
         <div className="mx-3 mt-auto hidden border-t border-white/10 px-3 pt-4 text-sm lg:block">
-          <KontoMenue name={b.name || b.email} rolle={rollenName(b.rolle)} abmelden={abmelden} />
+          <div className="flex items-start justify-between gap-2">
+            <KontoMenue name={b.name || b.email} rolle={rollenName(b.rolle)} abmelden={abmelden} />
+            {einstellungenEintrag ? <EinstellungenSymbol href={einstellungenEintrag.href} anzahl={einstellungenEintrag.anzahl} /> : null}
+          </div>
         </div>
       </aside>
       <main className="min-w-0 px-4 py-6 md:px-8 lg:px-10 lg:py-10">
