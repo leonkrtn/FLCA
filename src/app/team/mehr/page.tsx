@@ -80,6 +80,7 @@ export default async function TeamMehr() {
               <li>Zeit an Aufträgen, Befunde, Fotos und Teileanforderungen: für Rechnung und Nachweis gegenüber dem Kunden.</li>
               <li>Dein Postfach ist privat; das Firmenpostfach sehen alle, die dafür freigeschaltet sind.</li>
               <li>Geräte: wer ein Gerät gerade hat, wer eine Störung gemeldet oder eine Pflege erledigt hat und deine Unterweisungen (Nachweis für die Berufsgenossenschaft).</li>
+              <li>Wie die Apps bedient werden (falls eingeschaltet): welche Seiten und Knöpfe, Ladezeiten und Fehlermeldungen, damit die App verbessert werden kann. Ohne Namen, nur unter einer Nummer mit deiner Rolle, ohne deine Eingaben; keine Leistungs- oder Verhaltenskontrolle. Gelöscht nach 90 Tagen.</li>
             </ul>
             <p>Zugriff haben Inhaber und Büro, Personalsachen (Konto, Zeiterfassung) nur der Inhaber. Gelöscht wird, wenn der Zweck entfällt und keine Aufbewahrungspflicht mehr besteht. Fragen, Auskunft oder Berichtigung: beim Inhaber.</p>
           </div>

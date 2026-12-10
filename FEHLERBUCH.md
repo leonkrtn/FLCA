@@ -404,6 +404,8 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
   und an die Stelle, wo die Daten erhoben werden.
 - **Weitere Stellen:** Kommt die Datenschutzerklärung von einem Rechtstexte-Dienst, muss dort dasselbe ergänzt
   werden; der mitgelieferte Text gilt nur als Ersatz.
+  2026-12-10: App-Nutzung (Einstellungen → App-Nutzung) erfasst Beschäftigte pseudonym; Punkt unter Team-App →
+  Mehr → Datenschutz ergänzt. Die Website wird nicht erfasst, die Datenschutzerklärung bleibt dafür unverändert.
 
 ### 2026-11-26 · Nicht versendete Kundenmails nur im Server-Log
 

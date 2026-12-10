@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { Auffrischen } from "@/components/auffrischen";
+import { NutzungErfassen } from "@/components/nutzung-erfassen";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -161,6 +162,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <main className="min-w-0 px-4 py-6 md:px-8 lg:px-10 lg:py-10">
         <div className="mx-auto max-w-[1200px] has-[.vollbreite]:max-w-none">{children}</div>
         <Auffrischen />
+        {e.nutzung.aktiv ? <NutzungErfassen /> : null}
       </main>
     </div>
   );

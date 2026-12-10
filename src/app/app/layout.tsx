@@ -1,12 +1,14 @@
 import { NachTastatur } from "@/components/nach-tastatur";
 import { after } from "next/server";
 import { Auffrischen } from "@/components/auffrischen";
+import { NutzungErfassen } from "@/components/nutzung-erfassen";
 import type { Metadata, Viewport } from "next";
 import { Kalender, Liste, Mehr, Plus, Dokument } from "@/components/icons";
 import { TabLeiste } from "@/components/mobil/leiste";
 import { PushAbgleich } from "@/components/mobil/push-abgleich";
 import { benutzerMitRecht } from "@/lib/auth";
 import { erinnerungenNachholen } from "@/lib/automatik";
+import { einstellungen } from "@/lib/einstellungen";
 import { db } from "@/lib/supabase/admin";
 import { weich } from "@/lib/fehler";
 import { ungelesen, zugang } from "@/lib/mail/postfach";
@@ -32,15 +34,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const b = await benutzerMitRecht("termine");
   // Fällige Erinnerungen nachholen, falls die Zeitsteuerung nicht anruft (nach der Antwort, bremst nichts)
   after(() => weich(erinnerungenNachholen(), undefined, "Erinnerungen nachholen"));
-  const [count, post] = await Promise.all([
+  const [count, post, e] = await Promise.all([
     weich(db().from("termine").select("id", { count: "exact", head: true }).eq("status", "angefragt").then((r) => r.count), 0, "Zähler Anfragen (App)"),
     weich(zugang(b).then(ungelesen), { eigene: 0, firma: 0, zugewiesen: 0, gesamt: 0 }, "Zähler Mail (App)"),
+    einstellungen(),
   ]);
   return (
     <div className="handy-app min-h-dvh bg-grund pb-[calc(4.5rem+env(safe-area-inset-bottom))]" data-leiste="dunkel">
       <div className="mx-auto max-w-xl">{children}</div>
       <PushAbgleich />
       <Auffrischen />
+      {e.nutzung.aktiv ? <NutzungErfassen /> : null}
       <NachTastatur />
       <TabLeiste
         dunkel

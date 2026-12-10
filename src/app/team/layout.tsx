@@ -1,6 +1,7 @@
 import { NachTastatur } from "@/components/nach-tastatur";
 import { after } from "next/server";
 import { Auffrischen } from "@/components/auffrischen";
+import { NutzungErfassen } from "@/components/nutzung-erfassen";
 import type { Metadata, Viewport } from "next";
 import { Brief, Kalender, Liste, Mehr, Uhr, Person } from "@/components/icons";
 import { TabLeiste } from "@/components/mobil/leiste";
@@ -26,7 +27,7 @@ export default async function TeamLayout({ children }: { children: React.ReactNo
   const b = await benutzerMitRecht("werkstatt");
   // Fällige Erinnerungen nachholen, falls die Zeitsteuerung nicht anruft (nach der Antwort, bremst nichts)
   after(() => weich(erinnerungenNachholen(), undefined, "Erinnerungen nachholen"));
-  const { module } = await einstellungen();
+  const { module, nutzung } = await einstellungen();
   const zeiten = module.zeiterfassung && b.zeiterfassung;
   // Eigenes Postfach, mir Zugewiesenes und (wenn in den Einstellungen freigegeben) das Firmenpostfach
   const post = await weich(zugang(b).then(ungelesen), { eigene: 0, firma: 0, zugewiesen: 0, gesamt: 0 }, "Zähler Mail (Team)");
@@ -34,6 +35,7 @@ export default async function TeamLayout({ children }: { children: React.ReactNo
     <div className="handy-app grund-weiss min-h-dvh bg-grund pb-[calc(4.5rem+env(safe-area-inset-bottom))]" data-leiste="hell">
       <div className="mx-auto max-w-xl">{children}</div>
       <Auffrischen />
+      {nutzung.aktiv ? <NutzungErfassen /> : null}
       <NachTastatur />
       <PushAbgleich />
       <TabLeiste
