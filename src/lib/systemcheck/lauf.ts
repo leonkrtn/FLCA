@@ -36,6 +36,7 @@ import { auftraegeOhneTermin, freieTermine, leistungen, terminLaden } from "../t
 import { offeneMeldungen } from "../werkstatt";
 import { berlinDatum, berlinUhrzeit, plusTage } from "../zeit";
 import { type Pruefung, pruefen, pushText, Warnung, zaehlen } from "./regeln";
+import { nutzungUeberblick } from "../nutzung/daten";
 
 /**
  * Systemcheck (Einstellungen → Fehler, jede Nacht aus dem Takt): viele kleine Einzelprüfungen, jede Grün, Gelb
@@ -168,6 +169,11 @@ function lesen(b: Benutzer | null): Promise<Eintrag>[] {
       const { eintraege, unmigriert } = await protokollLaden(false);
       if (unmigriert) throw new Warnung("Migration für das Fehlerprotokoll fehlt: Rote Prüfungen landen nur im Server-Log.");
       return anzahl(eintraege.length, "offener Fehler", "offene Fehler");
+    }),
+    pruefen(g, "App-Nutzung", async () => {
+      const u = await nutzungUeberblick();
+      if (u.unmigriert) throw new Warnung("Migration für die App-Nutzung fehlt: Es wird nichts gespeichert.");
+      return `${u.aufrufe7} Seitenaufrufe in 7 Tagen`;
     }),
   ];
 }

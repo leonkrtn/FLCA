@@ -9,6 +9,7 @@ import { centAus, type Ergebnis, ja, text, zahl } from "../forms";
 import { sicher } from "../sicher";
 import { db, DbFehler, dbRoh } from "../supabase/admin";
 import { alsErledigt } from "../fehlerprotokoll";
+import { nutzungAllesLoeschen } from "../nutzung/daten";
 import { systemcheck } from "../systemcheck/lauf";
 import { zaehlen } from "../systemcheck/regeln";
 import { berlinDatum } from "../zeit";
@@ -349,5 +350,26 @@ export async function fehlerErledigt(id: number | null, _v: Ergebnis): Promise<E
     await alsErledigt(id);
     revalidatePath("/admin", "layout");
     return { status: "ok", meldung: id === null ? "Alle als erledigt markiert." : "Erledigt." };
+  });
+}
+
+/** App-Nutzung erfassen an oder aus (Einstellungen → App-Nutzung). Aus heißt: Es kommt nichts Neues dazu. */
+export async function nutzungEinstellen(_v: Ergebnis, fd: FormData): Promise<Ergebnis> {
+  return sicher(fd, async () => {
+    await benutzerMitRecht("einstellungen");
+    await einstellungenSpeichern("nutzung", { aktiv: ja(fd, "aktiv") });
+    // Die Erfassung hängt in den Layouts von Verwaltung und Apps
+    alles();
+    return { status: "ok", meldung: "Gespeichert." };
+  });
+}
+
+/** Alle gespeicherten Nutzungsdaten sofort löschen. */
+export async function nutzungLoeschen(_v: Ergebnis): Promise<Ergebnis> {
+  return sicher(null, async () => {
+    await benutzerMitRecht("einstellungen");
+    const n = await nutzungAllesLoeschen();
+    revalidatePath("/admin/einstellungen");
+    return { status: "ok", meldung: `${n.toLocaleString("de-DE")} Einträge gelöscht.` };
   });
 }

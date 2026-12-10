@@ -111,6 +111,8 @@ export type Einstellungen = {
     /** Geräteverwaltung (Verwaltung, Werkstatt-App, Team-App). Partner und Eingangsrechnungen bleiben immer. */
     geraete: boolean;
   };
+  /** App-Nutzung erfassen (Einstellungen → App-Nutzung): Seiten, Klicks, Ladezeiten, ohne Inhalte. */
+  nutzung: { aktiv: boolean };
   /** Geräteverwaltung: gespeichert unter Geräte → Einrichtung (Recht „geraete“), nicht in den Einstellungen. */
   geraete: {
     /** Unterweisungen an Geräten mit Nachweis in der Team-App */
@@ -268,6 +270,7 @@ export const STANDARD: Einstellungen = {
     },
   },
   module: { karriere: true, einlagerung: true, zeiterfassung: true, bewertungen: true, geraete: true },
+  nutzung: { aktiv: true },
   geraete: {
     unterweisung: true,
     vorlaufTage: 30,

@@ -19,7 +19,7 @@ export const GRUPPEN = [
   ["Termine", [["buchung", "Terminvergabe"], ["automatik", "Automatik"]]],
   ["Kommunikation", [["mail", "E-Mail"], ["mailtexte", "Mailtexte"], ["whatsapp", "WhatsApp-Texte"], ["benachrichtigung", "Benachrichtigungen"]]],
   ["Belege", [["rechnung", "Rechnungen"], ["buchhaltung", "Buchhaltung"], ["preise", "Gemerkte Preise"]]],
-  ["System", [["schnittstellen", "Schnittstellen"], ["uebernahme", "Datenübernahme"], ["archiv", "Archiv"], ["konten", "Deaktivierte Konten"], ["fehler", "Fehler"]]],
+  ["System", [["schnittstellen", "Schnittstellen"], ["uebernahme", "Datenübernahme"], ["archiv", "Archiv"], ["konten", "Deaktivierte Konten"], ["nutzung", "App-Nutzung"], ["fehler", "Fehler"]]],
 ] as const;
 
 /** Alle Bereiche ohne Gruppe, als [Schlüssel, Titel]. */
@@ -234,6 +234,17 @@ export function einstellungenVerzeichnis({ e, whatsapp }: Quelle): SuchEintrag[]
   ]);
   add("archiv", [
     { titel: "Archiv", hilfe: "Werkstattaufträge und Kostenvoranschläge gelöschter Termine, gelöschte Mails", woerter: ["archiv", "aufbewahrung", "gelöscht", "papierkorb", "termin gelöscht", "kostenvoranschlag", "auftrag", "mail", "wiederfinden"] },
+  ]);
+
+  add("nutzung", [
+    {
+      titel: "Nutzung erfassen",
+      ziel: "aktiv",
+      schalter: true,
+      hilfe: "Wie die Apps bedient werden, als Datei für die Auswertung",
+      woerter: ["nutzung", "statistik", "auswertung", "tracking", "analyse", "klicks", "seitenaufrufe", "ladezeit", "optimieren", "verbessern", "export", "datei"],
+      wert: e.nutzung.aktiv ? "an" : "aus",
+    },
   ]);
 
   add("fehler", [

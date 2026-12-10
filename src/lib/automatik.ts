@@ -233,6 +233,9 @@ export async function takt(): Promise<Bericht> {
 
     // Eigener Schritt: Fehlt die Migration fürs Fehlerprotokoll noch, soll das Aufräumen oben trotzdem laufen.
     await schritt("fehlerprotokoll", async () => `${await protokollAufraeumen()} alte Fehler entfernt`);
+
+    // App-Nutzung nach 90 Tagen löschen (eigener Schritt, ohne Migration meldet er nur „Migration fehlt“)
+    await schritt("nutzung", async () => (await import("./nutzung/daten")).nutzungAufraeumen());
   }
   // Spur für die Anzeige „Zeitsteuerung läuft“ in App und Verwaltung (und für den Rückfall unten)
   await db().from("automatik_log").upsert({ art: "takt", bezug: "letzter", erstellt_am: new Date().toISOString() }, { onConflict: "art,bezug" });

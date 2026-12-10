@@ -7,6 +7,7 @@ import { FruehereRechnungen, fruehereSumme } from "@/components/admin/fruehere-r
 import { GemerktePreise } from "@/components/admin/gemerkte-preise";
 import { MailEinstellungen } from "@/components/admin/mail-einstellungen";
 import { NummernkreisFormular } from "@/components/admin/nummernkreis";
+import { NutzungBereich } from "@/components/admin/nutzung";
 import { SystemcheckBereich } from "@/components/admin/systemcheck";
 import { TaktStatus } from "@/components/admin/takt-status";
 import { Abschnitt, Auswahl, Feld, GruppenLeiste, Kopf, Leer, Marke, Schalter, Tabelle, Textfeld } from "@/components/admin/ui";
@@ -101,6 +102,8 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
       ) : null}
 
       {bereich === "preise" ? <GemerktePreise sp={sp} /> : null}
+
+      {bereich === "nutzung" ? <NutzungBereich aktiv={e.nutzung.aktiv} /> : null}
 
       {bereich === "firma" ? (
         <Formular aktion={firmaSpeichern} className="grid">
