@@ -372,7 +372,7 @@ function Fenster({
               <li key={a.pfad} className="flex items-center gap-2 rounded-sm border border-linie px-2 py-1">
                 <span className="max-w-56 truncate">{a.name}</span>
                 <span className="zahlen text-grau">{groesse(a.groesse)}</span>
-                <button type="button" aria-label={`${a.name} entfernen`} className="text-grau hover:text-tinte" onClick={() => aendern(setAnhaenge)(anhaenge.filter((x) => x.pfad !== a.pfad))}>
+                <button type="button" aria-label={`${a.name} entfernen`} data-nutzung="Anhang entfernen" className="text-grau hover:text-tinte" onClick={() => aendern(setAnhaenge)(anhaenge.filter((x) => x.pfad !== a.pfad))}>
                   ×
                 </button>
               </li>
@@ -527,7 +527,7 @@ function EmpfaengerFeld({ label, werte, setWerte, autoFokus, zusatz }: { label: 
         {werte.map((a) => (
           <span key={a} className={`flex items-center gap-1 rounded-sm px-2 py-0.5 ${istAdresse(a) ? "bg-boden" : "bg-rot/15 text-rot"}`}>
             {a}
-            <button type="button" aria-label={`${a} entfernen`} className="text-grau hover:text-tinte" onClick={() => setWerte(werte.filter((x) => x !== a))}>
+            <button type="button" aria-label={`${a} entfernen`} data-nutzung="Empfänger entfernen" className="text-grau hover:text-tinte" onClick={() => setWerte(werte.filter((x) => x !== a))}>
               ×
             </button>
           </span>

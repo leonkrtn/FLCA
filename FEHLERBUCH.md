@@ -18,6 +18,58 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-11 · App-Nutzung: Namen aus aria-label im Klickziel
+
+- **Stand:** behoben
+- **Wo:** `src/components/nutzung-erfassen.tsx` (`beschreiben`), `src/components/admin/kalender-tag.tsx`,
+  `src/components/mail/schreiben.tsx`, `src/components/admin/kunden-suche.tsx`
+- **Was man sah:** Fiel beim Durchsehen der Erfassung auf, noch nicht in einer Datei: Ein Termin im Tagesplan
+  hätte als „knopf: # Max Müller, Ölwechsel“ in der Nutzung gestanden, ein Mail-Anhang mit Dateinamen, ein
+  Häkchen unter Fähigkeiten mit dem Namen der Person.
+- **Ursache:** `aria-label` und `title` galten wie `data-nutzung` als fester Name und hoben die Regel „in Listen
+  und bei Links auf Datensätze kein Text“ auf. Barrierefreie Beschriftungen nennen aber gerade in Listen den
+  Datensatz („Max Müller anrufen“). Der Server entfernt den Text nur bei Links auf Datensätze, nicht bei Knöpfen.
+- **Behebung:** Nur `data-nutzung` ist ein fester Name; `aria-label`/`title` gelten wie der sichtbare Text (in
+  Zeilen und bei Datensatz-Links weg). Knöpfe außerhalb von Listen, deren `aria-label` einen Datensatz nennt, haben
+  ein `data-nutzung` bekommen. Kennungen in Feldnamen (`zugriff_<uuid>`) werden zu `[id]` (`feldnameBereinigen`).
+- **Muster:** `aria-label={`…${name}…`}` oder `title={`…${…}…`}` an einem Knopf, Link oder Schalter, der nicht in
+  `li`/`tr` steht. Er braucht `data-nutzung` mit festem Text, sonst steht der Datensatz in der Nutzung.
+- **Weitere Stellen:** `kalender-tag.tsx` (Termin, Neuer Termin für Person), `mail/schreiben.tsx` (Empfänger,
+  Anhang) mitbehoben; `faehigkeiten.tsx`, `mail-einstellungen.tsx`, `rechnungs-auswahl.tsx` stehen in
+  Tabellenzeilen und sind über die Regel geschützt; `schulung-liste.tsx` nennt nur Kategorien und Lektionen
+  (kein Personenbezug), bewusst gelassen. Kundenauswahl in `kunden-suche.tsx` hieß nur „knopf (zeile)“ und hat jetzt
+  Namen.
+
+### 2026-12-11 · App-Nutzung: Ladezeiten maßen Gerüst und Bedenkzeit, Leerlauf zählte als Verweildauer
+
+- **Stand:** behoben
+- **Wo:** `src/components/nutzung-erfassen.tsx`, `src/lib/nutzung/auswertung.ts`, `src/lib/nutzung/regeln.ts`,
+  `src/lib/nutzung/daten.ts`
+- **Was man sah:** In der ersten Datei (7 Tage) hieß es „Kalender lädt in 16 ms“, aber nach „Termin löschen“
+  3,5 s und nach „Termin eintragen“ 5,3 s. Eine offen gelassene Einstellungsseite brachte 58 min Verweildauer.
+  Aktionen standen vor dem Klick, der sie ausgelöst hat. Ein Termin, der geöffnet und ohne Tippen liegen gelassen
+  wurde, fehlte bei den Abbrüchen. „Termin eintragen“ lag im Abschnitt „Leistungen“, ein Schalter hieß
+  „Radwechsel# Min.“.
+- **Ursache:** (1) Gemessen wurde bis zum Wechsel der Adresse; bei Seiten mit `loading.tsx` steht dann erst das
+  Gerüst. (2) Gemessen ab dem Klick, auch wenn danach `confirm` oder „Als Kunde übernehmen?“ auf Antwort wartete.
+  (3) Verweildauer nur über `visibilitychange`; ein sichtbarer Tab am Rechner zählt endlos. (4) Browser schickt
+  Gerätezeit, Server Actions tragen Serverzeit (und das Ende statt des Beginns). (5) „Begonnen“ hieß nur
+  „Textfeld angetippt“. (6) Abschnitt war die erste Überschrift der Karte, nicht die davor; Schalter-Text aus
+  `textContent`, das Flex-Teile ohne Abstand zusammenklebt.
+- **Behebung:** Ladezeit bis das Gerüst (`.skelett`) weg ist, sonst `nicht_fertig`; Beginn neu gesetzt beim
+  Absenden (`submit`) und nach der Antwort auf `confirm`; `durch` sagt, was den Wechsel auslöste. Leerlauf
+  nach 3 min ohne Bedienung (1 min Lesezeit zählt), Rest als `leerlauf_ms`. `gesendet` gleicht Gerätezeit auf
+  Serverzeit ab, Aktionen tragen ihren Beginn. Klicks in Formularen zählen als begonnen; der Bericht trennt
+  App-Start, Seitenwechsel und Wartezeit nach dem Absenden (`bis_seite_*`), führt `formularseiten` (auch „nur
+  angesehen“) und fasst Seiten ohne Wertparameter zusammen. Abschnitt = nächste Überschrift davor im selben Block,
+  Text über `innerText`.
+- **Muster:** Eine Zeitmessung „ab Klick bis X“, zwischen der ein Dialog oder `confirm` auf den Menschen wartet;
+  und „Adresse gewechselt“ als „fertig“, wo ein `loading.tsx` dazwischen steht. Dazu `textContent` für Text, den
+  ein Mensch liest (Flex- oder Blockteile kleben zusammen).
+- **Weitere Stellen:** Keine weitere Zeitmessung im Browser gefunden (`performance.now` nur in der Erfassung).
+  `textContent` für angezeigten Text sonst nur in `abschnitt`/`spalte` der Erfassung; `spalte` liest Spaltenköpfe
+  (einzeilig), bewusst gelassen.
+
 ### 2026-12-01 · Handy-Apps: PDF öffnete ohne Zurück-Knopf, zurück nur per Wischen
 
 - **Stand:** behoben

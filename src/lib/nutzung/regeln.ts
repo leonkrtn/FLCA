@@ -117,6 +117,14 @@ export function textBereinigen(text: string | null | undefined, max = 40): strin
   return t.length > max ? `${t.slice(0, max - 1)}…` : t;
 }
 
+/**
+ * Name eines Formularfelds: Kennungen darin werden zu „[id]“ (`zugriff_<uuid>` je Person heißt `zugriff_[id]`), damit
+ * gleiche Felder zusammen zählen und keine Kennung in der Datei steht.
+ */
+export function feldnameBereinigen(name: string): string {
+  return textBereinigen(name.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "[id]"), 60);
+}
+
 /** Breite des Fensters in groben Stufen (Handy, Tablet, Rechner), keine genauen Gerätedaten. */
 export function breiteStufe(px: number): "handy" | "tablet" | "rechner" {
   return px < 640 ? "handy" : px < 1024 ? "tablet" : "rechner";
@@ -143,21 +151,25 @@ function datenBereinigen(roh: unknown): NutzungZeile["daten"] {
 
 /**
  * Prüft, was der Browser geschickt hat, und macht daraus Zeilen. Unbrauchbares fällt still heraus (die Erfassung
- * darf nie etwas umwerfen); Zeitstempel weit neben der Serverzeit (falsch gestellte Uhr) nimmt die Serverzeit.
+ * darf nie etwas umwerfen). Die Zeitstempel kommen von der Uhr des Geräts, Server Actions von der des Servers:
+ * `gesendet` (Gerätezeit beim Absenden) verschiebt sie auf Serverzeit, sonst steht ein Klick nach der Aktion, die
+ * er ausgelöst hat. Was dann noch weit neben der Serverzeit liegt, nimmt die Serverzeit.
  */
 export function ereignisseAnnehmen(
   roh: unknown,
   wer: { person: string; rolle: string | null },
   jetzt = Date.now(),
+  gesendet?: unknown,
 ): NutzungZeile[] {
   const liste = Array.isArray(roh) ? roh.slice(0, 200) : [];
+  const versatz = typeof gesendet === "number" && Number.isFinite(gesendet) && Math.abs(jetzt - gesendet) < 86_400_000 ? jetzt - gesendet : 0;
   const zeilen: NutzungZeile[] = [];
   for (const e of liste) {
     if (!e || typeof e !== "object") continue;
     const x = e as Partial<NutzungRoh>;
     if (!x.art || !(NUTZUNG_ARTEN as readonly string[]).includes(x.art) || x.art === "aktion") continue;
     if (typeof x.sitzung !== "string" || !KENNUNG.test(x.sitzung) || typeof x.pfad !== "string") continue;
-    const am = typeof x.am === "number" && Math.abs(x.am - jetzt) < 86_400_000 ? x.am : jetzt;
+    const am = typeof x.am === "number" && Math.abs(x.am + versatz - jetzt) < 86_400_000 ? Math.min(x.am + versatz, jetzt) : jetzt;
     const pfad = pfadNormalisieren(x.pfad);
     // Nur Seiten der Verwaltung und der Apps; der Bereich folgt aus dem Pfad, nicht aus einer Angabe des Browsers.
     const bereich = bereichVon(pfad);
@@ -185,7 +197,7 @@ export function ereignisseAnnehmen(
  * einen Datensatz behält nur seine Adresse, denn sein Text ist fast immer der Datensatz selbst (Kundenname).
  */
 function zielBereinigen(art: NutzungArt, ziel: string): string {
-  if (art === "eingabe") return textBereinigen(ziel, 60);
+  if (art === "eingabe") return feldnameBereinigen(ziel);
   if (art === "fehler") return textBereinigen(ziel, 160);
   const [vorne, ...rest] = ziel.split(" → ");
   const href = rest.join(" → ");

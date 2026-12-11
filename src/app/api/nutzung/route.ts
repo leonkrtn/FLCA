@@ -17,14 +17,14 @@ export async function POST(request: NextRequest) {
   if (text.length > HOECHSTENS_BYTES) return leer;
   const [benutzer, an] = await Promise.all([aktuellerBenutzer(), nutzungAn()]);
   if (!benutzer?.rolle || !an) return leer;
-  let roh: { ereignisse?: unknown };
+  let roh: { ereignisse?: unknown; gesendet?: unknown };
   try {
     roh = JSON.parse(text);
   } catch {
     // Abgeschnittenes JSON (Seite mitten im Senden geschlossen): dann fehlt dieses Paket, mehr nicht.
     return leer;
   }
-  const zeilen = ereignisseAnnehmen(roh?.ereignisse, { person: pseudonym(benutzer.id), rolle: benutzer.rolle });
+  const zeilen = ereignisseAnnehmen(roh?.ereignisse, { person: pseudonym(benutzer.id), rolle: benutzer.rolle }, Date.now(), roh?.gesendet);
   after(() => nutzungSpeichern(zeilen));
   return leer;
 }
