@@ -19,15 +19,22 @@ const HINWEIS = {
   datenschutz:
     "Keine Eingaben, keine Kundendaten: Kennungen in Pfaden sind Platzhalter ([id], [n], [datum], [schluessel]), Suchtexte erscheinen als „…“, Zahlen in Texten als „#“, Texte in Listen und Tabellen fehlen. Personen nur als Pseudonym (P-xxxxxx) mit Rolle.",
   arten: {
-    seite: "Seite geöffnet. daten.von = vorige Seite, daten.laden_ms = bis die Seite bedienbar war (erste Seite ab Aufruf der Adresse, danach ab Klick/Zurück), daten.breite = handy|tablet|rechner, daten.installiert = als Web-App vom Home-Bildschirm.",
-    verlassen: "Sichtbare Zeit auf einer Seite (dauer_ms), je sichtbarem Stück; daten.scroll = wie weit gescrollt (0–1).",
-    klick: "Klick auf Knopf, Link, Reiter, Schalter, Auswahl. ziel = Art (Ort): Text → Zieladresse; daten.abschnitt = Überschrift der Karte.",
+    seite:
+      "Seite geöffnet. daten.von = vorige Seite; daten.durch = start|link|knopf|formular|zurueck (was den Wechsel ausgelöst hat, null = unbekannt); daten.laden_ms = bis die Seite bedienbar war, also das Ladegerüst (loading.tsx) dem Inhalt gewichen ist, gemessen ab Aufruf der Adresse (start), ab dem Klick, ab dem Absenden des Formulars oder ab der Antwort auf eine Rückfrage (Bedenkzeit zählt nicht); daten.geruest_ms = bis das Gerüst stand; daten.nicht_fertig = weitergetippt oder App verlassen, bevor die Seite fertig war (daten.gewartet_ms = so lange gewartet); daten.breite = handy|tablet|rechner, daten.installiert = als Web-App vom Home-Bildschirm. Ältere Zeilen (Format 1) haben kein durch und messen nur bis zum Gerüst.",
+    verlassen:
+      "Sichtbare Zeit auf einer Seite (dauer_ms), je sichtbarem Stück; daten.scroll = wie weit gescrollt (0–1). Nach 3 Minuten ohne Tippen, Tasten oder Scrollen zählt nur noch 1 Minute Lesezeit, der Rest steht in daten.leerlauf_ms (offen gelassener Tab).",
+    klick:
+      "Klick auf Knopf, Link, Reiter, Schalter, Auswahl; „aufklappen“ = Knopf, der etwas auf- oder zuklappt (Menügruppe, Suche). ziel = Art (Ort): Text → Zieladresse; daten.abschnitt = nächste Überschrift davor im selben Block; daten.formular = Klick in einem Formular (zählt als begonnen). „rückfrage: ja|abgebrochen“ = Antwort auf eine Bestätigungsfrage des Browsers.",
     tot: "Mindestens zweimal kurz hintereinander auf dieselbe Stelle getippt, die nicht reagiert (erwarteter Knopf). ziel = Element, Spalte, Abschnitt.",
     eingabe: "Erstes angetipptes Feld eines Formulars je Seitenaufruf (ziel = Feldname). Zusammen mit „aktion“ zeigt das begonnene, aber nicht abgeschickte Formulare.",
-    aktion: "Server Action (Formular abgeschickt). ziel = Feldnamen des Formulars, dauer_ms = Laufzeit auf dem Server, daten.ergebnis = ok|fehler|weiter (weiter = Weiterleitung), daten.meldung = Meldung an den Benutzer.",
+    aktion:
+      "Server Action (Formular abgeschickt). am = Beginn auf dem Server, ziel = Feldnamen des Formulars, dauer_ms = Laufzeit auf dem Server, daten.ergebnis = ok|fehler|weiter (weiter = Weiterleitung), daten.meldung = Meldung an den Benutzer.",
     fehler: "Programmfehler im Browser (ziel = Meldung).",
   },
-  verknuepfung: "sitzung = ein Tab bzw. ein Start der Web-App; aufruf = ein Seitenaufruf, verbindet seite, klick, eingabe, aktion und verlassen.",
+  verknuepfung:
+    "sitzung = ein Tab bzw. ein Start der Web-App; aufruf = ein Seitenaufruf, verbindet seite, klick, eingabe, aktion und verlassen. Zeiten des Geräts sind auf Serverzeit abgeglichen.",
+  bericht:
+    "Seiten im Bericht ohne Parameter, die nur einen Wert tragen (woche, datum, kal, Seitenzahl): /admin/kalender?woche=… zählt als /admin/kalender, Steuerwerte (ansicht=urlaub) und Suchen (q=…) bleiben; die Rohdaten haben die volle Adresse. seiten.laden_* = Seitenwechsel, start_median_ms und ueberblick.app_start = App-Start, aktionen.bis_seite_* = Wartezeit vom Absenden bis die nächste Seite bedienbar war. formularseiten = Seiten mit abgeschickten Formularen: wie oft abgeschickt, begonnen und liegen gelassen oder nur angesehen.",
   code: "Erfassung: src/components/nutzung-erfassen.tsx, Regeln: src/lib/nutzung/regeln.ts, Bericht: src/lib/nutzung/auswertung.ts.",
 };
 
@@ -39,7 +46,7 @@ export async function GET(request: NextRequest) {
   const zeilen = await nutzungLaden(tage);
   const heute = berlinDatum();
   const datei = {
-    format: "flc-app-nutzung/1",
+    format: "flc-app-nutzung/2",
     erstellt_am: new Date().toISOString(),
     zeitraum: { tage, von: zeilen[0]?.am ?? null, bis: zeilen.at(-1)?.am ?? null, aufbewahrung_tage: AUFBEWAHRUNG_TAGE },
     hinweis: HINWEIS,

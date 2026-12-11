@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nutzungsBericht, quantil } from "./auswertung";
+import { nutzungsBericht, quantil, seitenName } from "./auswertung";
 import type { NutzungZeile } from "./regeln";
 
 let n = 0;
@@ -56,7 +56,9 @@ describe("nutzungsBericht", () => {
 
   it("rechnet Seiten mit Verweildauer je Aufruf und Ladezeiten", () => {
     const start = b.seiten.find((s) => s.pfad === "/admin")!;
-    expect(start).toMatchObject({ aufrufe: 1, verweil_median_s: 6, laden_median_ms: 900, klicks: 1 });
+    // Die erste Seite einer Sitzung ist der App-Start, nicht ein Seitenwechsel
+    expect(start).toMatchObject({ aufrufe: 1, verweil_median_s: 6, laden_median_ms: null, start_median_ms: 900, klicks: 1 });
+    expect(b.ueberblick.app_start).toEqual({ anzahl: 1, median_ms: 900, p90_ms: 900 });
     expect(b.seiten.find((s) => s.pfad === "/admin/kunden")).toMatchObject({ langsam_ueber_2s: 1, tote_klicks: 1 });
   });
 
@@ -84,6 +86,8 @@ describe("nutzungsBericht", () => {
         systemfehler: 0,
         dauer_median_ms: 300,
         dauer_p90_ms: 500,
+        bis_seite_median_ms: null,
+        bis_seite_p90_ms: null,
         meldungen: [{ wert: "Bitte Name angeben.", anzahl: 1 }],
       },
     ]);
@@ -99,10 +103,67 @@ describe("nutzungsBericht", () => {
     expect(b.personen[0]).toMatchObject({ person: "P-aaaaaa", rolle: "buero", aufrufe: 3, aktionen: 2, bereiche: ["admin"] });
   });
 
+  it("zählt Seiten mit abgeschickten Formularen", () => {
+    expect(b.formularseiten).toEqual([{ pfad: "/admin/kunden/neu", aufrufe: 1, abgeschickt: 1, begonnen_nicht_abgeschickt: 0, nur_angesehen: 0 }]);
+  });
+
   it("kommt mit leeren Daten aus", () => {
     const leer = nutzungsBericht([]);
     expect(leer.ueberblick.ereignisse).toBe(0);
     expect(leer.seiten).toEqual([]);
     expect(leer.ueberblick.als_app_installiert_anteil).toBeNull();
+  });
+});
+
+describe("seitenName", () => {
+  it("lässt Parameter weg, die nur einen Wert tragen, und behält Steuerwerte und Suchen", () => {
+    expect(seitenName("/admin/kalender?woche=…")).toBe("/admin/kalender");
+    expect(seitenName("/admin/termine/neu?datum=…&kal=…&uhrzeit=…")).toBe("/admin/termine/neu");
+    expect(seitenName("/admin/termine/[id]?kal=…")).toBe("/admin/termine/[id]");
+    expect(seitenName("/admin/kunden?q=…&seite=[n]")).toBe("/admin/kunden?q=…");
+    expect(seitenName("/admin/mitarbeiter?ansicht=urlaub&woche=…")).toBe("/admin/mitarbeiter?ansicht=urlaub");
+    expect(seitenName("/admin")).toBe("/admin");
+  });
+});
+
+describe("nutzungsBericht: Ladezeiten, Formulare, Reihenfolge", () => {
+  const s = "s9";
+  const zeilen: NutzungZeile[] = [
+    z({ sitzung: s, art: "seite", pfad: "/admin/kalender?woche=…", aufruf: "k1", daten: { durch: "start", erste: true, laden_ms: 2000 } }),
+    z({ sitzung: s, art: "klick", pfad: "/admin/kalender?woche=…", aufruf: "k1", ziel: "link: Neuer Termin → /admin/termine/neu?datum=…&uhrzeit=…" }),
+    // Formular geöffnet, nur angesehen, weiter zum Wochenplan
+    z({ sitzung: s, art: "seite", pfad: "/admin/termine/neu?datum=…&uhrzeit=…", aufruf: "n1", daten: { von: "/admin/kalender?woche=…", durch: "link", laden_ms: 300 } }),
+    z({ sitzung: s, art: "seite", pfad: "/admin/mitarbeiter", aufruf: "m1", daten: { von: "/admin/termine/neu?datum=…", durch: "link", nicht_fertig: true, gewartet_ms: 4000 } }),
+    z({ sitzung: s, art: "seite", pfad: "/admin/termine/neu", aufruf: "n2", daten: { von: "/admin/mitarbeiter", durch: "link", laden_ms: 100 } }),
+    // Aktion steht (Serverzeit) vor ihrer Seite und vor dem Schalter-Klick: Sie zählt trotzdem
+    z({ sitzung: s, art: "aktion", pfad: "/admin/termine/neu", aufruf: "n3", ziel: "name", dauer_ms: 1700, daten: { ergebnis: "weiter" } }),
+    z({ sitzung: s, art: "seite", pfad: "/admin/termine/neu", aufruf: "n3", daten: { von: "/admin/termine/neu", durch: "link", laden_ms: 100 } }),
+    z({ sitzung: s, art: "klick", pfad: "/admin/termine/neu", aufruf: "n2", ziel: "schalter: Radwechsel", daten: { formular: true } }),
+    // Nach dem Absenden: Die Ladezeit der Terminseite gehört der Aktion
+    z({ sitzung: s, art: "seite", pfad: "/admin/termine/[id]?kal=…", aufruf: "t1", daten: { von: "/admin/termine/neu", durch: "formular", laden_ms: 2600 } }),
+  ];
+  const b = nutzungsBericht(zeilen);
+
+  it("fasst Seiten mit und ohne Wertparameter zusammen, auch in Klickzielen", () => {
+    expect(b.seiten.find((x) => x.pfad === "/admin/termine/neu")?.aufrufe).toBe(3);
+    expect(b.seiten.some((x) => x.pfad.includes("?"))).toBe(false);
+    expect(b.klicks[0].ziel).toBe("link: Neuer Termin → /admin/termine/neu");
+  });
+
+  it("trennt App-Start, Seitenwechsel und Wartezeit nach dem Absenden", () => {
+    const kalender = b.seiten.find((x) => x.pfad === "/admin/kalender")!;
+    expect(kalender).toMatchObject({ start_median_ms: 2000, laden_median_ms: null });
+    expect(b.seiten.find((x) => x.pfad === "/admin/termine/[id]")).toMatchObject({ laden_median_ms: null, langsam_ueber_2s: 0 });
+    expect(b.aktionen[0]).toMatchObject({ pfad: "/admin/termine/neu", dauer_median_ms: 1700, bis_seite_median_ms: 2600 });
+  });
+
+  it("zählt Seiten, die vor dem Fertigladen verlassen wurden, als langsam", () => {
+    expect(b.seiten.find((x) => x.pfad === "/admin/mitarbeiter")?.vor_fertig_verlassen).toBe(1);
+    expect(b.langsame_seiten.map((x) => x.pfad)).toEqual(["/admin/mitarbeiter"]);
+  });
+
+  it("erkennt Formulare, die nur angesehen oder per Schalter begonnen und nicht abgeschickt wurden", () => {
+    expect(b.formularseiten).toEqual([{ pfad: "/admin/termine/neu", aufrufe: 3, abgeschickt: 1, begonnen_nicht_abgeschickt: 1, nur_angesehen: 1 }]);
+    expect(b.begonnen_nicht_abgeschickt).toEqual([{ pfad: "/admin/termine/neu", begonnen: 1, ohne_absenden: 1, anteil: 1, erste_felder: [] }]);
   });
 });

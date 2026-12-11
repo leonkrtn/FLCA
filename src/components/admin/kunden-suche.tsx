@@ -129,6 +129,8 @@ export function KundenSuche({
               <button
                 type="button"
                 data-fahrzeug
+                // Name für die App-Nutzung: Der Text ist Kennzeichen und Modell eines Kunden
+                data-nutzung={f ? "Fahrzeug wählen" : "Ohne Fahrzeug weiter"}
                 disabled={gesperrt}
                 onClick={() => !gesperrt && onWahl({ kunde, fahrzeug: f })}
                 className="col-span-2 grid min-h-14 grid-cols-subgrid items-center px-2 py-2 text-left focus:bg-papier disabled:opacity-60 active:bg-papier"
@@ -198,6 +200,8 @@ export function KundenSuche({
             <li key={k.id} id={`${listeId}-${i}`} role="option" aria-selected={i === aktiv}>
               <button
                 type="button"
+                // Name für die App-Nutzung (der Text ist der Kunde): gefunden oder aus „Zuletzt bearbeitet“?
+                data-nutzung={treffer ? "Kunde aus Treffern wählen" : "Kunde aus zuletzt bearbeitet wählen"}
                 disabled={gesperrt}
                 onClick={() => waehlen(k)}
                 onMouseEnter={() => setAktiv(i)}

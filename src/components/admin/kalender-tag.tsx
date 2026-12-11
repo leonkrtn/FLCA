@@ -204,6 +204,8 @@ export function KalenderTag({
                     if (e.detail === 0 || !t.beweglich) setAuswahl(t.id);
                   }}
                   aria-label={`${uhrzeit(t.beginnMin)} ${t.titel}, ${t.unter}`}
+                  // Fester Name für die App-Nutzung: aria-label nennt den Kunden
+                  data-nutzung="Termin im Tagesplan"
                 >
                   <span className="block truncate font-semibold">
                     <span className="zahlen">{uhrzeit(beginn)}</span> {t.titel}
@@ -263,6 +265,8 @@ function Spalte({ spalte, index, datum, oeffnung, startStunde, endStunde, stunde
             prefetch={false}
             tabIndex={-1}
             aria-label={`Neuer Termin ${uhr} Uhr${spalte.id ? ` für ${spalte.name}` : ""}`}
+            // Fester Name für die App-Nutzung: aria-label nennt die Person
+            data-nutzung="Neuer Termin im Tagesplan"
             className="group absolute inset-x-0 overflow-hidden px-1.5 pt-0.5 hover:bg-boden/70"
             style={{ top: ((i * schritt) / 60) * stundePx, height: (schritt / 60) * stundePx }}
           >

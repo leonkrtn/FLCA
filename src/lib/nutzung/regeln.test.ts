@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bereichVon, ereignisseAnnehmen, pfadNormalisieren, textBereinigen, zeigtAufDatensatz } from "./regeln";
+import { bereichVon, ereignisseAnnehmen, feldnameBereinigen, pfadNormalisieren, textBereinigen, zeigtAufDatensatz } from "./regeln";
 
 describe("pfadNormalisieren", () => {
   it("ersetzt Kennungen, Zahlen und Daten durch Platzhalter", () => {
@@ -32,6 +32,14 @@ describe("textBereinigen", () => {
     expect(textBereinigen("  Speichern \n ")).toBe("Speichern");
     expect(textBereinigen("a".repeat(50), 10)).toBe(`${"a".repeat(9)}…`);
     expect(textBereinigen(null)).toBe("");
+  });
+});
+
+describe("feldnameBereinigen", () => {
+  it("ersetzt Kennungen in Feldnamen", () => {
+    expect(feldnameBereinigen("zugriff_3f2a9c1e-1234-4abc-9def-0123456789ab")).toBe("zugriff_[id]");
+    expect(feldnameBereinigen("darf_3f2a9c1e-1234-4abc-9def-0123456789ab_3f2a9c1e-1234-4abc-9def-0123456789ac")).toBe("darf_[id]_[id]");
+    expect(feldnameBereinigen("leistung_frei")).toBe("leistung_frei");
   });
 });
 
@@ -87,6 +95,17 @@ describe("ereignisseAnnehmen", () => {
       jetzt,
     );
     expect(z.map((x) => x.ziel)).toEqual(["link → /admin/kunden/[id]", "link (menü): Kunden → /admin/kunden", "knopf: Termin # bestätigen"]);
+  });
+
+  it("gleicht die Uhr des Geräts über `gesendet` mit der Serverzeit ab", () => {
+    // Gerät geht 3 s nach: Ereignis 1 s vor dem Absenden liegt 1 s vor der Serverzeit
+    const [z] = ereignisseAnnehmen([{ ...basis, am: jetzt - 4000, art: "klick", pfad: "/admin" }], wer, jetzt, jetzt - 3000);
+    expect(z.am).toBe(new Date(jetzt - 1000).toISOString());
+    // Unbrauchbares `gesendet` ändert nichts, und nichts landet in der Zukunft
+    const [y] = ereignisseAnnehmen([{ ...basis, art: "klick", pfad: "/admin" }], wer, jetzt, "gestern");
+    expect(y.am).toBe(new Date(jetzt - 1000).toISOString());
+    const [x] = ereignisseAnnehmen([{ ...basis, am: jetzt + 5000, art: "klick", pfad: "/admin" }], wer, jetzt);
+    expect(x.am).toBe(new Date(jetzt).toISOString());
   });
 
   it("nimmt bei falsch gestellter Uhr die Serverzeit und begrenzt Dauer und Menge", () => {

@@ -7,7 +7,7 @@ import { einstellungen } from "../einstellungen";
 import { ENV } from "../env";
 import { fehlerMelden } from "../fehler";
 import { db, DbFehler, dbRoh } from "../supabase/admin";
-import { AUFBEWAHRUNG_TAGE, bereichVon, NUTZUNG_COOKIE, type NutzungZeile, pfadNormalisieren, textBereinigen } from "./regeln";
+import { AUFBEWAHRUNG_TAGE, bereichVon, feldnameBereinigen, NUTZUNG_COOKIE, type NutzungZeile, pfadNormalisieren, textBereinigen } from "./regeln";
 
 const TABELLE_FEHLT = ["42P01", "PGRST205"];
 const TAG_MS = 86_400_000;
@@ -54,10 +54,11 @@ export async function aktionErfassen(formData: FormData | null, ausgang: AktionA
   const [benutzer, an] = await Promise.all([aktuellerBenutzer(), nutzungAn()]);
   if (!benutzer || !an) return;
   const felder = formData
-    ? [...new Set([...formData.keys()].filter((k) => !k.startsWith("$") && /^[A-Za-z_][\w-]{0,40}$/.test(k)))].sort().slice(0, 10)
+    ? [...new Set([...formData.keys()].filter((k) => !k.startsWith("$") && /^[A-Za-z_][\w-]{0,60}$/.test(k)).map(feldnameBereinigen))].sort().slice(0, 10)
     : [];
   const zeile: NutzungZeile = {
-    am: new Date().toISOString(),
+    // Beginn der Aktion, damit sie hinter dem Klick steht, der sie ausgelöst hat (Gerätezeit gleicht /api/nutzung ab)
+    am: new Date(Date.now() - ausgang.dauerMs).toISOString(),
     sitzung: sitzung.slice(0, 40),
     aufruf: aufruf?.slice(0, 40) ?? null,
     person: pseudonym(benutzer.id),

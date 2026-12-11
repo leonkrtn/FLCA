@@ -2,7 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
-import { breiteStufe, NUTZUNG_COOKIE, type NutzungRoh, pfadNormalisieren, textBereinigen, zeigtAufDatensatz } from "@/lib/nutzung/regeln";
+import { breiteStufe, feldnameBereinigen, NUTZUNG_COOKIE, type NutzungRoh, pfadNormalisieren, textBereinigen, zeigtAufDatensatz } from "@/lib/nutzung/regeln";
 
 /**
  * Erfasst, wie Verwaltung, Werkstatt-App und Team-App bedient werden (Einstellungen → App-Nutzung): Seiten mit
@@ -21,16 +21,44 @@ export function NutzungErfassen() {
   );
 }
 
-type Aufruf = { id: string; pfad: string; sichtbarSeit: number | null; sichtbar: number; felder: Set<string> };
+type Aufruf = {
+  id: string;
+  pfad: string;
+  sichtbarSeit: number | null;
+  sichtbar: number;
+  /** Zeit ohne Bedienung, die aus der sichtbaren Zeit herausgerechnet wurde */
+  leerlauf: number;
+  /** Formulare (bzw. Felder ohne Formular), deren erstes Feld schon gemeldet ist */
+  felder: WeakSet<Element>;
+};
+
+/** Ein Seitenwechsel: wodurch und wann, für die Ladezeit bis zur neuen Seite. */
+type Wechsel = { seit: number; durch: "link" | "knopf" | "formular" | "zurueck" };
+
+/** Die Seite steht, das Gerüst (`loading.tsx`) aber noch: Das Ereignis wartet, bis sie bedienbar ist. */
+type Ausstehend = { ereignis: NutzungRoh; seit: number; beobachter: MutationObserver; abbruch: number };
 
 const SENDEN_ALLE_MS = 15_000;
 const PAKET = 50;
+/** Ein Klick, auf den nach so langer Zeit noch kein Seitenwechsel folgt, hat keinen ausgelöst. */
+const WECHSEL_GILT_MS = 30_000;
+/** Länger als das gewartet, gilt die Seite als nicht fertig geworden (Gerüst bleibt stehen). */
+const LADEN_HOECHSTENS_MS = 30_000;
+/**
+ * So lange ohne Tippen, Tasten oder Scrollen heißt: Niemand schaut hin (Tab am Rechner offen gelassen). Die Zeit
+ * danach zählt nicht als Verweildauer, bis auf LESEZEIT_MS nach der letzten Bedienung.
+ */
+const LEERLAUF_MS = 3 * 60_000;
+const LESEZEIT_MS = 60_000;
+/** Das Gerüst einer ladenden Seite (`S` aus `src/components/skelett.tsx`, in jedem `loading.tsx`) */
+const GERUEST = ".skelett";
 
 const schlange: NutzungRoh[] = [];
 let aktuell: Aufruf | null = null;
 let ersterAufruf = true;
-/** Beginn eines Seitenwechsels (Link, Formular, Zurück), für die Ladezeit bis zur neuen Seite */
-let wechselSeit: number | null = null;
+let wechsel: Wechsel | null = null;
+let ausstehend: Ausstehend | null = null;
+let letzteBedienung = Date.now();
 let letzterLeerKlick: { el: Element; zeit: number; anzahl: number } | null = null;
 let angemeldet = 0;
 
@@ -59,7 +87,8 @@ function merken(e: Pick<NutzungRoh, "art"> & Partial<Pick<NutzungRoh, "ziel" | "
 function senden() {
   for (let i = 0; i < 4 && schlange.length; i++) {
     // Den Bereich (Verwaltung, Werkstatt-App, Team-App) liest der Server aus dem Pfad jedes Ereignisses.
-    const paket = JSON.stringify({ ereignisse: schlange.splice(0, PAKET) });
+    // `gesendet` gleicht die Uhr des Geräts mit der des Servers ab (Server Actions tragen Serverzeit).
+    const paket = JSON.stringify({ gesendet: Date.now(), ereignisse: schlange.splice(0, PAKET) });
     const blob = new Blob([paket], { type: "application/json" });
     // sendBeacon kommt auch noch an, wenn die App gerade in den Hintergrund geht
     if (!navigator.sendBeacon?.("/api/nutzung", blob)) {
@@ -68,15 +97,70 @@ function senden() {
   }
 }
 
+/**
+ * Sichtbare Zeit bis `bis` dem Aufruf zuschlagen. Lag die letzte Bedienung länger als LEERLAUF_MS zurück, zählt nur
+ * die Zeit bis kurz danach: Ein am Rechner offen gelassener Tab ist keine Stunde Arbeit auf dieser Seite.
+ */
+function sichtbareZeitAbschliessen(bis = Date.now()) {
+  if (!aktuell || aktuell.sichtbarSeit === null) return;
+  const von = aktuell.sichtbarSeit;
+  const ende = bis - letzteBedienung > LEERLAUF_MS ? Math.max(von, Math.min(bis, letzteBedienung + LESEZEIT_MS)) : bis;
+  aktuell.sichtbar += ende - von;
+  aktuell.leerlauf += bis - ende;
+  aktuell.sichtbarSeit = null;
+}
+
 /** Sichtbare Zeit seit dem letzten Stand abschließen und als „verlassen“ melden. */
 function sichtbareZeitMelden() {
   if (!aktuell) return;
-  if (aktuell.sichtbarSeit !== null) {
-    aktuell.sichtbar += Date.now() - aktuell.sichtbarSeit;
-    aktuell.sichtbarSeit = null;
+  sichtbareZeitAbschliessen();
+  if (aktuell.sichtbar > 0) {
+    const daten: NutzungRoh["daten"] = { scroll: scrollAnteil() };
+    if (aktuell.leerlauf > 0) daten.leerlauf_ms = aktuell.leerlauf;
+    merken({ art: "verlassen", dauer_ms: aktuell.sichtbar, daten });
   }
-  if (aktuell.sichtbar > 0) merken({ art: "verlassen", dauer_ms: aktuell.sichtbar, daten: { scroll: scrollAnteil() } });
   aktuell.sichtbar = 0;
+  aktuell.leerlauf = 0;
+}
+
+/** Tippen, Tasten, Scrollen: Nach langem Leerlauf beginnt hier ein neues sichtbares Stück. */
+function bedient() {
+  const jetzt = Date.now();
+  if (aktuell && aktuell.sichtbarSeit !== null && jetzt - letzteBedienung > LEERLAUF_MS) {
+    sichtbareZeitAbschliessen(jetzt);
+    aktuell.sichtbarSeit = jetzt;
+  }
+  letzteBedienung = jetzt;
+}
+
+/** Läuft noch ein Seitenwechsel? Klicks, auf die keiner folgte, verfallen. */
+function laufenderWechsel(): Wechsel | null {
+  return wechsel && performance.now() - wechsel.seit < WECHSEL_GILT_MS ? wechsel : null;
+}
+
+/** Ab jetzt läuft die Ladezeit. Ein späterer Auslöser (Rückfrage beantwortet, Formular abgeschickt) ersetzt den früheren. */
+function wechselBeginnt(durch: Wechsel["durch"]) {
+  wechsel = { seit: performance.now(), durch };
+}
+
+/** Steht noch das Gerüst einer ladenden Seite? */
+function geruestSichtbar(): boolean {
+  return document.querySelector(GERUEST) !== null;
+}
+
+/**
+ * Das wartende Seiten-Ereignis abschließen: fertig (Gerüst weg) mit `laden_ms`, sonst als `nicht_fertig` (vorher
+ * weitergetippt, App verlassen oder zu lange gewartet), mit der Zeit, die bis dahin gewartet wurde.
+ */
+function seiteAbschliessen(fertig: boolean) {
+  const a = ausstehend;
+  if (!a) return;
+  ausstehend = null;
+  a.beobachter.disconnect();
+  window.clearTimeout(a.abbruch);
+  const ms = Math.round(performance.now() - a.seit);
+  a.ereignis.daten = { ...a.ereignis.daten, ...(fertig ? { laden_ms: ms } : { nicht_fertig: true, gewartet_ms: ms }) };
+  schlange.push(a.ereignis);
 }
 
 function scrollAnteil(): number {
@@ -91,10 +175,32 @@ function installiert(): boolean {
 const INTERAKTIV =
   'a[href],button,summary,[role="button"],[role="tab"],[role="link"],[role="menuitem"],[role="switch"],input[type="checkbox"],input[type="radio"],input[type="submit"],select';
 
-/** Abschnitt, in dem etwas steht: Überschrift h2/h3 der Karte (fester Text wie „Fahrzeuge“, nie der Seitentitel, der oft ein Kundenname ist). */
+const BEHAELTER = "section,article,fieldset,dialog,[role=dialog]";
+
+/**
+ * Abschnitt, in dem etwas steht: die nächste Überschrift h2/h3/legend davor, deren Block das Element enthält
+ * (fester Text wie „Fahrzeuge“, nie der Seitentitel, der oft ein Kundenname ist). Nicht einfach die erste
+ * Überschrift der Karte, sonst gilt „Termin eintragen“ unter der Leistungswahl als Teil von „Leistungen“.
+ */
 function abschnitt(el: Element): string {
-  const h = el.closest("section,article,fieldset,dialog,[role=dialog]")?.querySelector("h2,h3,legend");
-  return textBereinigen(h?.textContent, 40);
+  for (let b = el.closest(BEHAELTER); b; b = b.parentElement?.closest(BEHAELTER) ?? null) {
+    const davor = [...b.querySelectorAll("h2,h3,legend")].filter(
+      (h) => h.parentElement?.contains(el) && (h.contains(el) || h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING),
+    );
+    const h = davor.at(-1);
+    if (h) return textBereinigen(ersteZeile(h), 40);
+  }
+  return "";
+}
+
+/**
+ * Erste sichtbare Zeile eines Elements. `innerText` trennt Blöcke und Flex-Teile durch Zeilenumbrüche, `textContent`
+ * klebt sie zusammen („Radwechsel30 Min.“); die erste Zeile ist der Name, darunter steht meist Nebensache.
+ */
+function ersteZeile(el: Element | null | undefined): string {
+  if (!el) return "";
+  const text = el instanceof HTMLElement ? el.innerText : el.textContent;
+  return (text ?? "").split("\n").find((z) => z.trim()) ?? "";
 }
 
 /** Spaltenkopf einer Tabellenzelle („Betrag“), statt des Inhalts der Zelle. */
@@ -121,7 +227,7 @@ function beschreiben(el: Element): string {
   const art =
     el.tagName === "A" || el.getAttribute("role") === "link"
       ? "link"
-      : el.tagName === "SUMMARY"
+      : el.tagName === "SUMMARY" || el.hasAttribute("aria-expanded")
         ? "aufklappen"
         : el.getAttribute("role") === "tab"
           ? "reiter"
@@ -138,19 +244,22 @@ function beschreiben(el: Element): string {
     const url = new URL(href, location.href);
     ziel = url.origin === location.origin ? pfadNormalisieren(url.pathname + url.search) : url.protocol === "tel:" || url.protocol === "mailto:" ? url.protocol.slice(0, -1) : "extern";
   }
-  const eigen = el.getAttribute("data-nutzung") ?? el.getAttribute("aria-label") ?? el.getAttribute("title");
-  const sichtbar =
-    el instanceof HTMLInputElement || el instanceof HTMLSelectElement
-      ? (el.labels?.[0]?.textContent ?? el.name)
-      : (el as HTMLElement).innerText?.split("\n").find((z) => z.trim());
-  const ohneText = !eigen && (inZeile || (ziel && zeigtAufDatensatz(ziel)));
-  const text = ohneText ? "" : textBereinigen(eigen ?? sichtbar, 60);
+  // Nur `data-nutzung` ist ein fester Name. aria-label und title tragen in Listen oft den Datensatz („Max Müller anrufen“)
+  // und gelten deshalb wie der sichtbare Text: in Zeilen und bei Links auf Datensätze nicht.
+  const fest = el.getAttribute("data-nutzung");
+  const beschriftung = el.getAttribute("aria-label") ?? el.getAttribute("title");
+  const sichtbar = el instanceof HTMLInputElement || el instanceof HTMLSelectElement ? ersteZeile(el.labels?.[0]) || el.name : ersteZeile(el);
+  const ohneText = !fest && (inZeile || (ziel && zeigtAufDatensatz(ziel)));
+  const text = ohneText ? "" : textBereinigen(fest ?? beschriftung ?? sichtbar, 60);
   const kopf = `${art}${wo ? ` (${wo})` : inZeile ? " (zeile)" : ""}${text ? `: ${text}` : ""}`;
   return ziel ? `${kopf} → ${ziel}` : kopf;
 }
 
+/** Was als Bedienung zählt (für den Leerlauf); Mausbewegungen nicht, die passieren auch beim Vorbeigehen. */
+const BEDIENUNG = ["pointerdown", "keydown", "wheel", "scroll", "touchstart"] as const;
+
 function feldName(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement): string {
-  return el.name || el.id || el.getAttribute("aria-label") || el.getAttribute("placeholder") || el.tagName.toLowerCase();
+  return feldnameBereinigen(el.name || el.id || el.getAttribute("aria-label") || el.getAttribute("placeholder") || el.tagName.toLowerCase());
 }
 
 function anmelden() {
@@ -160,12 +269,16 @@ function anmelden() {
     const el = ziel.closest(INTERAKTIV);
     if (el) {
       letzterLeerKlick = null;
-      const daten: Record<string, string> = {};
+      const daten: NutzungRoh["daten"] = {};
       const ab = abschnitt(el);
       if (ab) daten.abschnitt = ab;
+      // Klicks in einem Formular (Schalter, Auswahl, Absenden) zählen als begonnen, auch ohne getipptes Feld
+      if (el.tagName !== "A" && el.closest("form")) daten.formular = true;
       merken({ art: "klick", ziel: beschreiben(el), daten });
-      // Ab hier läuft die Ladezeit, falls der Klick eine neue Seite öffnet
-      if (el instanceof HTMLAnchorElement || el.matches('button[type="submit"],button:not([type]),input[type="submit"]')) wechselSeit = performance.now();
+      // Ab hier läuft die Ladezeit, falls der Klick eine neue Seite öffnet. Nicht bei Links in einen neuen Tab.
+      if (el instanceof HTMLAnchorElement) {
+        if (!el.target && !el.hasAttribute("download") && !ev.metaKey && !ev.ctrlKey && !ev.shiftKey) wechselBeginnt("link");
+      } else if (el.tagName === "BUTTON" || el.getAttribute("role") === "button") wechselBeginnt("knopf");
       return;
     }
     // Zweimal kurz hintereinander auf dieselbe Stelle, die nicht reagiert: Dort erwartet jemand einen Knopf.
@@ -186,10 +299,11 @@ function anmelden() {
     if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement)) return;
     if (el instanceof HTMLInputElement && ["checkbox", "radio", "submit", "button", "hidden", "reset", "file"].includes(el.type)) return;
     // Je Formular und Seitenaufruf nur das erste Feld: Daran sieht man, was begonnen und nicht abgeschickt wurde.
-    const formular = el.form?.getAttribute("action") ?? el.form?.id ?? (el.form ? `formular-${Array.from(document.forms).indexOf(el.form)}` : "ohne");
+    // Am Element selbst erkannt: Formulare mit Server Action tragen alle dieselbe `action`.
+    const formular = el.form ?? el;
     if (aktuell.felder.has(formular)) return;
     aktuell.felder.add(formular);
-    merken({ art: "eingabe", ziel: feldName(el) });
+    merken({ art: "eingabe", ziel: feldName(el), daten: el.form ? { formular: true } : {} });
   };
   const fehler = (ev: ErrorEvent) => merken({ art: "fehler", ziel: textBereinigen(ev.message || "Unbekannter Fehler", 160) });
   const abgelehnt = (ev: PromiseRejectionEvent) => {
@@ -199,28 +313,56 @@ function anmelden() {
   const sichtbarkeit = () => {
     if (!aktuell) return;
     if (document.visibilityState === "hidden") {
+      // Wer während des Ladens die App verlässt, wartet nicht mehr: Die Seite gilt als nicht fertig geworden.
+      seiteAbschliessen(false);
       sichtbareZeitMelden();
       senden();
-    } else aktuell.sichtbarSeit = Date.now();
+    } else {
+      letzteBedienung = Date.now();
+      aktuell.sichtbarSeit = Date.now();
+    }
   };
-  const zurueck = () => (wechselSeit = performance.now());
+  const verlassen = () => {
+    seiteAbschliessen(false);
+    senden();
+  };
+  const zurueck = () => wechselBeginnt("zurueck");
+  // Abgeschickt wird erst nach einer Rückfrage im Formular (`bestaetigen`, „Als Kunde übernehmen?“): Die Ladezeit
+  // läuft ab dem Absenden, nicht ab dem Klick, sonst zählt die Bedenkzeit als Wartezeit.
+  const absenden = () => wechselBeginnt("formular");
+  // Rückfragen mit window.confirm halten alles an. Danach beginnt die Ladezeit neu, und die Antwort wird gezählt
+  // (wie oft wird abgebrochen?). Der Text der Frage bleibt weg, er nennt oft Kunden oder Uhrzeiten.
+  const confirmVorher = window.confirm;
+  window.confirm = function (frage?: string) {
+    const ja = confirmVorher.call(window, frage);
+    if (wechsel) wechsel.seit = performance.now();
+    bedient();
+    merken({ art: "klick", ziel: `rückfrage: ${ja ? "ja" : "abgebrochen"}` });
+    return ja;
+  };
   const takt = window.setInterval(senden, SENDEN_ALLE_MS);
   document.addEventListener("click", klick, { capture: true, passive: true });
+  document.addEventListener("submit", absenden, { capture: true });
+  for (const art of BEDIENUNG) window.addEventListener(art, bedient, { capture: true, passive: true });
   document.addEventListener("focusin", fokus);
   document.addEventListener("visibilitychange", sichtbarkeit);
-  window.addEventListener("pagehide", senden);
+  window.addEventListener("pagehide", verlassen);
   window.addEventListener("popstate", zurueck);
   window.addEventListener("error", fehler);
   window.addEventListener("unhandledrejection", abgelehnt);
   return () => {
     window.clearInterval(takt);
+    if (window.confirm !== confirmVorher) window.confirm = confirmVorher;
     document.removeEventListener("click", klick, { capture: true });
+    document.removeEventListener("submit", absenden, { capture: true });
+    for (const art of BEDIENUNG) window.removeEventListener(art, bedient, { capture: true });
     document.removeEventListener("focusin", fokus);
     document.removeEventListener("visibilitychange", sichtbarkeit);
-    window.removeEventListener("pagehide", senden);
+    window.removeEventListener("pagehide", verlassen);
     window.removeEventListener("popstate", zurueck);
     window.removeEventListener("error", fehler);
     window.removeEventListener("unhandledrejection", abgelehnt);
+    seiteAbschliessen(false);
     senden();
   };
 }
@@ -243,24 +385,49 @@ function Erfassung() {
     const pfad = pfadNormalisieren(suche ? `${pfadname}?${suche}` : pfadname);
     if (aktuell?.pfad === pfad) return;
     const von = aktuell?.pfad ?? null;
+    // Die vorige Seite stand noch im Gerüst: Wer weitergeht, hat nicht gewartet, bis sie fertig war.
+    seiteAbschliessen(false);
     sichtbareZeitMelden();
-    aktuell = { id: kennung(), pfad, sichtbarSeit: document.visibilityState === "visible" ? Date.now() : null, sichtbar: 0, felder: new Set() };
+    aktuell = { id: kennung(), pfad, sichtbarSeit: document.visibilityState === "visible" ? Date.now() : null, sichtbar: 0, leerlauf: 0, felder: new WeakSet() };
+    letzteBedienung = Date.now();
     // Server Actions ordnen sich über dieses Cookie dem Seitenaufruf zu (`aktionErfassen`)
     document.cookie = `${NUTZUNG_COOKIE}=${sitzung()}.${aktuell.id}; path=/; SameSite=Lax`;
-    // Erste Seite: Zeit seit dem Laden der Adresse bis die Seite bedienbar ist. Danach: seit Klick oder Zurück.
-    const laden = ersterAufruf ? performance.now() : wechselSeit !== null ? performance.now() - wechselSeit : null;
-    merken({
+    // Erste Seite: ab Aufruf der Adresse. Danach: ab Klick, Absenden oder Zurück (ohne Auslöser keine Ladezeit).
+    const w = ersterAufruf ? null : laufenderWechsel();
+    const seit = ersterAufruf ? 0 : w ? w.seit : null;
+    const ereignis: NutzungRoh = {
+      am: Date.now(),
+      sitzung: sitzung(),
+      aufruf: aktuell.id,
+      pfad,
       art: "seite",
       daten: {
         von,
-        ...(laden !== null ? { laden_ms: Math.round(laden) } : {}),
+        durch: ersterAufruf ? "start" : (w?.durch ?? null),
         breite: breiteStufe(window.innerWidth),
         installiert: installiert(),
         erste: ersterAufruf,
       },
-    });
+    };
     ersterAufruf = false;
-    wechselSeit = null;
+    wechsel = null;
+    if (seit === null) {
+      schlange.push(ereignis);
+      return;
+    }
+    // Bedienbar ist die Seite erst, wenn das Gerüst aus `loading.tsx` dem Inhalt gewichen ist. Der Wechsel der
+    // Adresse allein heißt nur, dass das Gerüst steht (oft nach 20 ms, der Inhalt kommt Sekunden später).
+    if (!geruestSichtbar()) {
+      ereignis.daten = { ...ereignis.daten, laden_ms: Math.round(performance.now() - seit) };
+      schlange.push(ereignis);
+      return;
+    }
+    ereignis.daten = { ...ereignis.daten, geruest_ms: Math.round(performance.now() - seit) };
+    const beobachter = new MutationObserver(() => {
+      if (!geruestSichtbar()) seiteAbschliessen(true);
+    });
+    beobachter.observe(document.body, { childList: true, subtree: true });
+    ausstehend = { ereignis, seit, beobachter, abbruch: window.setTimeout(() => seiteAbschliessen(false), LADEN_HOECHSTENS_MS) };
   }, [pfadname, suche]);
 
   return null;
