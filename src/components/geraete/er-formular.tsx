@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Formular, Senden } from "@/components/admin/formular";
 import { Auswahl, Feld, Textfeld } from "@/components/admin/ui";
+import { ErNummerDatum } from "@/components/geraete/er-nummer";
 import { ErPositionen, type ErZeile } from "@/components/geraete/er-positionen";
 import { DateiHochladen } from "@/components/geraete/hochladen";
 import { eingangsrechnungSpeichern } from "@/lib/aktionen/eingangsrechnungen";
@@ -39,8 +40,7 @@ export function ErFormular({
             Neuen Partner anlegen
           </Link>
         </div>
-        <Feld label="Rechnungsnummer des Lieferanten" name="rechnungsnummer" wert={r?.rechnungsnummer} />
-        <Feld label="Rechnungsdatum" name="rechnungsdatum" typ="date" wert={r?.rechnungsdatum ?? heute} />
+        <ErNummerDatum id={r?.id ?? null} nummer={r?.rechnungsnummer ?? ""} datum={r?.rechnungsdatum ?? heute} />
         <Feld label="Fällig am" name="faellig_am" typ="date" wert={r?.faellig_am ?? plusTage(heute, 14)} />
         <Auswahl label="Zahlung" name="zahlungsart" wert={r?.zahlungsart ?? "bank"} optionen={[["bank", "Überweisung"], ["lastschrift", "Lastschrift"], ["karte", "Karte"], ["bar", "Bar"]]} />
         <Feld label="Bezahlt am" name="bezahlt_am" typ="date" wert={r?.bezahlt_am} hilfe="Leer = offen" />

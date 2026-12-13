@@ -21,6 +21,7 @@ import {
   type Kostenart,
   type PlanGeraet,
   pruefgerecht,
+  rechnungsnummerSchluessel,
   type StoerungsArt,
   ueberbuchte,
   unterweisungOffen,
@@ -216,6 +217,31 @@ export type Eingangsrechnung = {
 };
 
 export const erNummer = (n: number) => `ER-${String(n).padStart(4, "0")}`;
+
+export type ErGleicheNummer = { id: string; nummer: string; rechnungsdatum: string; partner: string | null };
+
+/**
+ * Eingangsrechnungen eines Jahres (nach Rechnungsdatum) mit derselben Rechnungsnummer wie `nummer`, ohne die
+ * gerade bearbeitete. Verglichen wird über `rechnungsnummerSchluessel`, also nicht mit `eq` in der Datenbank:
+ * „RE 42“ und „re-42“ sollen sich finden. Ein Jahr Eingangsrechnungen einer Werkstatt ist dafür klein genug.
+ */
+export async function erGleicheNummer(nummer: string, jahr: number, ohneId: string | null): Promise<ErGleicheNummer[]> {
+  const schluessel = rechnungsnummerSchluessel(nummer);
+  if (!schluessel || !Number.isInteger(jahr) || jahr < 1900 || jahr > 2999) return [];
+  let q = db()
+    .from("eingangsrechnungen")
+    .select("id, nummer, rechnungsnummer, rechnungsdatum, partner:partner(name)")
+    .gte("rechnungsdatum", `${jahr}-01-01`)
+    .lte("rechnungsdatum", `${jahr}-12-31`)
+    .neq("rechnungsnummer", "")
+    .order("rechnungsdatum")
+    .limit(5000);
+  if (ohneId) q = q.neq("id", ohneId);
+  const { data } = await q;
+  return ((data ?? []) as unknown as { id: string; nummer: number; rechnungsnummer: string; rechnungsdatum: string; partner: { name: string } | null }[])
+    .filter((r) => rechnungsnummerSchluessel(r.rechnungsnummer) === schluessel)
+    .map((r) => ({ id: r.id, nummer: erNummer(r.nummer), rechnungsdatum: r.rechnungsdatum, partner: r.partner?.name ?? null }));
+}
 
 export type Person = { id: string; name: string; rolle: Rolle | null; aktiv: boolean };
 

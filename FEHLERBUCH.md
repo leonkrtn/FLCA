@@ -18,6 +18,31 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-13 · App-Nutzung: Aktionen außerhalb von `sicher()` fehlen, Formular gilt als liegen gelassen
+
+- **Stand:** offen
+- **Wo:** `src/lib/aktionen/rechnungen.ts` (`entwurfLoeschen`, `stornoAktion`, `sammelAktion`), weitere unter
+  „Weitere Stellen“
+- **Was man sah:** In der Nutzungsdatei vom 13.12. (7 Tage) steht „Rechnungsentwurf begonnen, nicht abgeschickt“,
+  obwohl „Entwurf löschen“ geklickt wurde und die Rechnungsliste danach mit `durch: formular` kam. „Überweisung
+  da“ in der Rechnungsliste hat einen Klick, aber keine Aktion.
+- **Ursache:** Nur `sicher()` ruft `aktionErfassen` auf. Server Actions mit `Promise<void>` (Formular mit
+  `redirect`) und Aufrufe aus dem Browser ohne Formular laufen an `sicher()` vorbei: Sie fehlen in der Nutzung,
+  und ihre Systemfehler landen nicht im Fehlerprotokoll (Fehlerseite statt Eintrag).
+- **Behebung:** noch keine. `sicher()` passt bei `Promise<void>` nicht, weil es Fehler in ein `Ergebnis` wandelt,
+  das ein schlichtes `<form action>` nicht anzeigt. Gedacht: eine schmale Hülle, die erfasst, Systemfehler meldet
+  und die Ausnahme weiterwirft; `versuch()` in `mail.ts` ruft zusätzlich `aktionErfassen` auf.
+- **Muster:** `export async function …(…): Promise<void>` oder eine Aktion ohne `sicher(`/`mitFehlertext(` im
+  Rumpf in `src/lib/aktionen/*`. Im Bericht: Klick mit `formular: true`, danach `seite` mit `durch: formular`,
+  aber keine Zeile `aktion` im selben Aufruf.
+- **Weitere Stellen:** gefunden, nicht behoben: `belege.ts` `belegAnlegen` (Rechnung/KV aus Kundenakte und
+  „Neue Rechnung“), `kostenvoranschlaege.ts` `kvKopierenAktion`, `kvEntwurfLoeschen`, `auftrag.ts`
+  `kvAusTerminAktion`, `kvTerminLoesenAktion`, `termine.ts` `rechnungAusTermin`, `rechnungLoesen`,
+  `whatsapp.ts` `whatsappVermerken`, `push.ts` `pushAbmelden`, alle Postfach-Aktionen in `mail.ts` (dort
+  `versuch()`: Fehlerprotokoll ja, Nutzung nein). In Ordnung: `termine.ts` über `mitFehlertext`,
+  `kundenbildschirm.ts` über eine eigene Hülle um `sicher()`. Bewusst ohne: reine Abfragen beim Tippen
+  (`kundenSuchenAktion`, `gemerktLadenAktion`, seit 2026-12-13 `erNummerPruefen`), sie schicken kein Formular ab.
+
 ### 2026-12-11 · App-Nutzung: Namen aus aria-label im Klickziel
 
 - **Stand:** behoben
