@@ -40,7 +40,8 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
   `kvAusTerminAktion`, `kvTerminLoesenAktion`, `termine.ts` `rechnungAusTermin`, `rechnungLoesen`,
   `whatsapp.ts` `whatsappVermerken`, `push.ts` `pushAbmelden`, alle Postfach-Aktionen in `mail.ts` (dort
   `versuch()`: Fehlerprotokoll ja, Nutzung nein). In Ordnung: `termine.ts` über `mitFehlertext`,
-  `kundenbildschirm.ts` über eine eigene Hülle um `sicher()`.
+  `kundenbildschirm.ts` über eine eigene Hülle um `sicher()`. Bewusst ohne: reine Abfragen beim Tippen
+  (`kundenSuchenAktion`, `gemerktLadenAktion`, seit 2026-12-13 `erNummerPruefen`), sie schicken kein Formular ab.
 
 ### 2026-12-11 · App-Nutzung: Namen aus aria-label im Klickziel
 

@@ -13,6 +13,7 @@ import {
   partnerZurAdresse,
   plusIntervall,
   pruefgerecht,
+  rechnungsnummerSchluessel,
   stufe,
   ueberbuchte,
   unterweisungOffen,
@@ -216,5 +217,21 @@ describe("Zuordnung und Scan", () => {
     expect(inventarAusText("inv7")).toBe("INV-0007");
     expect(inventarAusText("INV-12345")).toBe("INV-12345");
     expect(inventarAusText("Hallo Welt")).toBeNull();
+  });
+});
+
+describe("rechnungsnummerSchluessel", () => {
+  it("übersieht Schreibweise, Leer- und Trennzeichen", () => {
+    expect(rechnungsnummerSchluessel(" RE 2026/0042 ")).toBe(rechnungsnummerSchluessel("re-2026-0042"));
+    expect(rechnungsnummerSchluessel("R.-Nr. 77")).toBe("rnr77");
+  });
+  it("führende Nullen zählen nur bei reinen Zahlen nicht", () => {
+    expect(rechnungsnummerSchluessel("0042")).toBe("42");
+    expect(rechnungsnummerSchluessel("000")).toBe("0");
+    expect(rechnungsnummerSchluessel("RE-0042")).not.toBe(rechnungsnummerSchluessel("RE-42"));
+  });
+  it("hält verschiedene Nummern auseinander und lässt Leeres leer", () => {
+    expect(rechnungsnummerSchluessel("4711")).not.toBe(rechnungsnummerSchluessel("4712"));
+    expect(rechnungsnummerSchluessel(" - ")).toBe("");
   });
 });

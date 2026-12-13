@@ -5,9 +5,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { benutzerMitRecht } from "../auth";
 import { melden } from "../ereignisse";
+import { weich } from "../fehler";
 import { type Ergebnis, text } from "../forms";
-import { erSummen, KOSTENARTEN, type Kostenart } from "../geraete/regeln";
 import { zahlAusText } from "../format";
+import { erGleicheNummer, type ErGleicheNummer } from "../geraete/daten";
+import { erSummen, KOSTENARTEN, type Kostenart } from "../geraete/regeln";
 import { anhangKopieren, zugang } from "../mail/postfach";
 import { sicher } from "../sicher";
 import { db } from "../supabase/admin";
@@ -131,6 +133,17 @@ export async function eingangsrechnungSpeichern(id: string | null, _v: Ergebnis,
   });
   if (ziel) redirect(ziel);
   return e;
+}
+
+/**
+ * Hinweis beim Eintippen der Rechnungsnummer: Ist dieselbe Nummer im Jahr des Rechnungsdatums schon erfasst
+ * (von irgendeinem Partner)? Nur lesen, deshalb ohne `sicher()`; scheitert die Abfrage, fehlt nur der Hinweis.
+ */
+export async function erNummerPruefen(nummer: string, rechnungsdatum: string, ohneId: string | null): Promise<ErGleicheNummer[]> {
+  await benutzerMitRecht("rechnungen");
+  const datum = istDatum(String(rechnungsdatum ?? "")) ? String(rechnungsdatum) : berlinDatum();
+  const id = UUID.test(String(ohneId ?? "")) ? String(ohneId) : null;
+  return weich(() => erGleicheNummer(String(nummer ?? "").slice(0, 80), Number(datum.slice(0, 4)), id), [], "Eingangsrechnung: Nummer prüfen");
 }
 
 export async function eingangsrechnungBezahlt(id: string, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {

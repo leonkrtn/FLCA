@@ -353,6 +353,16 @@ export function erStand(r: { bezahlt_am: string | null; faellig_am: string | nul
   return "offen";
 }
 
+/**
+ * Vergleichsform einer Rechnungsnummer des Lieferanten: Groß-/Kleinschreibung, Leerzeichen und Trennzeichen
+ * zählen nicht („RE 2026/0042“ = „re-2026-0042“), reine Zahlen ohne führende Nullen („0042“ = „42“). Großzügig,
+ * weil daraus nur ein Hinweis wird: Lieber einmal zu oft „schon erfasst“ als dieselbe Rechnung doppelt gebucht.
+ */
+export function rechnungsnummerSchluessel(nummer: string): string {
+  const s = nummer.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  return /^\d+$/.test(s) ? s.replace(/^0+(?=\d)/, "") : s;
+}
+
 /** Partner einer Mail: über eine eingetragene Adresse oder die Domain. Groß- und Kleinschreibung egal. */
 export function partnerZurAdresse<T extends { id: string; email: string; mail_domain: string; kontakte: { email: string }[] }>(partner: T[], adresse: string): T | null {
   const a = adresse.trim().toLowerCase();
