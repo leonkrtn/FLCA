@@ -6,6 +6,7 @@ import { einstellungen } from "../einstellungen";
 import { melden } from "../ereignisse";
 import { mailTexte } from "../email/texte";
 import { mail } from "../email/vorlagen";
+import { ENV } from "../env";
 import { fehlerMelden } from "../fehler";
 import { fehlendeAngaben } from "../fahrzeug-daten";
 import { scheinAblegen, scheinImEingang } from "../fahrzeugschein";
@@ -47,8 +48,21 @@ export async function codeAnfordern(_v: Ergebnis, fd: FormData): Promise<Ergebni
       const link = await admin.generateLink({ type: "magiclink", email });
       if (link.error) throw link.error;
       // Mitarbeiterkonten melden sich nie per Code an (sonst ginge es ohne Passwort in die Verwaltung).
-      // Antwort wie sonst auch, damit niemand so herausfindet, welche Adressen zum Team gehören.
-      if (!istKundenkonto(link.data.user)) return schonGesendet(email);
+      // Antwort wie sonst auch, damit niemand so herausfindet, welche Adressen zum Team gehören. Früher kam dann
+      // gar keine Mail, und wer es mit der eigenen Adresse probierte, wartete vergeblich: Jetzt kommt ein Hinweis
+      // mit dem Weg zur Anmeldung, nur an diese Adresse.
+      if (!istKundenkonto(link.data.user)) {
+        const h = mailTexte(e, "konto_mitarbeiter", {});
+        const { text: inhalt, html } = await mail(e.firma, {
+          bausteine: [
+            { art: "absatz", text: h.text },
+            { art: "link", text: "Sie können sich [hier mit Ihrem Passwort anmelden].", url: `${ENV.siteUrl}/login` },
+          ],
+        });
+        const r = await mailer().senden({ an: email, betreff: h.betreff, text: inhalt, html, antwortAn: e.firma.email });
+        if (!r.ok) await fehlerMelden(new Error(r.fehler), "Hinweis an Mitarbeiteradresse senden");
+        return schonGesendet(email);
+      }
       const code = link.data.properties.email_otp;
       const m = mailTexte(e, "konto_code", { code });
       const { text: inhalt, html } = await mail(e.firma, { bausteine: [{ art: "absatz", text: m.text }] });
@@ -72,7 +86,8 @@ export async function codePruefen(weiter: string, _v: Ergebnis, fd: FormData): P
       const email = text(fd, "email", 160).toLowerCase();
       const code = text(fd, "code", 12).replace(/\s/g, "");
       if (!istEmail(email)) return { status: "fehler", meldung: "Bitte noch einmal von vorn beginnen." };
-      if (!/^\d{6}$/.test(code)) return { status: "fehler", fehler: { code: "Bitte den sechsstelligen Code aus der Mail eingeben." }, daten: { email } };
+      // Die Länge stellt Supabase ein (Authentication → Email → OTP length, 6 bis 10 Stellen), nicht der Code hier.
+      if (!/^\d{6,10}$/.test(code)) return { status: "fehler", fehler: { code: "Bitte den Code aus der Mail eingeben (nur Ziffern)." }, daten: { email } };
       if ((await imLimit("kontoPruefen", email)) !== "ok") return { status: "fehler", meldung: "Zu viele Versuche. Bitte einen neuen Code anfordern.", daten: { email } };
       const { data, error } = await (await sitzung()).auth.verifyOtp({ email, token: code, type: "email" });
       if (error || !data.user) return { status: "fehler", fehler: { code: "Der Code stimmt nicht oder ist abgelaufen." }, daten: { email } };

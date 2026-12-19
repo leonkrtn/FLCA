@@ -22,7 +22,7 @@ const limits = {
   anmeldungKonto: { maximal: 10, fenster: VIERTELSTUNDE },
   passwortLink: { maximal: 10, fenster: STUNDE },
   passwortLinkKonto: { maximal: 3, fenster: STUNDE },
-  // Kundenkonto: Code anfordern je Anschluss und je Adresse, Code prüfen je Adresse (6 Stellen, also wenige Versuche)
+  // Kundenkonto: Code anfordern je Anschluss und je Adresse, Code prüfen je Adresse (6 bis 10 Stellen, trotzdem wenige Versuche)
   kontoCode: { maximal: 10, fenster: STUNDE },
   kontoCodeAdresse: { maximal: 5, fenster: STUNDE },
   kontoPruefen: { maximal: 8, fenster: VIERTELSTUNDE },

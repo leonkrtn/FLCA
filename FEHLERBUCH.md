@@ -18,6 +18,31 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-19 · Kundenkonto: Code aus der Mail hatte 8 Stellen, die Seite wollte 6
+
+- **Stand:** behoben
+- **Wo:** `src/lib/aktionen/konto.ts` (`codePruefen`), `src/components/site/konto-anmeldung.tsx`
+- **Was man sah:** Die Mail brachte einen achtstelligen Code, die Anmeldung lehnte ihn ab („sechsstelligen Code“).
+- **Ursache:** Die Länge des Codes stellt Supabase ein (hier 8), der Code prüfte fest auf 6 Ziffern, und das Feld
+  nahm höchstens 7 Zeichen.
+- **Behebung:** 6 bis 10 Ziffern (was Supabase erlaubt), Feld bis 14 Zeichen (Leerzeichen beim Einfügen).
+- **Muster:** Annahmen über Werte, die ein Dienst in seinen Einstellungen festlegt, fest im Code.
+- **Weitere Stellen:** Prämiencodes erzeugt der Code selbst (`treue/daten.ts`), dort passt die feste Länge.
+
+### 2026-12-19 · Kundenkonto: mit einer Teamadresse kam kein Code und keine Erklärung
+
+- **Stand:** behoben
+- **Wo:** `src/lib/aktionen/konto.ts` (`codeAnfordern`)
+- **Was man sah:** Adresse eingegeben, die Seite meldete den Code als gesendet, es kam aber keine Mail. Laut
+  Auth-Log gab es die Adresse schon als Konto.
+- **Ursache:** Mitarbeiterkonten bekommen absichtlich keinen Code, und die Antwort ist absichtlich dieselbe wie
+  bei Kunden (sonst ließe sich herausfinden, welche Adressen zum Team gehören). Dabei ging aber gar keine Mail raus.
+- **Behebung:** Die Antwort bleibt gleich, die Adresse bekommt aber eine Mail ohne Code mit dem Weg zur Anmeldung
+  mit Passwort (Mailtext `konto_mitarbeiter`).
+- **Muster:** Ein Zweig, der zum Schutz vor Ausforschen „Erfolg“ meldet, aber nichts verschickt.
+- **Weitere Stellen:** „Passwort vergessen“ schickt bei unbekannter Adresse auch nichts; das ist dort richtig,
+  weil es kein Konto gibt, dem man etwas erklären könnte.
+
 ### 2026-12-19 · Fehlerprotokoll: „Failed to find Server Action“ auf der Startseite kam immer wieder
 
 - **Stand:** behoben
