@@ -86,7 +86,8 @@ export async function codePruefen(weiter: string, _v: Ergebnis, fd: FormData): P
       const email = text(fd, "email", 160).toLowerCase();
       const code = text(fd, "code", 12).replace(/\s/g, "");
       if (!istEmail(email)) return { status: "fehler", meldung: "Bitte noch einmal von vorn beginnen." };
-      if (!/^\d{6}$/.test(code)) return { status: "fehler", fehler: { code: "Bitte den sechsstelligen Code aus der Mail eingeben." }, daten: { email } };
+      // Die Länge stellt Supabase ein (Authentication → Email → OTP length, 6 bis 10 Stellen), nicht der Code hier.
+      if (!/^\d{6,10}$/.test(code)) return { status: "fehler", fehler: { code: "Bitte den Code aus der Mail eingeben (nur Ziffern)." }, daten: { email } };
       if ((await imLimit("kontoPruefen", email)) !== "ok") return { status: "fehler", meldung: "Zu viele Versuche. Bitte einen neuen Code anfordern.", daten: { email } };
       const { data, error } = await (await sitzung()).auth.verifyOtp({ email, token: code, type: "email" });
       if (error || !data.user) return { status: "fehler", fehler: { code: "Der Code stimmt nicht oder ist abgelaufen." }, daten: { email } };

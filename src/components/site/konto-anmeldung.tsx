@@ -30,7 +30,7 @@ export function KontoAnmeldung({ weiter }: { weiter: string }) {
             inputMode="numeric"
             autoComplete="one-time-code"
             pattern="[0-9 ]*"
-            maxLength={7}
+            maxLength={14}
             required
             autoFocus
             aria-invalid={pruefung.fehler?.code ? true : undefined}
