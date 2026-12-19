@@ -18,6 +18,20 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-19 · Kundenkonto: mit einer Teamadresse kam kein Code und keine Erklärung
+
+- **Stand:** behoben
+- **Wo:** `src/lib/aktionen/konto.ts` (`codeAnfordern`)
+- **Was man sah:** Adresse eingegeben, die Seite meldete den Code als gesendet, es kam aber keine Mail. Laut
+  Auth-Log gab es die Adresse schon als Konto.
+- **Ursache:** Mitarbeiterkonten bekommen absichtlich keinen Code, und die Antwort ist absichtlich dieselbe wie
+  bei Kunden (sonst ließe sich herausfinden, welche Adressen zum Team gehören). Dabei ging aber gar keine Mail raus.
+- **Behebung:** Die Antwort bleibt gleich, die Adresse bekommt aber eine Mail ohne Code mit dem Weg zur Anmeldung
+  mit Passwort (Mailtext `konto_mitarbeiter`).
+- **Muster:** Ein Zweig, der zum Schutz vor Ausforschen „Erfolg“ meldet, aber nichts verschickt.
+- **Weitere Stellen:** „Passwort vergessen“ schickt bei unbekannter Adresse auch nichts; das ist dort richtig,
+  weil es kein Konto gibt, dem man etwas erklären könnte.
+
 ### 2026-12-19 · Fehlerprotokoll: „Failed to find Server Action“ auf der Startseite kam immer wieder
 
 - **Stand:** behoben

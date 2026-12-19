@@ -20,6 +20,7 @@ export type MailVorlage =
   | "termin_anzahlung"
   | "fahrzeugschein_anfrage"
   | "konto_code"
+  | "konto_mitarbeiter"
   | "auftrag_freigabe"
   | "auftrag_kopie"
   | "auftrag_bestaetigung"
@@ -64,6 +65,7 @@ export const MAIL_VORLAGEN: { schluessel: MailVorlage; titel: string; wann: stri
   { schluessel: "termin_anzahlung", titel: "Anzahlung", wann: "Steht in der Bestätigung eines Online-Termins, wenn eine Anzahlung verlangt ist (Einstellungen → Anzahlung)", gruppe: "Termine" },
   { schluessel: "fahrzeugschein_anfrage", titel: "Bitte um den Fahrzeugschein", wann: "Büro klickt am Fahrzeug auf „Fahrzeugschein anfordern“", gruppe: "Termine" },
   { schluessel: "konto_code", titel: "Anmeldecode Kundenkonto", wann: "Kunde meldet sich im Kundenkonto an", gruppe: "Termine" },
+  { schluessel: "konto_mitarbeiter", titel: "Kundenkonto mit Mitarbeiteradresse", wann: "Jemand fordert einen Kundenkonto-Code für eine Adresse aus dem Team an", gruppe: "Termine" },
   { schluessel: "auftrag_freigabe", titel: "Auftrag zur Freigabe", wann: "Werkstattauftrag an den Kunden, noch nicht erteilt", gruppe: "Werkstattauftrag" },
   { schluessel: "auftrag_kopie", titel: "Auftrag (Kopie)", wann: "Erteilter Werkstattauftrag wird erneut gesendet", gruppe: "Werkstattauftrag" },
   { schluessel: "auftrag_bestaetigung", titel: "Auftragsbestätigung", wann: "Kunde hat den Auftrag erteilt", gruppe: "Werkstattauftrag" },
@@ -148,6 +150,10 @@ export const MAIL_STANDARD: Record<MailVorlage, MailText> = {
   konto_code: {
     betreff: "Ihr Anmeldecode: {code}",
     text: "Hallo,\n\nIhr Code für die Anmeldung im Kundenkonto bei {firma} lautet {code}. Er gilt eine Stunde.\n\nWenn Sie sich nicht anmelden wollten, können Sie diese Mail einfach löschen.",
+  },
+  konto_mitarbeiter: {
+    betreff: "Anmeldung bei {firma}",
+    text: "Hallo,\n\nfür diese Adresse wurde ein Code für das Kundenkonto angefordert. Sie gehört aber zu einem Konto im Team, und das meldet sich nicht per Code an, sondern mit Passwort in der Verwaltung.\n\nWenn Sie das nicht waren, können Sie diese Mail einfach löschen.",
   },
   auftrag_freigabe: {
     betreff: "Werkstattauftrag {nummer} zur Freigabe",
@@ -266,6 +272,7 @@ export const MAIL_PLATZHALTER_JE: Record<MailVorlage, string[]> = {
   termin_anzahlung: [...TERMIN, "betrag", "zahlbar_bis", "frist"],
   fahrzeugschein_anfrage: ["name", "fahrzeug", "fuer_fahrzeug", ...ALLGEMEIN],
   konto_code: ["code", ...ALLGEMEIN],
+  konto_mitarbeiter: ALLGEMEIN,
   auftrag_freigabe: AUFTRAG,
   auftrag_kopie: AUFTRAG,
   auftrag_bestaetigung: [...AUFTRAG, "erteilt"],
