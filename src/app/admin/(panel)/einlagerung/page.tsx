@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { EinlagerungFelder } from "@/components/admin/einlagerung-felder";
+import { EinlagerungFotoFeld } from "@/components/admin/einlagerung-fotos";
 import { Formular, Senden } from "@/components/admin/formular";
 import { KarteiFrage } from "@/components/admin/kartei-frage";
 import { Abschnitt, Feld, Kopf, Leer, Reiter, Tabelle } from "@/components/admin/ui";
@@ -45,6 +46,7 @@ export default async function Einlagerung({ searchParams }: { searchParams: Prom
             <Feld label="Telefon" name="telefon" typ="tel" />
             <Feld label="E-Mail" name="email" typ="email" />
             <EinlagerungFelder />
+            <EinlagerungFotoFeld />
             <div className="sm:col-span-2 lg:col-span-4"><Senden vorab="Eingelagert">Einlagern</Senden></div>
           </Formular>
         </Abschnitt>

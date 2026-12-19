@@ -5,6 +5,7 @@ import { db, DbFehler, dbRoh } from "./supabase/admin";
 import { fehlerMelden } from "./fehler";
 import type { MailTexteEinstellung } from "./email/texte";
 import { WHATSAPP_STANDARD, type WhatsappVorlage } from "./whatsapp";
+import { type Stufe, STUFEN_STANDARD } from "./treue/regeln";
 
 /** Zeitfenster als „HH:MM“, z. B. ["08:30", "13:00"]. */
 export type Fenster = [string, string];
@@ -51,7 +52,40 @@ export type Einstellungen = {
     haltenStd: number;
     /** Bis so kurz vorher geht die Absage über den Kundenlink; danach ruft er an (eine Reservierung ist immer kostenfrei absagbar, AGB § 10) */
     stornoFristStd: number;
+    /**
+     * Online-Anfrage nur mit Fahrzeugschein (Foto oder PDF). Ausgenommen: angemeldete Kunden, deren gewähltes
+     * Fahrzeug schon alle Pflichtangaben hat (src/lib/fahrzeug-daten.ts).
+     */
+    scheinPflicht: boolean;
+    /** Hinweis zu Festpreisen bei der Buchung, auf der Preistafel, in Bestätigung und Zahlungslink */
+    mehrkostenHinweis: string;
   };
+  /** Kundenkonto auf der Website (/konto), Anmeldung mit Code per Mail */
+  kundenkonto: { aktiv: boolean };
+  /** Treueprogramm, nur für Kunden mit Konto und ab dessen Anlage */
+  treue: {
+    aktiv: boolean;
+    /** Punkte je Euro einer bezahlten Rechnung */
+    punkteJeEuro: number;
+    /** Punkte verfallen so viele Jahre nach der Gutschrift (0 = nie) */
+    verfallJahre: number;
+    stufen: Stufe[];
+  };
+  /**
+   * Anzahlung bei Online-Terminen (Zahlungslink nach der Bestätigung). Wirkt nur, wenn zusätzlich der
+   * Zahlungsanbieter eingerichtet ist (STRIPE_SECRET_KEY, src/lib/services/zahlung.ts).
+   */
+  anzahlung: {
+    aktiv: boolean;
+    /** Standard je Leistung, an der Leistung abweichend einstellbar */
+    standardCent: number;
+    /** So lange nach der Bestätigung hat der Kunde Zeit zu zahlen, sonst verfällt der Termin */
+    zahlungsfristStd: number;
+    /** Absage bis so viele Stunden vorher: Anzahlung zurück; später oder nicht erschienen: einbehalten */
+    erstattungFristStd: number;
+  };
+  /** Formulare am Auftrag (Achsvermessung, AU …): Arten und ob sie der Kunde standardmäßig sieht */
+  formulare: { arten: { name: string; fuerKunde: boolean }[] };
   rechnung: {
     zahlungszielTage: number;
     fusstext: string;
@@ -230,6 +264,23 @@ export const STANDARD: Einstellungen = {
     maxTage: 42,
     haltenStd: 48,
     stornoFristStd: 24,
+    scheinPflicht: true,
+    mehrkostenHinweis:
+      "Festpreise gelten für den üblichen Aufwand. Zeigt sich bei der Arbeit, dass mehr nötig ist (zum Beispiel festgerostete Schrauben oder verschlissene Teile), sprechen wir vorher mit Ihnen. Ohne Ihre Zustimmung berechnen wir nichts zusätzlich.",
+  },
+  kundenkonto: { aktiv: true },
+  treue: { aktiv: true, punkteJeEuro: 1, verfallJahre: 3, stufen: STUFEN_STANDARD },
+  anzahlung: { aktiv: false, standardCent: 2000, zahlungsfristStd: 24, erstattungFristStd: 24 },
+  formulare: {
+    arten: [
+      { name: "Achsvermessung", fuerKunde: true },
+      { name: "Abgasuntersuchung", fuerKunde: true },
+      { name: "Fehlerspeicher", fuerKunde: true },
+      { name: "Bremsenprüfung", fuerKunde: true },
+      { name: "Klimaservice", fuerKunde: true },
+      { name: "Interne Checkliste", fuerKunde: false },
+      { name: "Sonstiges", fuerKunde: false },
+    ],
   },
   rechnung: {
     zahlungszielTage: 14,

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { anfrageSenden } from "@/app/(site)/termin/actions";
 import { Haken } from "@/components/icons";
+import { ScheinUpload } from "@/components/site/schein-upload";
+import { kontoFuerBuchung, type KontoFuerBuchung } from "@/lib/aktionen/konto";
 import { FALLE, LEER } from "@/lib/forms";
 
 type LeistungKurz = {
@@ -75,7 +77,24 @@ function Schritt({ nummer, titel, aktiv, children, id }: { nummer: number; titel
   );
 }
 
-export function Buchung({ leistungen, vorauswahl, telefon }: { leistungen: LeistungKurz[]; vorauswahl: string | null; telefon: string }) {
+export function Buchung({
+  leistungen,
+  vorauswahl,
+  telefon,
+  scheinPflicht,
+  mehrkostenHinweis,
+  kontoAktiv,
+}: {
+  leistungen: LeistungKurz[];
+  vorauswahl: string | null;
+  telefon: string;
+  scheinPflicht: boolean;
+  mehrkostenHinweis: string;
+  kontoAktiv: boolean;
+}) {
+  // undefined = wird noch geladen, null = nicht angemeldet
+  const [konto, setKonto] = useState<KontoFuerBuchung | undefined>(kontoAktiv ? undefined : null);
+  const [fahrzeugId, setFahrzeugId] = useState("");
   const [ids, setIds] = useState<string[]>(vorauswahl ? [vorauswahl] : []);
   // Mit Vorauswahl (Link von der Startseite) ist die Liste zugeklappt, damit es am Telefon direkt mit dem Tag weitergeht.
   // Weitere Leistungen kommen über „ändern oder hinzufügen“ dazu.
@@ -94,7 +113,19 @@ export function Buchung({ leistungen, vorauswahl, telefon }: { leistungen: Leist
 
   useEffect(() => {
     start.current = Date.now();
-  }, []);
+    // Angemeldet im Kundenkonto: Angaben und Fahrzeuge vorausfüllen (die Seite selbst bleibt für alle gleich)
+    if (kontoAktiv)
+      kontoFuerBuchung()
+        .then((k) => {
+          setKonto(k);
+          if (k?.fahrzeuge.length) setFahrzeugId(k.fahrzeuge[0].id);
+        })
+        .catch(() => setKonto(null));
+  }, [kontoAktiv]);
+  const kontoFahrzeug = konto?.fahrzeuge.find((f) => f.id === fahrzeugId) ?? null;
+  // Bestandskunde = angemeldet mit einem Fahrzeug, dessen Daten wir schon haben
+  const scheinNoetig = scheinPflicht && !kontoFahrzeug?.vollstaendig;
+  const mitFestpreis = gewaehlt.some((l) => l.preis_cent !== null && !l.preis_ab);
 
   async function laden(auswahl: string[], von: string, anhaengen: boolean) {
     const nummer = ++anfrage.current;
@@ -373,10 +404,28 @@ export function Buchung({ leistungen, vorauswahl, telefon }: { leistungen: Leist
               formData.set("t", String(Math.round((Date.now() - start.current) / 1000)));
               aktion(formData);
             }}
-            key={zustand.versuch}
+            key={`${zustand.versuch ?? 0}-${konto ? "konto" : "gast"}`}
             className="grid gap-5 sm:grid-cols-2"
             noValidate
           >
+            {konto ? (
+              <p className="text-sm text-grau sm:col-span-2">
+                Angemeldet als <span className="font-semibold text-tinte">{konto.name || konto.email}</span>.{" "}
+                <Link href="/konto" className="underline">
+                  Zum Kundenkonto
+                </Link>
+              </p>
+            ) : konto === null && kontoAktiv ? (
+              <p className="text-sm text-grau sm:col-span-2">
+                Schon Kunde bei uns?{" "}
+                <Link href="/konto/anmelden?weiter=/termin" className="underline">
+                  Im Kundenkonto anmelden
+                </Link>
+                : Ihre Angaben sind dann ausgefüllt, und für ein Fahrzeug, das wir kennen, brauchen wir keinen Fahrzeugschein.
+              </p>
+            ) : null}
+            <input type="hidden" name="fahrzeug_id" value={kontoFahrzeug?.id ?? ""} />
+            {kontoFahrzeug ? <input type="hidden" name="kennzeichen" value={kontoFahrzeug.kennzeichen} /> : null}
             {ids.map((id) => (
               <input key={id} type="hidden" name="leistung" value={id} />
             ))}
@@ -394,7 +443,9 @@ export function Buchung({ leistungen, vorauswahl, telefon }: { leistungen: Leist
                 ["email", "E-Mail", "email", "email", "Dorthin schicken wir die Bestätigung."],
                 ["kennzeichen", "Kennzeichen", "text", "off", "z. B. OF-AB 123"],
               ] as const
-            ).map(([name, label, typ, auto, hilfe]) => (
+            )
+              .filter(([name]) => !(name === "kennzeichen" && kontoFahrzeug))
+              .map(([name, label, typ, auto, hilfe]) => (
               <div key={name}>
                 <label htmlFor={name} className="label">
                   {label}
@@ -404,7 +455,7 @@ export function Buchung({ leistungen, vorauswahl, telefon }: { leistungen: Leist
                   name={name}
                   type={typ}
                   autoComplete={auto}
-                  defaultValue={wert(name)}
+                  defaultValue={wert(name) || (name === "name" ? konto?.name : name === "telefon" ? konto?.telefon : name === "email" ? konto?.email : "") || ""}
                   required
                   aria-invalid={fehler[name] ? true : undefined}
                   aria-describedby={`${name}-hinweis`}
@@ -417,12 +468,38 @@ export function Buchung({ leistungen, vorauswahl, telefon }: { leistungen: Leist
                 </p>
               </div>
             ))}
-            <div className="sm:col-span-2">
-              <label htmlFor="fahrzeug" className="label">
-                Fahrzeug <span className="font-normal text-grau">(optional)</span>
-              </label>
-              <input id="fahrzeug" name="fahrzeug" defaultValue={wert("fahrzeug")} placeholder="z. B. VW Golf 7, Diesel" className="feld" />
-            </div>
+            {konto?.fahrzeuge.length ? (
+              <fieldset className="sm:col-span-2">
+                <legend className="label">Ihr Fahrzeug</legend>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {[...konto.fahrzeuge, { id: "", kennzeichen: "", marke_modell: "", vollstaendig: false }].map((f) => (
+                    <label
+                      key={f.id || "neu"}
+                      className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-md px-4 py-2 ring-1 ${fahrzeugId === f.id ? "bg-white/[0.08] ring-grau" : "bg-flaeche ring-linie hover:ring-grau-hell"}`}
+                    >
+                      <input type="radio" name="fahrzeug-wahl" checked={fahrzeugId === f.id} onChange={() => setFahrzeugId(f.id)} className="accent-tinte" />
+                      <span className="min-w-0">
+                        <span className="zahlen block font-semibold">{f.id ? f.kennzeichen : "Anderes Fahrzeug"}</span>
+                        {f.marke_modell ? <span className="block text-sm text-grau">{f.marke_modell}</span> : null}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            ) : null}
+            {!kontoFahrzeug ? (
+              <div className="sm:col-span-2">
+                <label htmlFor="fahrzeug" className="label">
+                  Fahrzeug <span className="font-normal text-grau">(optional)</span>
+                </label>
+                <input id="fahrzeug" name="fahrzeug" defaultValue={wert("fahrzeug")} placeholder="z. B. VW Golf 7, Diesel" className="feld" />
+              </div>
+            ) : null}
+            {scheinNoetig ? (
+              <div className="sm:col-span-2">
+                <ScheinUpload fehler={fehler.schein} />
+              </div>
+            ) : null}
             <div className="sm:col-span-2">
               <label htmlFor="notiz" className="label">
                 Was sollen wir wissen? <span className="font-normal text-grau">(optional)</span>
@@ -434,6 +511,7 @@ export function Buchung({ leistungen, vorauswahl, telefon }: { leistungen: Leist
               <button type="submit" disabled={!uhrzeit || sendet} className="knopf knopf-rot w-full sm:w-auto sm:min-w-64">
                 {sendet ? "Wird gesendet …" : uhrzeit ? "Termin anfragen" : "Bitte zuerst eine Uhrzeit wählen"}
               </button>
+              {mitFestpreis && mehrkostenHinweis ? <p className="mt-3 max-w-xl text-sm">{mehrkostenHinweis}</p> : null}
               {gewaehltEng ? (
                 <p className="mt-3 max-w-xl text-sm">Die gewählte Zeit ist eigentlich belegt. Wir melden uns mit einer Zusage oder einem anderen Vorschlag.</p>
               ) : null}
@@ -483,6 +561,12 @@ export function Buchung({ leistungen, vorauswahl, telefon }: { leistungen: Leist
                 <dd className="zahlen">
                   {summenPreis(gewaehlt)}
                 </dd>
+              </div>
+            ) : null}
+            {mitFestpreis && mehrkostenHinweis ? (
+              <div>
+                <dt className="sr-only">Hinweis zum Preis</dt>
+                <dd className="text-sm text-grau">{mehrkostenHinweis}</dd>
               </div>
             ) : null}
             <div>

@@ -3,10 +3,12 @@ import { Senden } from "@/components/admin/formular";
 import { notFound } from "next/navigation";
 import { AblaufAmTermin } from "@/components/admin/ablauf-termin";
 import { AbholungBereich } from "@/components/admin/abholung";
+import { FormulareBereich } from "@/components/admin/formulare-bereich";
 import { AnnahmeFormular, AuftragBereich, KvAmTerminBereich } from "@/components/admin/auftrag";
 import { TerminAktionen } from "@/components/admin/termin-aktionen";
 import { TerminLoeschen } from "@/components/admin/termin-loeschen";
 import { AusDerWerkstatt } from "@/components/admin/werkstatt-meldungen";
+import { FahrzeugHinweis } from "@/components/admin/fahrzeug-hinweis";
 import { Marke } from "@/components/admin/ui";
 import { Karte, MobilKopf } from "@/components/mobil/teile";
 import { ablehnenAktion, absagenAktion, bestaetigenAktion, einplanenAktion, erledigtAktion, gegenvorschlagAktion, rechnungAusTermin, verschiebenAktion } from "@/lib/aktionen/termine";
@@ -52,6 +54,7 @@ export default async function AppTermin({ params }: { params: Promise<{ id: stri
         <Karte>
           <p className="text-lg font-semibold">{t.kunde?.name}</p>
           <p className="text-grau">{[t.fahrzeug?.kennzeichen, t.fahrzeug?.marke_modell].filter(Boolean).join(" · ")}</p>
+          <FahrzeugHinweis fahrzeugId={t.fahrzeug?.id} className="mt-2" />
           {t.notiz_kunde ? <p className="mt-2 whitespace-pre-line">„{t.notiz_kunde}“</p> : null}
           {t.notiz_intern ? <p className="mt-2 text-sm text-grau">Intern: {t.notiz_intern}</p> : null}
           {t.kunde?.telefon ? (
@@ -97,6 +100,12 @@ export default async function AppTermin({ params }: { params: Promise<{ id: stri
           </h2>
           <AuftragBereich t={t} ort="app" />
         </Karte>
+        {["abgelehnt", "storniert"].includes(t.status) ? null : (
+          <Karte>
+            <h2 className="mb-3 font-semibold">Formulare</h2>
+            <FormulareBereich terminId={t.id} />
+          </Karte>
+        )}
         {["abgelehnt", "storniert", "nicht_erschienen"].includes(t.status) ? null : (
           <Karte>
             <h2 className="mb-3 font-semibold">Ablaufplan</h2>

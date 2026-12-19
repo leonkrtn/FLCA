@@ -16,6 +16,9 @@ export const ENV = {
   vapidPublicKey: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "",
   vapidPrivateKey: process.env.VAPID_PRIVATE_KEY ?? "",
   cronSecret: process.env.CRON_SECRET ?? "",
+  // Zahlungsanbieter für Anzahlungen (sk_live_… bzw. sk_test_…) und das Signiergeheimnis seines Webhooks (whsec_…)
+  stripeSecretKey: process.env.STRIPE_SECRET_KEY ?? "",
+  stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET ?? "",
 };
 
 export const KONFIGURIERT = {
@@ -25,4 +28,5 @@ export const KONFIGURIERT = {
   mailEingang: Boolean(ENV.resendApiKey && ENV.mailFrom && ENV.resendWebhookSecret),
   push: Boolean(ENV.vapidPublicKey && ENV.vapidPrivateKey),
   cron: Boolean(ENV.cronSecret),
+  zahlung: Boolean(ENV.stripeSecretKey && ENV.stripeWebhookSecret),
 };

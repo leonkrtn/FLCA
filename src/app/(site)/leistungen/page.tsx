@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { LeistungenReiter } from "@/components/site/leistungen-reiter";
 import { AngebotsStreifen, LeistungsZeile, TafelKopf } from "@/components/site/preistafel";
+import { einstellungen } from "@/lib/einstellungen";
 import { KATEGORIEN, oeffentlicheLeistungen } from "@/lib/inhalte";
 
 export const revalidate = 300;
@@ -16,7 +17,7 @@ const ETIKETT = "text-[11px] font-semibold uppercase leading-none tracking-[0.16
  * (die stehen auf der Startseite) und ohne Trennstriche, nur Flächen und Abstand.
  */
 export default async function LeistungenSeite() {
-  const leistungen = await oeffentlicheLeistungen();
+  const [leistungen, e] = await Promise.all([oeffentlicheLeistungen(), einstellungen()]);
   const bereiche = Object.entries(KATEGORIEN)
     .map(([schluessel, name]) => ({
       schluessel,
@@ -56,6 +57,8 @@ export default async function LeistungenSeite() {
         }))}
       />
       <p className="mt-6 max-w-prose text-sm text-grau">Antippen für die Beschreibung. Mehreres auf einmal wählen Sie in der Terminanfrage.</p>
+      {/* Wunsch des Betreibers: Bei Festpreisen offen sagen, dass Abweichungen mehr kosten können (nur nach Rücksprache) */}
+      {e.buchung.mehrkostenHinweis ? <p className="mt-2 max-w-prose text-sm text-grau">{e.buchung.mehrkostenHinweis}</p> : null}
     </div>
   );
 }

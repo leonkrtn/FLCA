@@ -7,6 +7,9 @@ import { Absenden, Formular, Senden } from "@/components/admin/formular";
 import { NotizenAbschnitt } from "@/components/admin/notizen";
 import { TerminAktionen } from "@/components/admin/termin-aktionen";
 import { AusDerWerkstatt } from "@/components/admin/werkstatt-meldungen";
+import { OffenePraemie } from "@/components/admin/einloesung-knoepfe";
+import { FormulareBereich } from "@/components/admin/formulare-bereich";
+import { FahrzeugHinweis } from "@/components/admin/fahrzeug-hinweis";
 import { TerminKundeAendern } from "@/components/admin/termin-kunde-aendern";
 import { TerminLoeschen } from "@/components/admin/termin-loeschen";
 import { Abschnitt, Auswahl, Kopf, Marke, Textfeld } from "@/components/admin/ui";
@@ -36,6 +39,9 @@ import { db } from "@/lib/supabase/admin";
 import { TERMIN_TON } from "@/lib/status";
 import { freieRechnungen, kvsZumTermin, terminZusatz } from "@/lib/termin-daten";
 import { anfrageLage, einplanenVorgabe, STATUS_TEXT } from "@/lib/termine";
+import { offeneEinloesungen } from "@/lib/treue/daten";
+import { zahlungZumTermin } from "@/lib/zahlung/daten";
+import { ZAHLUNG_TEXT } from "@/lib/zahlung/regeln";
 import { berlinDatum, berlinUhrzeit } from "@/lib/zeit";
 
 export default async function TerminDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ kal?: string }> }) {
@@ -46,13 +52,16 @@ export default async function TerminDetail({ params, searchParams }: { params: P
   const t = await auftragLaden(id);
   if (!t) notFound();
   const mitRechnungen = darf(b.rolle, "rechnungen");
-  const [z, zuletzt, frei, lage, kvs, vorgabe] = await Promise.all([
+  const [z, zuletzt, frei, lage, kvs, vorgabe, praemien, zahlung] = await Promise.all([
     terminZusatz(id),
     darf(b.rolle, "kunden") ? kundenSuchen("", 8) : Promise.resolve([]),
     mitRechnungen ? freieRechnungen(t.kunde?.id ?? null) : Promise.resolve([]),
     t.status === "angefragt" ? anfrageLage(t) : Promise.resolve(undefined),
     mitRechnungen ? kvsZumTermin(id, t.kunde?.id ?? null) : Promise.resolve(null),
     t.beginn ? Promise.resolve(null) : einplanenVorgabe(t),
+    // Eingelöste Prämien des Kunden: beim Termin ausgeben oder in die Rechnung nehmen
+    darf(b.rolle, "kunden") ? offeneEinloesungen(t.kunde?.id) : Promise.resolve([]),
+    zahlungZumTermin(id),
   ]);
   const stand = auftragStand(t);
   const entwurf = z.rechnungen.find((r) => r.status === "entwurf" && !r.storno_zu);
@@ -102,7 +111,10 @@ export default async function TerminDetail({ params, searchParams }: { params: P
               <dt className="text-grau">E-Mail</dt>
               <dd className="break-all">{t.kunde?.email || "–"}</dd>
               <dt className="text-grau">Fahrzeug</dt>
-              <dd>{t.fahrzeug ? [t.fahrzeug.kennzeichen, t.fahrzeug.marke_modell].filter(Boolean).join(", ") : "–"}</dd>
+              <dd>
+                {t.fahrzeug ? [t.fahrzeug.kennzeichen, t.fahrzeug.marke_modell].filter(Boolean).join(", ") : "–"}
+                <FahrzeugHinweis fahrzeugId={t.fahrzeug?.id} kundeId={darf(b.rolle, "kunden") ? t.kunde?.id : null} className="mt-1" />
+              </dd>
               {angebotPreise.length ? (
                 <>
                   <dt className="text-grau">Angebot</dt>
@@ -124,6 +136,16 @@ export default async function TerminDetail({ params, searchParams }: { params: P
                   </dd>
                 </>
               ) : null}
+              {zahlung ? (
+                <>
+                  <dt className="text-grau">Anzahlung</dt>
+                  <dd>
+                    <span className="tabular-nums">{euro(zahlung.betrag_cent ?? zahlung.anzahlung_cent)}</span> · {ZAHLUNG_TEXT[zahlung.status]}
+                    {zahlung.art === "voll" ? " (voller Betrag vorab)" : ""}
+                    {zahlung.status === "offen" && zahlung.faellig_bis ? <span className="text-grau"> · bis {datumZeit(zahlung.faellig_bis)}</span> : null}
+                  </dd>
+                </>
+              ) : null}
               {t.notiz_kunde ? (
                 <>
                   <dt className="text-grau">Nachricht</dt>
@@ -132,11 +154,27 @@ export default async function TerminDetail({ params, searchParams }: { params: P
               ) : null}
             </dl>
             {darf(b.rolle, "kunden") ? <TerminKundeAendern hatKunde={Boolean(t.kunde)} zuletzt={zuletzt} aktion={kundeVerknuepfen.bind(null, t.id)} /> : null}
+            {praemien.length ? (
+              <div className="mt-4 border-t border-linie pt-3">
+                <p className="mb-1 text-sm font-semibold">Eingelöste Prämie{praemien.length > 1 ? "n" : ""} des Kunden</p>
+                <ul className="-mx-4 divide-y divide-linie md:-mx-6">
+                  {praemien.map((x) => (
+                    <OffenePraemie key={x.id} e={x} />
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </Abschnitt>
 
           <Abschnitt titel="Werkstattauftrag">
             <AuftragBereich t={t} ort="admin" kal={kal} />
           </Abschnitt>
+
+          {["abgelehnt", "storniert"].includes(t.status) ? null : (
+            <Abschnitt titel="Formulare">
+              <FormulareBereich terminId={t.id} />
+            </Abschnitt>
+          )}
 
           {["abgelehnt", "storniert", "nicht_erschienen"].includes(t.status) ? null : (
             <Abschnitt titel="Ablaufplan">

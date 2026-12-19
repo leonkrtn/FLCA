@@ -41,7 +41,7 @@ export default async function Startseite() {
         für den Besuch braucht. Bewusst ohne Werbe-Unterzeile und Sterne: konkrete Angaben wirken echt, Floskeln nicht.
         Auf dem Telefon um die feste Leiste unten kürzer, sonst verschwindet die Leiste mit der Adresse dahinter.
       */}
-      <section className="relative isolate -mt-16 flex min-h-[calc(100svh-4.75rem-env(safe-area-inset-bottom))] flex-col overflow-hidden bg-graphit text-hell md:min-h-[100svh]">
+      <section className="relative isolate -mt-16 flex min-h-[calc(100svh-5.25rem-env(safe-area-inset-bottom))] flex-col overflow-hidden bg-graphit text-hell md:min-h-[100svh]">
         <Image src={eigenesBild ?? halle} alt="" fill priority sizes="100vw" className="-z-20 object-cover object-[center_62%]" />
         {eigenesVideo ? (
           <video
@@ -65,11 +65,16 @@ export default async function Startseite() {
             {f.inhaber}, {f.titel}
           </p>
           <h1 className="schmal mt-4 max-w-3xl text-[3.4rem] leading-[0.92] sm:text-7xl md:text-8xl">Kfz-Werkstatt in {f.ort}</h1>
+          {/* Wunsch des Betreibers: Die Terminanfrage soll das Erste sein, was man nach Name und Ort sieht. */}
+          <Link href="/termin" className="knopf knopf-rot schmal mt-10 min-h-16 self-start px-10 text-2xl md:min-h-18 md:px-12 md:text-3xl">
+            Termin anfragen
+            <Pfeil className="size-6" />
+          </Link>
         </div>
 
         {/*
-          Schmale Leiste im Stil der Kopfzeile, das Foto scheint durch. Nur Adresse und ob gerade offen ist: Telefon,
-          heutige Zeiten und „Termin anfragen“ stehen schon im Kopf bzw. auf dem Telefon in der festen Leiste unten.
+          Schmale Leiste im Stil der Kopfzeile, das Foto scheint durch. Nur Adresse und ob gerade offen ist: Telefon und
+          heutige Zeiten stehen schon im Kopf, „Termin anfragen“ groß darüber und auf dem Telefon in der festen Leiste unten.
         */}
         <div className="border-t border-white/10 bg-black/40 backdrop-blur-xl">
           <div className="rand flex min-h-14 flex-wrap items-center gap-x-8 gap-y-1 py-3 text-sm text-hell/85 md:text-base">

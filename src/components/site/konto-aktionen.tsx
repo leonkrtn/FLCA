@@ -1,0 +1,289 @@
+"use client";
+
+import { useActionState, useEffect, useRef, useState } from "react";
+import { ScheinUpload } from "@/components/site/schein-upload";
+import {
+  abmelden,
+  kontoDatenSpeichern,
+  kontoFahrzeugAnlegen,
+  kontoPraemieEinloesen,
+  kontoScheinHochladen,
+  kontoTerminAbsagen,
+  kontoTerminVerschieben,
+} from "@/lib/aktionen/konto";
+import { type Ergebnis, LEER } from "@/lib/forms";
+
+/** Knöpfe und Formulare des Kundenkontos (Website-Stil, ohne die Formularhelfer der Verwaltung). */
+
+function Meldung({ e }: { e: Ergebnis }) {
+  if (!e.meldung) return null;
+  return (
+    <p role={e.status === "fehler" ? "alert" : "status"} className={`w-full ${e.status === "fehler" ? "text-fehler" : "font-semibold"}`}>
+      {e.meldung}
+    </p>
+  );
+}
+
+export function TerminAbsagen({ terminId }: { terminId: string }) {
+  const [frage, setFrage] = useState(false);
+  const [zustand, aktion, laeuft] = useActionState(kontoTerminAbsagen.bind(null, terminId), LEER);
+  if (zustand.status === "ok") return <Meldung e={zustand} />;
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      {frage ? (
+        <form action={aktion} className="knopfreihe items-center">
+          <span className="font-semibold">Wirklich absagen?</span>
+          <button type="submit" disabled={laeuft} className="knopf knopf-dunkel">
+            {laeuft ? "Wird abgesagt …" : "Ja, absagen"}
+          </button>
+          <button type="button" onClick={() => setFrage(false)} className="knopf knopf-rahmen">
+            Nein
+          </button>
+        </form>
+      ) : (
+        <button type="button" onClick={() => setFrage(true)} className="knopf knopf-rahmen">
+          Absagen
+        </button>
+      )}
+      {zustand.status === "fehler" ? <Meldung e={zustand} /> : null}
+    </div>
+  );
+}
+
+type Tag = { datum: string; slots: string[] };
+const heute = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(new Date());
+const wt = new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "UTC" });
+const alsDatum = (d: string) => new Date(`${d}T12:00:00Z`);
+
+/** Neue Zeit wählen: nur freie Zeiten (keine Anfrage auf belegte), die nächsten drei Wochen. */
+export function TerminVerschieben({ terminId }: { terminId: string }) {
+  const [offen, setOffen] = useState(false);
+  const [tage, setTage] = useState<Tag[] | null>(null);
+  const [ladeFehler, setLadeFehler] = useState("");
+  const [datum, setDatum] = useState("");
+  const [uhrzeit, setUhrzeit] = useState("");
+  const [zustand, aktion, laeuft] = useActionState(kontoTerminVerschieben.bind(null, terminId), LEER);
+  const geladen = useRef(false);
+
+  useEffect(() => {
+    if (!offen || geladen.current) return;
+    geladen.current = true;
+    fetch(`/api/termine/frei?termin=${terminId}&von=${heute()}&tage=21`, { cache: "no-store" })
+      .then((r) => (r.ok ? (r.json() as Promise<{ tage: Tag[] }>) : Promise.reject()))
+      .then((j) => {
+        const mitZeit = j.tage.filter((t) => t.slots.length);
+        setTage(mitZeit);
+        setDatum(mitZeit[0]?.datum ?? "");
+      })
+      .catch(() => setLadeFehler("Die freien Zeiten konnten nicht geladen werden. Bitte später noch einmal oder rufen Sie an."));
+  }, [offen, terminId]);
+
+  if (zustand.status === "ok") return <Meldung e={zustand} />;
+  if (!offen) {
+    return (
+      <button type="button" onClick={() => setOffen(true)} className="knopf knopf-rahmen">
+        Verschieben
+      </button>
+    );
+  }
+  const tag = tage?.find((t) => t.datum === datum);
+  return (
+    <form action={aktion} className="grid w-full gap-4">
+      <input type="hidden" name="datum" value={datum} />
+      <input type="hidden" name="uhrzeit" value={uhrzeit} />
+      {ladeFehler ? <p className="text-fehler">{ladeFehler}</p> : null}
+      {tage === null && !ladeFehler ? <div className="skelett h-12 rounded-md" aria-hidden /> : null}
+      {tage && !tage.length ? <p>In den nächsten Wochen ist online nichts frei. Bitte rufen Sie uns an.</p> : null}
+      {tage?.length ? (
+        <>
+          <div>
+            <label htmlFor={`tag-${terminId}`} className="label">
+              Tag
+            </label>
+            <select
+              id={`tag-${terminId}`}
+              value={datum}
+              onChange={(e) => {
+                setDatum(e.target.value);
+                setUhrzeit("");
+              }}
+              className="feld"
+            >
+              {tage.map((t) => (
+                <option key={t.datum} value={t.datum}>
+                  {wt.format(alsDatum(t.datum))} ({t.slots.length} frei)
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6" role="listbox" aria-label="Uhrzeit wählen">
+            {tag?.slots.map((z) => (
+              <button
+                key={z}
+                type="button"
+                role="option"
+                aria-selected={z === uhrzeit}
+                onClick={() => setUhrzeit(z)}
+                className={`zahlen min-h-12 rounded-md border transition-colors ${z === uhrzeit ? "border-grau bg-white/[0.08]" : "border-linie bg-flaeche hover:border-tinte"}`}
+              >
+                {z}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : null}
+      <div className="knopfreihe">
+        <button type="submit" disabled={!uhrzeit || laeuft} className={`knopf knopf-rot ${!uhrzeit ? "opacity-60" : ""}`}>
+          {laeuft ? "Wird verschoben …" : uhrzeit ? `Auf ${uhrzeit} Uhr verschieben` : "Zeit wählen"}
+        </button>
+        <button type="button" onClick={() => setOffen(false)} className="knopf knopf-rahmen">
+          Abbrechen
+        </button>
+      </div>
+      {zustand.status === "fehler" ? <Meldung e={zustand} /> : null}
+    </form>
+  );
+}
+
+export function FahrzeugAnlegen() {
+  const [offen, setOffen] = useState(false);
+  const [zustand, aktion, laeuft] = useActionState(kontoFahrzeugAnlegen, LEER);
+  if (!offen) {
+    return (
+      <div className="grid gap-3">
+        {zustand.status === "ok" ? <Meldung e={zustand} /> : null}
+        <button type="button" onClick={() => setOffen(true)} className="knopf knopf-rahmen justify-self-start">
+          Fahrzeug hinzufügen
+        </button>
+      </div>
+    );
+  }
+  if (zustand.status === "ok") {
+    return (
+      <div className="grid gap-3">
+        <Meldung e={zustand} />
+      </div>
+    );
+  }
+  return (
+    <form action={aktion} className="grid max-w-xl gap-4 rounded-lg bg-flaeche p-5" key={zustand.versuch}>
+      <div>
+        <label htmlFor="kennzeichen" className="label">
+          Kennzeichen
+        </label>
+        <input id="kennzeichen" name="kennzeichen" required autoCapitalize="characters" defaultValue={zustand.werte?.kennzeichen} className="feld uppercase" />
+        {zustand.fehler?.kennzeichen ? <p className="mt-1 text-sm text-fehler">{zustand.fehler.kennzeichen}</p> : null}
+      </div>
+      <div>
+        <label htmlFor="fahrzeug" className="label">
+          Marke und Modell
+        </label>
+        <input id="fahrzeug" name="fahrzeug" defaultValue={zustand.werte?.fahrzeug} placeholder="z. B. VW Golf 7" className="feld" />
+      </div>
+      <div>
+        <p className="label">Fahrzeugschein (Teil I)</p>
+        <p className="mb-2 text-sm text-grau">Wir übernehmen FIN, Schlüsselnummern und Motorkennbuchstaben und löschen das Foto danach.</p>
+        <ScheinUpload pflicht={false} fehler={zustand.fehler?.schein} id="schein-neu" />
+      </div>
+      <div className="knopfreihe">
+        <button type="submit" disabled={laeuft} className="knopf knopf-rot">
+          {laeuft ? "Wird gespeichert …" : "Fahrzeug speichern"}
+        </button>
+        <button type="button" onClick={() => setOffen(false)} className="knopf knopf-rahmen">
+          Abbrechen
+        </button>
+      </div>
+      {zustand.status === "fehler" ? <Meldung e={zustand} /> : null}
+    </form>
+  );
+}
+
+export function ScheinNachreichen({ fahrzeugId }: { fahrzeugId: string }) {
+  const [zustand, aktion, laeuft] = useActionState(kontoScheinHochladen.bind(null, fahrzeugId), LEER);
+  if (zustand.status === "ok") return <Meldung e={zustand} />;
+  return (
+    <form action={aktion} className="grid gap-3">
+      <ScheinUpload id={`schein-${fahrzeugId}`} />
+      <button type="submit" disabled={laeuft} className="knopf knopf-dunkel justify-self-start">
+        {laeuft ? "Wird gesendet …" : "Fahrzeugschein senden"}
+      </button>
+      {zustand.status === "fehler" ? <Meldung e={zustand} /> : null}
+    </form>
+  );
+}
+
+export function PraemieEinloesen({ praemieId, name, punkte, moeglich }: { praemieId: string; name: string; punkte: number; moeglich: boolean }) {
+  const [frage, setFrage] = useState(false);
+  const [zustand, aktion, laeuft] = useActionState(kontoPraemieEinloesen.bind(null, praemieId), LEER);
+  if (zustand.status === "ok") return <Meldung e={zustand} />;
+  if (!moeglich) return <p className="text-sm text-grau">Noch nicht genug Punkte</p>;
+  return (
+    <div className="grid gap-2">
+      {frage ? (
+        <form action={aktion} className="knopfreihe items-center">
+          <span className="text-sm">
+            {punkte.toLocaleString("de-DE")} Punkte für „{name}“ einlösen?
+          </span>
+          <button type="submit" disabled={laeuft} className="knopf knopf-rot">
+            {laeuft ? "Wird eingelöst …" : "Einlösen"}
+          </button>
+          <button type="button" onClick={() => setFrage(false)} className="knopf knopf-rahmen">
+            Nein
+          </button>
+        </form>
+      ) : (
+        <button type="button" onClick={() => setFrage(true)} className="knopf knopf-dunkel justify-self-start" data-nutzung="Prämie einlösen">
+          Einlösen
+        </button>
+      )}
+      {zustand.status === "fehler" ? <Meldung e={zustand} /> : null}
+    </div>
+  );
+}
+
+type Daten = { name: string; telefon: string; strasse: string; plz: string; ort: string };
+
+export function DatenFormular({ daten, email, neu }: { daten: Daten; email: string; neu: boolean }) {
+  const [zustand, aktion, laeuft] = useActionState(kontoDatenSpeichern, LEER);
+  const w = (k: keyof Daten) => (zustand.werte?.[k] as string | undefined) ?? daten[k];
+  const feld = (k: keyof Daten, label: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+    <div>
+      <label htmlFor={k} className="label">
+        {label}
+      </label>
+      <input id={k} name={k} defaultValue={w(k)} aria-invalid={zustand.fehler?.[k] ? true : undefined} className="feld" {...extra} />
+      {zustand.fehler?.[k] ? <p className="mt-1 text-sm text-fehler">{zustand.fehler[k]}</p> : null}
+    </div>
+  );
+  return (
+    <form action={aktion} className="grid max-w-xl gap-4" key={zustand.versuch}>
+      {neu ? <input type="hidden" name="neu" value="1" /> : null}
+      {feld("name", "Name", { required: true, autoComplete: "name" })}
+      <div>
+        <p className="label">E-Mail</p>
+        <p className="py-2">{email}</p>
+        <p className="text-sm text-grau">Mit dieser Adresse melden Sie sich an. Ändern können wir sie für Sie, rufen Sie uns kurz an.</p>
+      </div>
+      {feld("telefon", "Telefon", { type: "tel", autoComplete: "tel" })}
+      {feld("strasse", "Straße und Hausnummer", { autoComplete: "street-address" })}
+      <div className="grid grid-cols-[8rem_minmax(0,1fr)] gap-3">
+        {feld("plz", "PLZ", { inputMode: "numeric", autoComplete: "postal-code" })}
+        {feld("ort", "Ort", { autoComplete: "address-level2" })}
+      </div>
+      <button type="submit" disabled={laeuft} className="knopf knopf-rot justify-self-start">
+        {laeuft ? "Wird gespeichert …" : neu ? "Weiter" : "Speichern"}
+      </button>
+      <Meldung e={zustand} />
+    </form>
+  );
+}
+
+export function AbmeldenKnopf() {
+  return (
+    <form action={abmelden}>
+      <button type="submit" className="knopf knopf-rahmen">
+        Abmelden
+      </button>
+    </form>
+  );
+}

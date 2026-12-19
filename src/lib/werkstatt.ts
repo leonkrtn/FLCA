@@ -96,7 +96,21 @@ export async function freieAuftraege(profil: string, tage = 2): Promise<Geplante
 }
 
 export type FahrzeugAkte = {
-  fahrzeug: { kennzeichen: string; marke_modell: string; fin: string; km_stand: number | null; erstzulassung?: string } | null;
+  fahrzeug: {
+    kennzeichen: string;
+    marke_modell: string;
+    fin: string;
+    km_stand: number | null;
+    erstzulassung?: string;
+    hsn?: string;
+    tsn?: string;
+    motorcode?: string;
+    leistung_kw?: number | null;
+    kraftstoff?: string;
+    getriebe?: string;
+    oel_spezifikation?: string;
+    reifengroesse?: string;
+  } | null;
   frueher: { id: string; beginn: string; leistung_name: string; km_stand: number | null }[];
 };
 
@@ -108,4 +122,43 @@ export async function fahrzeugAkte(fahrzeugId: string | null, ohne: string): Pro
     db().from("termine").select("id, beginn, leistung_name, km_stand").eq("fahrzeug_id", fahrzeugId).eq("status", "erledigt").neq("id", ohne).order("beginn", { ascending: false }).limit(10),
   ]);
   return { fahrzeug: (f as FahrzeugAkte["fahrzeug"]) ?? null, frueher: (t ?? []) as FahrzeugAkte["frueher"] };
+}
+
+// ---------------------------------------------------------------------------
+// Formulare am Auftrag: Protokolle von Achsvermessung, AU, Fehlerspeicher … als Foto oder PDF
+// ---------------------------------------------------------------------------
+
+export type AuftragFormular = { id: string; termin_id: string; art: string; pfad: string; fuer_kunde: boolean; erstellt_am: string; profil?: { name: string } | null };
+
+/** Formulare eines Auftrags (ohne Migration „kundenkonto“ leer). */
+export async function formulareLaden(terminId: string): Promise<AuftragFormular[]> {
+  const { data, error } = await dbRoh()
+    .from("auftrag_formulare")
+    .select("id, termin_id, art, pfad, fuer_kunde, erstellt_am, profil:profile(name)")
+    .eq("termin_id", terminId)
+    .order("erstellt_am");
+  // Tabelle fehlt (Migration noch nicht ausgeführt): wie ohne Formulare
+  if (error?.code === "42P01" || error?.code === "PGRST205") return [];
+  if (error) throw new DbFehler(error, { tabelle: "auftrag_formulare" });
+  return (data ?? []) as unknown as AuftragFormular[];
+}
+
+export async function formularAnlegen(a: { terminId: string; art: string; pfad: string; fuerKunde: boolean; von: string }): Promise<void> {
+  await db().from("auftrag_formulare").insert({ termin_id: a.terminId, art: a.art, pfad: a.pfad, fuer_kunde: a.fuerKunde, erstellt_von: a.von });
+}
+
+export async function formularAendern(id: string, fuerKunde: boolean): Promise<string | null> {
+  const { data } = await db().from("auftrag_formulare").update({ fuer_kunde: fuerKunde }).eq("id", id).select("termin_id").maybeSingle();
+  return (data?.termin_id as string | undefined) ?? null;
+}
+
+/** Löscht Eintrag und Datei (Rechte vorher über `formularTermin` prüfen). */
+export async function formularLoeschen(id: string): Promise<void> {
+  const { data } = await db().from("auftrag_formulare").delete().eq("id", id).select("pfad").maybeSingle();
+  if (data?.pfad) await db().storage.from("auftragsfotos").remove([data.pfad as string]);
+}
+
+export async function formularTermin(id: string): Promise<{ termin_id: string; pfad: string; art: string; fuer_kunde: boolean } | null> {
+  const { data } = await db().from("auftrag_formulare").select("termin_id, pfad, art, fuer_kunde").eq("id", id).maybeSingle();
+  return (data as { termin_id: string; pfad: string; art: string; fuer_kunde: boolean } | null) ?? null;
 }

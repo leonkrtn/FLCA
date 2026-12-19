@@ -6,6 +6,8 @@ import { imLimit } from "@/lib/limit";
 import { anfrageStellen, TerminFehler } from "@/lib/termine";
 import { istDatum } from "@/lib/zeit";
 import { datumLangText, zeit } from "@/lib/format";
+import { scheinImEingang, scheinNoetig } from "@/lib/fahrzeugschein";
+import { aktuellesKonto } from "@/lib/konto/sitzung";
 
 export async function anfrageSenden(_vorher: Ergebnis, formData: FormData): Promise<Ergebnis> {
   return sicher(formData, async () => {
@@ -19,7 +21,10 @@ export async function anfrageSenden(_vorher: Ergebnis, formData: FormData): Prom
       kennzeichen: text(formData, "kennzeichen", 16),
       fahrzeug: text(formData, "fahrzeug", 120),
       notiz: text(formData, "notiz", 1500),
+      fahrzeugId: text(formData, "fahrzeug_id", 40) || undefined,
+      scheinPfad: text(formData, "schein", 80) || undefined,
     };
+    const konto = await aktuellesKonto();
 
     const fehler: Record<string, string> = {};
     if (!eingabe.leistungIds.length) fehler.zeit = "Bitte zuerst eine Leistung wählen.";
@@ -31,6 +36,11 @@ export async function anfrageSenden(_vorher: Ergebnis, formData: FormData): Prom
       fehler.kennzeichen = "Bitte das Kennzeichen angeben, z. B. OF-AB 123.";
     }
     if (!istDatum(eingabe.datum) || !/^\d{2}:\d{2}$/.test(eingabe.uhrzeit)) fehler.zeit ??= "Bitte einen Termin auswählen.";
+    // Fahrzeugschein: Pflicht, außer angemeldet mit einem eigenen Fahrzeug, das schon alle Angaben hat
+    if (await scheinNoetig(konto?.kunde.id, eingabe.fahrzeugId)) {
+      if (!eingabe.scheinPfad) fehler.schein = "Bitte ein Foto oder PDF Ihres Fahrzeugscheins hochladen.";
+      else if (!(await scheinImEingang(eingabe.scheinPfad))) fehler.schein = "Der Fahrzeugschein ist nicht angekommen. Bitte noch einmal hochladen.";
+    }
     if (Object.keys(fehler).length) return { status: "fehler", fehler, werte: werteAus(formData), versuch: Date.now() };
 
     if (istSpam(formData)) return { status: "ok", daten: { spam: true } };
@@ -45,7 +55,7 @@ export async function anfrageSenden(_vorher: Ergebnis, formData: FormData): Prom
     }
 
     try {
-      const termin = await anfrageStellen(eingabe);
+      const termin = await anfrageStellen({ ...eingabe, kontoKundeId: konto?.kunde.id });
       return {
         status: "ok",
         daten: { token: termin.token, leistung: termin.leistung_name, wann: `${datumLangText(termin.beginn)}, ${zeit(termin.beginn)} Uhr`, email: eingabe.email, frei: termin.wunschzeit_frei !== false },

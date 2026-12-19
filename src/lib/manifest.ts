@@ -1,11 +1,18 @@
 /** Web-App-Manifest je Bereich. Eigenes Icon, eigener Name, eigene Startseite auf dem Home-Bildschirm. */
-export function manifest(art: "app" | "team") {
-  const app = art === "app";
+const TEXTE = {
+  app: { name: "FLC Werkstatt", kurz: "Werkstatt", beschreibung: "Termine, Anfragen und Rechnungen von FLC Automotive", farbe: "#ecebe7" },
+  team: { name: "FLC Team", kurz: "FLC Team", beschreibung: "Arbeitszeiten, Aufträge und Urlaub bei FLC Automotive", farbe: "#ffffff" },
+  // Kundenkonto im dunklen Stil der Website
+  konto: { name: "FLC Automotive", kurz: "FLC Konto", beschreibung: "Ihre Termine, Rechnungen, Fahrzeuge und Punkte bei FLC Automotive", farbe: "#0b0b0c" },
+};
+
+export function manifest(art: "app" | "team" | "konto") {
+  const t = TEXTE[art];
   return Response.json(
     {
-      name: app ? "FLC Werkstatt" : "FLC Team",
-      short_name: app ? "Werkstatt" : "FLC Team",
-      description: app ? "Termine, Anfragen und Rechnungen von FLC Automotive" : "Arbeitszeiten, Aufträge und Urlaub bei FLC Automotive",
+      name: t.name,
+      short_name: t.kurz,
+      description: t.beschreibung,
       id: `/${art}`,
       start_url: `/${art}`,
       // Bereich ist die ganze Seite, nicht nur /app bzw. /team: Führt ein Link aus dem Bereich heraus
@@ -17,8 +24,8 @@ export function manifest(art: "app" | "team") {
       orientation: "portrait",
       // Wie der Seitengrund und der Kopf der App, damit Statusleiste und Startbild nahtlos anschließen
       // (Team-App weiß, Werkstatt-App hallengrau). Wirkt auf dem iPhone erst nach Neuinstallation.
-      background_color: app ? "#ecebe7" : "#ffffff",
-      theme_color: app ? "#ecebe7" : "#ffffff",
+      background_color: t.farbe,
+      theme_color: t.farbe,
       lang: "de",
       icons: [
         { src: `/icons/${art}-192.png`, sizes: "192x192", type: "image/png" },

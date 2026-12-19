@@ -1,14 +1,16 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { KONFIGURIERT } from "@/lib/env";
 import { db } from "@/lib/supabase/admin";
+import { aktuellesKonto } from "@/lib/konto/sitzung";
 import { kvPerToken } from "@/lib/rechnung/kostenvoranschlaege";
-import { bedarfAusPositionen, freieTermine, gesamtDauer, MAX_LEISTUNGEN } from "@/lib/termine";
+import { bedarfAusPositionen, freieTermine, gesamtDauer, istGeplant, leistungIdsVon, MAX_LEISTUNGEN, terminLaden, terminLeistungen } from "@/lib/termine";
 import { istDatum } from "@/lib/zeit";
 
 /**
  * GET /api/termine/frei?leistung=<slug|id>[,<slug|id>…]&von=YYYY-MM-DD&tage=14 – freie Startzeiten je Tag.
  * Mehrere Leistungen werden nacheinander erledigt, gesucht wird also ein Zeitraum für die Summe der Dauern.
  * Mit ?kv=<Token> statt ?leistung: freie Zeiten für einen angenommenen Kostenvoranschlag (Kundenlink).
+ * Mit ?termin=<id>: freie Zeiten zum Verschieben eines eigenen Termins im Kundenkonto (nur angemeldet).
  */
 export async function GET(request: NextRequest) {
   const p = request.nextUrl.searchParams;
@@ -16,8 +18,19 @@ export async function GET(request: NextRequest) {
   const tage = Math.min(Math.max(Number(p.get("tage")) || 14, 1), 31);
   const schluessel = p.get("leistung") ?? "";
   const kvToken = p.get("kv") ?? "";
-  if (!istDatum(von) || (!schluessel && !kvToken)) return NextResponse.json({ fehler: "Parameter fehlen" }, { status: 400 });
+  const terminId = p.get("termin") ?? "";
+  if (!istDatum(von) || (!schluessel && !kvToken && !terminId)) return NextResponse.json({ fehler: "Parameter fehlen" }, { status: 400 });
   if (!KONFIGURIERT.supabaseAdmin) return NextResponse.json({ tage: [] });
+
+  if (terminId) {
+    const konto = await aktuellesKonto();
+    const t = konto && /^[0-9a-f-]{36}$/.test(terminId) ? await terminLaden(terminId) : null;
+    if (!t || !konto || t.kunde?.id !== konto.kunde.id || !istGeplant(t)) return NextResponse.json({ fehler: "Nicht gefunden" }, { status: 404 });
+    const leistungen = await terminLeistungen(leistungIdsVon(t));
+    // Ohne Leistungen aus der Preisliste zählt die bisherige Dauer des Termins
+    const dauer = leistungen.length ? gesamtDauer(leistungen) : Math.round((new Date(t.ende).getTime() - new Date(t.beginn).getTime()) / 60000);
+    return NextResponse.json({ tage: await freieTermine({ dauer_min: dauer, ids: leistungen.map((l) => l.id) }, von, tage) }, { headers: { "cache-control": "no-store" } });
+  }
 
   if (kvToken) {
     const kv = await kvPerToken(kvToken);

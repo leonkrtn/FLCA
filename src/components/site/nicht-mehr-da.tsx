@@ -6,9 +6,9 @@ import { telHref } from "@/lib/format";
  * Kundenlink ins Leere: Termin oder Kostenvoranschlag gibt es nicht mehr (gelöscht, Link vertippt). Der Kunde
  * kam aus einer Mail von uns, deshalb kein nacktes „404“, sondern eine freundliche Erklärung und ein Weg weiter.
  */
-export async function NichtMehrDa({ was }: { was: "Termin" | "Kostenvoranschlag" }) {
+export async function NichtMehrDa({ was }: { was: "Termin" | "Kostenvoranschlag" | "Zahlungslink" }) {
   const { firma, buchung } = await einstellungen();
-  const artikel = was === "Termin" ? "Dieser Termin" : "Dieser Kostenvoranschlag";
+  const artikel = { Termin: "Dieser Termin", Kostenvoranschlag: "Dieser Kostenvoranschlag", Zahlungslink: "Dieser Zahlungslink" }[was];
   return (
     <div className="rand flex min-h-[60dvh] flex-col justify-center pb-24 pt-8 *:max-w-2xl md:pt-14">
       <p className="mb-2 text-sm font-medium uppercase tracking-[0.14em] text-grau">Ihr {was}</p>

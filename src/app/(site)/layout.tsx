@@ -13,7 +13,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   const e = await einstellungen();
   return (
     <div className="dunkel min-h-dvh">
-      <Kopf module={e.module} telefon={e.firma.telefon} oeffnungszeiten={e.oeffnungszeiten} />
+      <Kopf module={e.module} konto={e.kundenkonto.aktiv} telefon={e.firma.telefon} oeffnungszeiten={e.oeffnungszeiten} />
       <main>{children}</main>
       <Fuss e={e} />
       <NachTastatur />

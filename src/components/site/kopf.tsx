@@ -11,6 +11,7 @@ const NAV = [
   { href: "/leistungen", label: "Leistungen" },
   { href: "/karriere", label: "Karriere" },
   { href: "/#anfahrt", label: "Anfahrt" },
+  { href: "/konto", label: "Kundenkonto" },
 ];
 
 /** „Heute 08:30–13:00, 14:00–18:00“ bzw. „Heute geschlossen“. */
@@ -20,8 +21,19 @@ function heuteText(o: Einstellungen["oeffnungszeiten"]): string {
 }
 
 /** Kopfzeile. Auf dem Telefon nur Logo, „Termin“ und der Menüknopf (`MobilMenue`). */
-export function Kopf({ module, telefon, oeffnungszeiten }: { module: { karriere: boolean }; telefon: string; oeffnungszeiten: Einstellungen["oeffnungszeiten"] }) {
-  const nav = NAV.filter((n) => n.href !== "/karriere" || module.karriere);
+export function Kopf({
+  module,
+  konto,
+  telefon,
+  oeffnungszeiten,
+}: {
+  module: { karriere: boolean };
+  /** Kundenkonto eingeschaltet (Einstellungen → Kundenkonto und Treue) */
+  konto: boolean;
+  telefon: string;
+  oeffnungszeiten: Einstellungen["oeffnungszeiten"];
+}) {
+  const nav = NAV.filter((n) => (n.href !== "/karriere" || module.karriere) && (n.href !== "/konto" || konto));
   return (
     <header className="sticky top-0 z-40 border-b border-white/5 bg-black/40 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
       <div className="rand flex h-16 items-center justify-between gap-4">

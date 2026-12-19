@@ -13,6 +13,7 @@ const ENDUNGEN: Record<string, string> = {
   "image/heic": "heic",
   "video/mp4": "mp4",
   "video/webm": "webm",
+  "application/pdf": "pdf",
 };
 
 /**
@@ -29,6 +30,8 @@ export async function uploadAdresse(
   if (bucket === "website" && !darf(b.rolle, "website") && !darf(b.rolle, "angebote")) return { ok: false, meldung: "Dafür fehlt Ihnen die Berechtigung." };
   // Videos der Schulung kommen als Link (YouTube, Vimeo), nicht in den Speicher
   if (!ENDUNGEN[typ] || (bucket !== "website" && typ.startsWith("video/"))) return { ok: false, meldung: "Dieses Dateiformat geht nicht." };
+  // PDF nur für Formulare am Auftrag (Ausdruck der Achsvermessung, AU-Protokoll), nicht für Website und Schulung
+  if (typ === "application/pdf" && (bucket !== "auftragsfotos" || ordner !== "formulare")) return { ok: false, meldung: "Dieses Dateiformat geht nicht." };
   const sauber = ordner.replace(/[^a-z0-9-]/gi, "").slice(0, 40) || "allgemein";
   const pfad = `${sauber}/${randomUUID()}.${ENDUNGEN[typ]}`;
   const { data, error } = await db().storage.from(bucket).createSignedUploadUrl(pfad);

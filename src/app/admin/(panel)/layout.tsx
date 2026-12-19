@@ -84,7 +84,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         { href: "/admin/ablaufplaene", text: "Ablaufpläne", recht: "termine" },
       ],
     },
-    { href: "/admin/kunden", text: "Kunden", recht: "kunden", gruppe: "Werkstatt" },
+    {
+      text: "Kunden",
+      gruppe: "Werkstatt",
+      kinder: [
+        { href: "/admin/kunden", text: "Kartei", recht: "kunden" },
+        { href: "/admin/fahrzeugdaten", text: "Fahrzeugdaten fehlen", recht: "kunden" },
+        { href: "/admin/praemien", text: "Prämien", recht: "kunden" },
+      ],
+    },
     { href: "/admin/einlagerung", text: "Einlagerung", recht: "einlagerung", modul: "einlagerung", gruppe: "Werkstatt" },
     {
       text: "Rechnungen",

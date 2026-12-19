@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { type Ergebnis, ja } from "@/lib/forms";
+import { type Ergebnis, ja, text } from "@/lib/forms";
+import { scheinFuerAuftragNoetig, scheinImEingang, scheinZumFahrzeug } from "@/lib/fahrzeugschein";
+import { weich } from "@/lib/fehler";
 import { istSystemfehler } from "@/lib/fehler";
 import { sicher } from "@/lib/sicher";
 import { imLimit } from "@/lib/limit";
@@ -20,8 +22,14 @@ export async function kundeAntwortet(token: string, antwort: "angenommen" | "abg
       if (!fd || !ja(fd, "einverstanden")) return { status: "fehler", meldung: "Bitte bestätigen Sie, dass Sie die Arbeiten beauftragen." };
       if (!ja(fd, "vorab")) return { status: "fehler", meldung: "Bitte bestätigen Sie, dass wir vor Ablauf der Widerrufsfrist beginnen sollen." };
     }
+    // Fehlen am Fahrzeug Angaben, braucht es den Fahrzeugschein (wie bei der Terminanfrage)
+    const schein = fd ? text(fd, "schein", 80) : "";
+    if (antwort === "angenommen" && (await scheinFuerAuftragNoetig({ kennzeichen: k.fahrzeug?.kennzeichen }))) {
+      if (!schein || !(await scheinImEingang(schein))) return { status: "fehler", meldung: "Bitte laden Sie ein Foto oder PDF Ihres Fahrzeugscheins hoch." };
+    }
     try {
       await kvBeantworten(k.id, antwort === "abgelehnt" ? "abgelehnt" : "angenommen", { kunde: true, vorab: antwort === "angenommen" });
+      if (antwort === "angenommen" && schein) await weich(scheinZumFahrzeug({ kennzeichen: k.fahrzeug?.kennzeichen }, schein, "kostenvoranschlag"), undefined, "Fahrzeugschein zum Kostenvoranschlag");
     } catch (error) {
       // Systemfehler an sicher() weitergeben: ins Protokoll und ohne technische Meldung an den Kunden
       if (istSystemfehler(error)) throw error;

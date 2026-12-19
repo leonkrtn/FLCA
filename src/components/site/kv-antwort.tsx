@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { kundeAntwortet } from "@/app/(site)/k/[token]/actions";
 import { LEER } from "@/lib/forms";
+import { ScheinUpload } from "@/components/site/schein-upload";
 
 /**
  * Annehmen mit Rückfrage, damit ein versehentlicher Tipp auf dem Handy nichts auslöst. Annehmen ist hier eine
@@ -11,7 +12,7 @@ import { LEER } from "@/lib/forms";
  * das ausdrückliche Verlangen, vor Ablauf der Widerrufsfrist zu beginnen (§ 356 Abs. 4 BGB), wie beim
  * Werkstattauftrag über den Terminlink (auftrag-erteilen.tsx).
  */
-export function KvAntwort({ token }: { token: string }) {
+export function KvAntwort({ token, scheinNoetig = false }: { token: string; scheinNoetig?: boolean }) {
   const [frage, setFrage] = useState<"angenommen" | "abgelehnt" | null>(null);
   const [annahme, annehmen, laeuftA] = useActionState(kundeAntwortet.bind(null, token, "angenommen"), LEER);
   const [ablehnung, ablehnen, laeuftB] = useActionState(kundeAntwortet.bind(null, token, "abgelehnt"), LEER);
@@ -24,6 +25,7 @@ export function KvAntwort({ token }: { token: string }) {
       {frage === "angenommen" ? (
         <form action={annehmen} className="grid max-w-xl gap-4">
           <p className="font-semibold">Kostenvoranschlag annehmen und Auftrag erteilen</p>
+          {scheinNoetig ? <ScheinUpload /> : null}
           <label className="flex cursor-pointer items-start gap-3">
             <input type="checkbox" name="einverstanden" required className="mt-1 size-5 shrink-0 accent-tinte" />
             <span>

@@ -6,7 +6,8 @@ const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.
 
 /**
  * Erneuert die Anmeldung und schickt nicht angemeldete Besucher von /admin, /app, /team, /g (QR-Code eines
- * Geräts) und /ap (QR-Code eines ausgedruckten Ablaufplans) zum Login.
+ * Geräts) und /ap (QR-Code eines ausgedruckten Ablaufplans) zum Login, vom Kundenkonto (/konto) zu dessen
+ * Anmeldung per Code.
  * Die Rolle prüft jede Seite und jede Server Action selbst (src/lib/auth.ts); der Proxy ist nur die
  * erste Tür, nicht die einzige.
  */
@@ -33,9 +34,14 @@ export async function proxy(request: NextRequest) {
   const pfad = request.nextUrl.pathname;
   // Manifest und Icons der Web-Apps müssen ohne Anmeldung ladbar sein, sonst bietet iOS kein App-Icon an.
   const offen = /\/manifest\.webmanifest$/.test(pfad);
+  // Terminanfrage: nur die Anmeldung frisch halten (vorausgefüllt fürs Kundenkonto), nie umleiten
+  if (pfad === "/termin") return response;
+  // Kundenkonto: eigene Anmeldung per Code, nicht das Login der Verwaltung
+  const konto = pfad === "/konto" || pfad.startsWith("/konto/");
+  if (konto && pfad === "/konto/anmelden") return response;
   if (!data?.claims && !serverAktion && !offen) {
     const login = request.nextUrl.clone();
-    login.pathname = "/login";
+    login.pathname = konto ? "/konto/anmelden" : "/login";
     login.search = `?weiter=${encodeURIComponent(pfad + request.nextUrl.search)}`;
     return NextResponse.redirect(login);
   }
@@ -43,5 +49,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/app/:path*", "/team/:path*", "/app", "/team", "/admin", "/g/:path*", "/ap/:path*"],
+  matcher: ["/admin/:path*", "/app/:path*", "/team/:path*", "/app", "/team", "/admin", "/g/:path*", "/ap/:path*", "/konto", "/konto/:path*", "/termin"],
 };

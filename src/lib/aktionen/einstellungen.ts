@@ -71,8 +71,57 @@ export async function buchungSpeichern(_v: Ergebnis, fd: FormData): Promise<Erge
       maxTage: zahlIn(fd, "maxTage", 1, 365, 42),
       haltenStd: zahlIn(fd, "haltenStd", 1, 168, 48),
       stornoFristStd: zahlIn(fd, "stornoFristStd", 0, 168, 24),
+      scheinPflicht: ja(fd, "scheinPflicht"),
+      mehrkostenHinweis: text(fd, "mehrkostenHinweis", 600),
     });
     alles();
+    return { status: "ok", meldung: "Gespeichert." };
+  });
+}
+
+/** Kundenkonto, Treueprogramm und Anzahlung: hängen zusammen (Stufen entscheiden über die Anzahlung). */
+export async function kundenkontoSpeichern(_v: Ergebnis, fd: FormData): Promise<Ergebnis> {
+  return sicher(fd, async () => {
+    await benutzerMitRecht("einstellungen");
+    // Leere Stufen fallen weg; aufsteigend nach Besuchen, damit „nächste Stufe“ eindeutig ist.
+    const stufen = [0, 1, 2]
+      .map((i) => ({
+        ab: zahlIn(fd, `stufe_ab_${i}`, 0, 200, 0),
+        name: text(fd, `stufe_name_${i}`, 40),
+        ohneAnzahlung: ja(fd, `stufe_ohne_${i}`),
+        rabattProzent: zahlIn(fd, `stufe_rabatt_${i}`, 0, 50, 0),
+      }))
+      .filter((st) => st.ab > 0 && st.name)
+      .sort((a, b) => a.ab - b.ab);
+    if (new Set(stufen.map((st) => st.ab)).size !== stufen.length) return { status: "fehler", meldung: "Zwei Stufen beginnen bei derselben Zahl von Besuchen." };
+    await einstellungenSpeichern("kundenkonto", { aktiv: ja(fd, "konto_aktiv") });
+    await einstellungenSpeichern("treue", {
+      aktiv: ja(fd, "treue_aktiv"),
+      punkteJeEuro: zahlIn(fd, "punkteJeEuro", 0, 100, 1),
+      verfallJahre: zahlIn(fd, "verfallJahre", 0, 10, 3),
+      stufen,
+    });
+    await einstellungenSpeichern("anzahlung", {
+      aktiv: ja(fd, "anzahlung_aktiv"),
+      standardCent: Math.min(Math.max(centAus(fd, "standardCent") ?? 2000, 0), 100000),
+      zahlungsfristStd: zahlIn(fd, "zahlungsfristStd", 1, 168, 24),
+      erstattungFristStd: zahlIn(fd, "erstattungFristStd", 0, 168, 24),
+    });
+    alles();
+    return { status: "ok", meldung: "Gespeichert." };
+  });
+}
+
+/** Arten der Formulare am Auftrag; je Art, ob der Kunde sie standardmäßig sieht. */
+export async function formulareSpeichern(_v: Ergebnis, fd: FormData): Promise<Ergebnis> {
+  return sicher(fd, async () => {
+    await benutzerMitRecht("einstellungen");
+    const arten = Array.from({ length: 12 }, (_, i) => ({ name: text(fd, `art_${i}`, 40), fuerKunde: ja(fd, `kunde_${i}`) })).filter(
+      (a, i, alle) => a.name && alle.findIndex((x) => x.name === a.name) === i,
+    );
+    if (!arten.length) return { status: "fehler", meldung: "Mindestens eine Art bitte." };
+    await einstellungenSpeichern("formulare", { arten });
+    revalidatePath("/admin/einstellungen");
     return { status: "ok", meldung: "Gespeichert." };
   });
 }
