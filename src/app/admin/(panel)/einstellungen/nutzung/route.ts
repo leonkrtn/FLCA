@@ -25,7 +25,7 @@ const HINWEIS = {
       "Sichtbare Zeit auf einer Seite (dauer_ms), je sichtbarem Stück; daten.scroll = wie weit gescrollt (0–1). Nach 3 Minuten ohne Tippen, Tasten oder Scrollen zählt nur noch 1 Minute Lesezeit, der Rest steht in daten.leerlauf_ms (offen gelassener Tab).",
     klick:
       "Klick auf Knopf, Link, Reiter, Schalter, Auswahl; „aufklappen“ = Knopf, der etwas auf- oder zuklappt (Menügruppe, Suche). ziel = Art (Ort): Text → Zieladresse; daten.abschnitt = nächste Überschrift davor im selben Block; daten.formular = Klick in einem Formular (zählt als begonnen). „rückfrage: ja|abgebrochen“ = Antwort auf eine Bestätigungsfrage des Browsers.",
-    tot: "Mindestens zweimal kurz hintereinander auf dieselbe Stelle getippt, die nicht reagiert (erwarteter Knopf). ziel = Element, Spalte, Abschnitt.",
+    tot: "Mindestens zweimal kurz hintereinander auf dieselbe Stelle getippt, die nicht reagiert (erwarteter Knopf; Textfelder ausgenommen). ziel = Element, Spalte, Abschnitt.",
     eingabe: "Erstes angetipptes Feld eines Formulars je Seitenaufruf (ziel = Feldname). Zusammen mit „aktion“ zeigt das begonnene, aber nicht abgeschickte Formulare.",
     aktion:
       "Server Action (Formular abgeschickt). am = Beginn auf dem Server, ziel = Feldnamen des Formulars, dauer_ms = Laufzeit auf dem Server, daten.ergebnis = ok|fehler|weiter (weiter = Weiterleitung), daten.meldung = Meldung an den Benutzer.",

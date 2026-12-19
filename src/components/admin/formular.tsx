@@ -92,7 +92,7 @@ function Meldung({ zustand }: { zustand: Ergebnis }) {
   const { pending } = useFormStatus();
   if (pending || zustand.status === "leer" || !zustand.meldung) return null;
   return (
-    <p role="status" className={`mt-3 text-sm font-semibold ${zustand.status === "fehler" ? "text-rot" : "text-ok"}`}>
+    <p role="status" className={`mt-3 text-sm font-semibold ${zustand.status === "fehler" ? "text-rot" : zustand.warnung ? "text-warnung" : "text-ok"}`}>
       {zustand.meldung}
     </p>
   );

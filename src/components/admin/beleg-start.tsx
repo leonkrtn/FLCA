@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState, useTransition } from "react";
 import { belegAnlegen, type BelegArt, type Ort } from "@/lib/aktionen/belege";
 import type { KundenTreffer } from "@/lib/kunden";
@@ -34,9 +33,9 @@ export function BelegStart({ art, ort, zuletzt }: { art: BelegArt; ort: Ort; zul
         <button type="button" disabled={laeuft} onClick={() => anlegen(null, null)} className="knopf knopf-rahmen">
           Ohne Kunde weiter
         </button>
-        <Link href={ort === "app" ? "/app/kunden/neu" : "/admin/kunden?neu=1"} className="text-sm text-grau underline">
-          Neuen Kunden anlegen
-        </Link>
+        {/* Früher ein Link zu „Kunde anlegen“: Wer dort einen Kunden anlegte, kam nicht zur Rechnung zurück.
+            Ohne Kunde weiter und Empfänger eintragen; beim Stellen fragt der Beleg, ob er in die Kartei kommt. */}
+        <span className="text-sm text-grau">Neuer Kunde? Ohne Kunde weiter und Empfänger eintragen, beim Stellen kommt die Frage nach der Kartei.</span>
         {laeuft ? <span className="text-sm text-grau" role="status">{art === "rechnung" ? "Rechnung" : "Kostenvoranschlag"} wird angelegt …</span> : null}
       </div>
       {fehler ? <p className="text-sm font-semibold text-rot">{fehler}</p> : null}

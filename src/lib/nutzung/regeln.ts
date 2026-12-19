@@ -27,6 +27,16 @@ export const EXPORT_TAGE = [7, 30, 90] as const;
 /** Cookie, über das eine Server Action ihrem Seitenaufruf zugeordnet wird (`sitzung.aufruf`). */
 export const NUTZUNG_COOKIE = "nutzung";
 
+/**
+ * Länger wartet niemand auf eine Seite: Danach gilt sie als nicht fertig geworden. Längere Ladezeiten in den
+ * Daten stammen aus dem Hintergrund (iPhone hält die Web-App an, Timer laufen erst beim Zurückkehren weiter)
+ * und zählen im Bericht nicht.
+ */
+export const LADEN_HOECHSTENS_MS = 30_000;
+
+/** Doppelt in ein Textfeld tippen markiert ein Wort; das ist kein „toter“ Klick. */
+export const TEXTFELD = 'input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]),textarea,label,[contenteditable]';
+
 /** Ein Ereignis, wie es der Browser schickt. */
 export type NutzungRoh = {
   art: NutzungArt;

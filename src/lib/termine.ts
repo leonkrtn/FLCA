@@ -956,6 +956,9 @@ export async function terminEintragen(
     p_kapazitaet: await platzAm(einst.buchung.kapazitaet, slot.beginn),
     p_ueberbuchen: Boolean(e.ueberbuchen),
   });
+  // Vom Büro eingetragen: kein Kundensatz („inzwischen vergeben … wählen Sie“), sondern der Weg daran vorbei.
+  if (error?.message.includes("SLOT_BELEGT")) throw new TerminFehler("Zu der Zeit ist die Werkstatt voll (alle Arbeitsplätze belegt). Andere Uhrzeit wählen oder „trotzdem eintragen“ ankreuzen.");
+  if (error?.message.includes("PERSON_BELEGT")) throw new TerminFehler("Der Mitarbeiter hat zu der Zeit schon einen anderen Termin. Andere Person oder Uhrzeit wählen oder „trotzdem eintragen“ ankreuzen.");
   if (error) dbFehler(error);
   await angebotsPreiseFesthalten(id as string, gewaehlt);
   const termin = geplant((await terminLaden(id as string))!);

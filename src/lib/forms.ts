@@ -4,6 +4,8 @@ import { zahlAusText } from "./format";
 export type Ergebnis = {
   status: "leer" | "ok" | "fehler";
   meldung?: string;
+  /** Hat geklappt, aber die Meldung soll auffallen (gelb statt grün), z. B. „Angefangen, Auftrag nicht erteilt“ */
+  warnung?: boolean;
   fehler?: Record<string, string>;
   /** Eingaben, damit das Formular nach einem Fehler nichts verliert */
   werte?: Record<string, string>;

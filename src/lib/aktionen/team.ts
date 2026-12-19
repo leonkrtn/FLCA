@@ -681,8 +681,9 @@ export async function auftragStatus(terminId: string, _v: Ergebnis, fd: FormData
     if (status === "fertig") await nachFertig(terminId, b.id, b.name || "Werkstatt");
     neu();
     revalidatePath("/app", "layout");
-    // Anfangen geht auch ohne erteilten Auftrag, aber nicht unbemerkt.
-    if (status === "in_arbeit" && !data[0].auftrag_erteilt_am) return { status: "fehler", meldung: "In Arbeit. Achtung: Der Kunde hat den Auftrag noch nicht erteilt." };
+    // Anfangen geht auch ohne erteilten Auftrag, aber nicht unbemerkt. Als „fehler“ sah es aus, als hätte das
+    // Anfangen nicht geklappt (und die Uhr lief trotzdem); deshalb „ok“ mit gelbem Hinweis.
+    if (status === "in_arbeit" && !data[0].auftrag_erteilt_am) return { status: "ok", warnung: true, meldung: "Angefangen. Achtung: Der Kunde hat den Auftrag noch nicht erteilt." };
     return { status: "ok" };
   });
 }
