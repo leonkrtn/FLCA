@@ -6,6 +6,8 @@ import { type Ergebnis, ja, text } from "@/lib/forms";
 import { sicher } from "@/lib/sicher";
 import { imLimit } from "@/lib/limit";
 import { stornieren, terminPerToken, TerminFehler, vorschlagAntworten } from "@/lib/termine";
+import { scheinFuerAuftragNoetig, scheinImEingang, scheinZumFahrzeug } from "@/lib/fahrzeugschein";
+import { weich } from "@/lib/fehler";
 
 export async function kundeStorniert(token: string, _v: Ergebnis): Promise<Ergebnis> {
   return sicher(null, async () => {
@@ -52,8 +54,13 @@ export async function auftragOnlineErteilen(token: string, _v: Ergebnis, fd: For
     if (!ja(fd, "einverstanden")) return { status: "fehler", meldung: "Bitte bestätigen Sie, dass Sie den Auftrag erteilen.", werte: { name } };
     // § 356 Abs. 4 BGB: Ohne ausdrückliches Verlangen dürften wir erst nach Ablauf der Widerrufsfrist anfangen.
     if (!ja(fd, "vorab")) return { status: "fehler", meldung: "Bitte bestätigen Sie, dass wir vor Ablauf der Widerrufsfrist beginnen sollen.", werte: { name } };
+    const schein = text(fd, "schein", 80);
+    if (await scheinFuerAuftragNoetig({ id: t.fahrzeug?.id })) {
+      if (!schein || !(await scheinImEingang(schein))) return { status: "fehler", meldung: "Bitte laden Sie ein Foto oder PDF Ihres Fahrzeugscheins hoch.", werte: { name } };
+    }
     try {
       await auftragErteilen(t.id, "online", { name, vorab: true });
+      if (schein && t.fahrzeug?.id) await weich(scheinZumFahrzeug({ id: t.fahrzeug.id }, schein, "auftrag"), undefined, "Fahrzeugschein zum Auftrag");
     } catch (error) {
       if (error instanceof TerminFehler) return { status: "fehler", meldung: error.message };
       throw error;

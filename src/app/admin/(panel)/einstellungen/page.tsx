@@ -18,6 +18,8 @@ import {
   benachrichtigungSpeichern,
   buchungSpeichern,
   datevSpeichern,
+  formulareSpeichern,
+  kundenkontoSpeichern,
   fehlerErledigt,
   firmaSpeichern,
   mailTexteSpeichern,
@@ -35,7 +37,7 @@ import { benutzerMitRecht, type Benutzer } from "@/lib/auth";
 import { AUFBEWAHRUNG_JAHRE } from "@/lib/mail/postfach";
 import { type Einstellungen, einstellungen, WOCHENTAGE } from "@/lib/einstellungen";
 import { BEREICHE, GRUPPEN, einstellungenVerzeichnis } from "@/lib/einstellungen-suche";
-import { ENV } from "@/lib/env";
+import { ENV, KONFIGURIERT } from "@/lib/env";
 import { EREIGNIS_TYPEN } from "@/lib/ereignisse";
 import { offeneFehlerAnzahl, protokollLaden } from "@/lib/fehlerprotokoll";
 import { datum, datumZeit, euro } from "@/lib/format";
@@ -157,8 +159,90 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
             <Feld label="Frühestens (Stunden vorher)" name="vorlaufStd" wert={e.buchung.vorlaufStd} inputMode="numeric" />
             <Feld label="Höchstens (Tage im Voraus)" name="maxTage" wert={e.buchung.maxTage} inputMode="numeric" />
             <Feld label="Anfrage hält den Termin (Stunden)" name="haltenStd" wert={e.buchung.haltenStd} inputMode="numeric" />
-            <Feld label="Kunde kann online absagen bis (Std. vorher)" name="stornoFristStd" wert={e.buchung.stornoFristStd} inputMode="numeric" />
+            <Feld label="Kunde kann online absagen bis (Std. vorher)" name="stornoFristStd" wert={e.buchung.stornoFristStd} inputMode="numeric" hilfe="Gilt auch fürs Verschieben im Kundenkonto" />
+            <div className="sm:col-span-2 lg:col-span-3">
+              <Schalter
+                label="Fahrzeugschein bei Online-Anfragen verlangen"
+                name="scheinPflicht"
+                an={e.buchung.scheinPflicht}
+                hilfe="Foto oder PDF. Nicht für angemeldete Kunden, deren Fahrzeug schon HSN, TSN, FIN und Motorkennbuchstaben hat."
+              />
+            </div>
+            <Textfeld
+              label="Hinweis zu Festpreisen"
+              name="mehrkostenHinweis"
+              wert={e.buchung.mehrkostenHinweis}
+              zeilen={3}
+              className="sm:col-span-2 lg:col-span-3"
+              hilfe="Steht bei der Buchung, auf der Preistafel, in der Bestätigung und auf der Zahlungsseite."
+            />
             <div className="sm:col-span-2 lg:col-span-3"><Senden vorab="Gespeichert">Speichern</Senden></div>
+          </Formular>
+        </Abschnitt>
+      ) : null}
+
+      {bereich === "kundenkonto" ? (
+        <Formular aktion={kundenkontoSpeichern} className="grid">
+          <Abschnitt titel="Kundenkonto">
+            <Schalter label="Kundenkonto auf der Website" name="konto_aktiv" an={e.kundenkonto.aktiv} hilfe="Anmeldung unter /konto mit einem Code per Mail. Aus = kein Login, Buchen bleibt als Gast möglich." />
+          </Abschnitt>
+          <Abschnitt titel="Treueprogramm" aktion={<span className="text-sm text-grau">Nur mit Kundenkonto, gezählt ab dessen Anlage.</span>}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2"><Schalter label="Treueprogramm" name="treue_aktiv" an={e.treue.aktiv} hilfe="Punkte aus bezahlten Rechnungen, Prämien unter Kunden → Prämien, Stufen nach erledigten Terminen." /></div>
+              <Feld label="Punkte je Euro" name="punkteJeEuro" wert={e.treue.punkteJeEuro} inputMode="numeric" hilfe="vom bezahlten Bruttobetrag" />
+              <Feld label="Punkte verfallen nach (Jahren)" name="verfallJahre" wert={e.treue.verfallJahre} inputMode="numeric" hilfe="0 = nie" />
+            </div>
+            <p className="mt-6 text-sm text-grau">
+              Stufen nach erledigten Terminen. „Nicht erschienen“ setzt den Zähler auf 0. Der Rabatt gilt nur auf Arbeitslohn und nicht zusätzlich zu einem Angebot. Leere Zeilen
+              fallen weg.
+            </p>
+            <div className="mt-3 grid gap-3">
+              {[0, 1, 2].map((i) => {
+                const st = e.treue.stufen[i];
+                return (
+                  <div key={i} className="grid items-end gap-3 sm:grid-cols-[7rem_minmax(0,1fr)_8rem_auto]">
+                    <Feld label="ab Besuchen" name={`stufe_ab_${i}`} wert={st?.ab ?? ""} inputMode="numeric" />
+                    <Feld label="Name" name={`stufe_name_${i}`} wert={st?.name ?? ""} />
+                    <Feld label="Rabatt (%)" name={`stufe_rabatt_${i}`} wert={st?.rabattProzent ?? ""} inputMode="numeric" />
+                    <Schalter label="ohne Anzahlung" name={`stufe_ohne_${i}`} an={st?.ohneAnzahlung ?? true} />
+                  </div>
+                );
+              })}
+            </div>
+          </Abschnitt>
+          <Abschnitt titel="Anzahlung" aktion={<span className="text-sm text-grau">{KONFIGURIERT.zahlung ? "Zahlungsanbieter eingerichtet." : "Zahlungsanbieter noch nicht eingerichtet."}</span>}>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="sm:col-span-2 lg:col-span-3">
+                <Schalter
+                  label="Anzahlung bei Online-Terminen"
+                  name="anzahlung_aktiv"
+                  an={e.anzahlung.aktiv}
+                  hilfe="Nach der Bestätigung bekommt der Kunde einen Zahlungslink. Nicht für Kunden mit einer Stufe „ohne Anzahlung“. Wirkt erst, wenn STRIPE_SECRET_KEY und STRIPE_WEBHOOK_SECRET eingetragen sind."
+                />
+              </div>
+              <Feld label="Anzahlung (Standard, €)" name="standardCent" wert={(e.anzahlung.standardCent / 100).toFixed(2).replace(".", ",")} inputMode="decimal" hilfe="je Leistung in der Preisliste abweichend" />
+              <Feld label="Zahlungsfrist (Stunden)" name="zahlungsfristStd" wert={e.anzahlung.zahlungsfristStd} inputMode="numeric" hilfe="danach verfällt der Termin" />
+              <Feld label="Erstattung bei Absage bis (Std. vorher)" name="erstattungFristStd" wert={e.anzahlung.erstattungFristStd} inputMode="numeric" hilfe="später oder nicht erschienen: einbehalten" />
+            </div>
+          </Abschnitt>
+          <div className="mb-8"><Senden vorab="Gespeichert">Speichern</Senden></div>
+        </Formular>
+      ) : null}
+
+      {bereich === "formulare" ? (
+        <Abschnitt titel="Formulare am Auftrag" aktion={<span className="text-sm text-grau">Fotografiert oder als PDF am Termin.</span>}>
+          <Formular aktion={formulareSpeichern} className="grid max-w-2xl gap-3">
+            <p className="text-sm text-grau">Arten zur Auswahl beim Hochladen. „Für den Kunden“ ist nur die Vorauswahl; es lässt sich je Formular ändern.</p>
+            {Array.from({ length: Math.min(e.formulare.arten.length + 3, 12) }, (_, i) => {
+              const a = e.formulare.arten[i];
+              return (
+                <div key={i} className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+                  <Feld label={`Art ${i + 1}`} name={`art_${i}`} wert={a?.name ?? ""} />
+                  <Schalter label="für den Kunden" name={`kunde_${i}`} an={a?.fuerKunde ?? true} />
+                </div>
+              );
+            })}
+            <div className="mt-2"><Senden vorab="Gespeichert">Speichern</Senden></div>
           </Formular>
         </Abschnitt>
       ) : null}

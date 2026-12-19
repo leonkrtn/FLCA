@@ -27,6 +27,15 @@ export async function fehlerMelden(fehler: unknown, ort: string, digest?: string
   }
 }
 
+/**
+ * Kein Fehler im System, sondern eine Anfrage, die nicht zu diesem Stand passt: ein Formular aus einer älteren
+ * Fassung der Seite (vor dem Laden des Skripts abgeschickt) oder ein Scanner, der Server Actions abklopft. Next.js
+ * wirft dann „Failed to find Server Action“; im Fehlerprotokoll stand das sonst immer wieder neu.
+ */
+export function fremdeAnfrage(fehler: unknown): boolean {
+  return /Failed to find Server Action|Server Reference ID did not match/i.test(fehlerText(fehler));
+}
+
 export function fehlerText(fehler: unknown): string {
   if (fehler instanceof Error) return fehler.message || fehler.name;
   if (typeof fehler === "object" && fehler && "message" in fehler) return String(fehler.message);

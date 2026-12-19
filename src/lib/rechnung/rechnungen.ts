@@ -18,6 +18,8 @@ import { rechnungPdf } from "./pdf";
 import { alsZugferd, eRechnungPruefen, istXRechnung, zugferdXml } from "./zugferd";
 import { bereitsBezahlt, durchZahlungErledigt, fassungsNummer, grundPruefen, offenerBetrag } from "./korrektur";
 import { fehlerMelden, weich } from "../fehler";
+import { punkteAbgleichen, treueHinweisFuer, treueRabatt } from "../treue/daten";
+import { treueRabattZeile } from "../treue/regeln";
 
 export type Empfaenger = {
   name: string;
@@ -61,6 +63,8 @@ export type Rechnung = {
   gesendet_am: string | null;
   gesendet_an: string | null;
   bezahlt_am: string | null;
+  /** Satz zu Punkten und Stufe, beim Stellen festgehalten (seit der Migration „kundenkonto“) */
+  treue_hinweis?: string;
   zahlungsart: "bar" | "ueberweisung" | null;
   erstellt_am: string;
   gestellt_am: string | null;
@@ -217,6 +221,24 @@ export async function entwurfAusTermin(terminId: string, vonBenutzer: string): P
   const ausKv = Boolean(angenommen && positionen === angenommen.positionen);
   const lohn = lohnEinsetzen(positionen, minuten);
   positionen = lohn.positionen;
+  // Treuestufe: Rabatt auf den Arbeitslohn als eigene Zeile (nur mit Kundenkonto, nicht zusätzlich zu Angeboten)
+  const treue = await treueRabatt(kunde?.id);
+  let treueText = "";
+  if (treue && !positionen.some((p) => p.rabatt && p.text.startsWith("Treuerabatt"))) {
+    const artikel = [...new Set(positionen.map((p) => p.artikel_id).filter((x): x is string => Boolean(x)))];
+    const { data: arbeiten } = artikel.length ? await db().from("leistungen").select("id, art").in("id", artikel) : { data: [] };
+    const zeile = treueRabattZeile(positionen, treue.prozent, treue.stufe, new Set((arbeiten ?? []).filter((l) => (l.art ?? "leistung") === "leistung").map((l) => l.id as string)));
+    if (zeile) {
+      positionen = [...positionen, zeile as Position];
+      treueText = `Treuerabatt ${treue.stufe} (${treue.prozent} % auf Arbeitslohn) eingesetzt`;
+    }
+  }
+  // Online gezahlte Anzahlung: steht als „bereits bezahlt“ auf der Rechnung
+  const anzahlung = await weich(
+    async () => (await dbRoh().from("zahlungen").select("id, betrag_cent, bezahlt_am").eq("termin_id", terminId).eq("status", "bezahlt").maybeSingle()).data,
+    null,
+    "Anzahlung zum Termin lesen",
+  );
 
   const id = await entwurfAnlegen(
     {
@@ -234,6 +256,12 @@ export async function entwurfAusTermin(terminId: string, vonBenutzer: string): P
     vonBenutzer,
   );
   if (herkunft) await verlauf("rechnung", id, herkunft, vonBenutzer);
+  if (treueText) await verlauf("rechnung", id, treueText, vonBenutzer);
+  if (anzahlung?.betrag_cent) {
+    await db().from("rechnungen").update({ bereits_bezahlt_cent: anzahlung.betrag_cent }).eq("id", id).eq("status", "entwurf");
+    await db().from("zahlungen").update({ status: "verrechnet", rechnung_id: id }).eq("id", anzahlung.id).eq("status", "bezahlt");
+    await verlauf("rechnung", id, `Online-Zahlung vom ${datum(String(anzahlung.bezahlt_am).slice(0, 10))} verrechnet: ${euro(anzahlung.betrag_cent)}`, vonBenutzer);
+  }
   if (minuten) {
     const h = `${Math.floor(minuten / 60)}:${String(minuten % 60).padStart(2, "0")} h`;
     await verlauf("rechnung", id, lohn.eingesetzt ? `Erfasste Arbeitszeit ${h} als Lohnstunden eingesetzt` : `In der Werkstatt erfasste Arbeitszeit: ${h}`, vonBenutzer);
@@ -329,6 +357,17 @@ export async function stellen(id: string, vonBenutzer: string, pakete: PaketWuns
     })
     .eq("id", id)
     .eq("status", "entwurf");
+  // Satz zu Punkten und Stufe, solange die Rechnung noch Entwurf ist: Danach ist sie unveränderlich.
+  if (!r.storno_zu && kundeId) {
+    await weich(
+      async () => {
+        const satz = await treueHinweisFuer(kundeId, r.summe_brutto_cent);
+        if (satz) await dbRoh().from("rechnungen").update({ treue_hinweis: satz }).eq("id", id).eq("status", "entwurf");
+      },
+      undefined,
+      "Treuehinweis auf der Rechnung",
+    );
+  }
 
   let nummer: string;
   if (original) {
@@ -371,6 +410,11 @@ export async function stellen(id: string, vonBenutzer: string, pakete: PaketWuns
     } else if (neu.bereits_bezahlt_cent) {
       await verlauf("rechnung", id, `Auf ${original.nummer} schon bezahlt: ${euro(neu.bereits_bezahlt_cent)}, noch offen: ${euro(offen)}`, vonBenutzer);
     }
+  } else if (durchZahlungErledigt(neu)) {
+    // Online vorab voll bezahlt (Anzahlung oder Festpreis): Die Auszahlung des Zahlungsanbieters kommt aufs Bankkonto
+    await db().from("rechnungen").update({ status: "bezahlt", bezahlt_am: heute, zahlungsart: "ueberweisung" }).eq("id", id).eq("status", "gestellt");
+    await verlauf("rechnung", id, "Bezahlt durch die Online-Zahlung vor dem Termin", vonBenutzer);
+    neu = (await rechnungLaden(id))!;
   }
   await melden("rechnung.gestellt", ereignisDaten(neu));
   if (original) {
@@ -387,6 +431,7 @@ export async function stellen(id: string, vonBenutzer: string, pakete: PaketWuns
   } catch (e) {
     await fehlerMelden(e, "Preise der gestellten Rechnung merken");
   }
+  if (neu.status === "bezahlt") await punkteAbgleichen(id);
   return nummer;
 }
 
@@ -553,6 +598,7 @@ export async function pdfErzeugen(r: Rechnung): Promise<Buffer> {
     einleitung: `Sehr geehrte Damen und Herren,\n${rechnung.einleitung}`,
     fusstext: rechnung.fusstext,
     bezahlt: r.status === "bezahlt",
+    treue_hinweis: r.storno_zu ? "" : (r.treue_hinweis ?? ""),
   });
   return Buffer.from(await alsZugferd(new Uint8Array(pdf), zugferdXml(daten), daten.nummer));
 }
@@ -684,6 +730,7 @@ export async function alsBezahlt(id: string, zahlungsart: "bar" | "ueberweisung"
   await verlauf("rechnung", id, `Bezahlt (${zahlungsart === "bar" ? "bar" : "Überweisung"}) am ${datum(am)}`, vonBenutzer);
   const r = (await rechnungLaden(id))!;
   await melden("rechnung.bezahlt", { ...ereignisDaten(r), zahlungsart, bezahlt_am: am });
+  await punkteAbgleichen(id);
 }
 
 /**
@@ -703,6 +750,7 @@ export async function alsUnbezahlt(id: string, vonBenutzer: string): Promise<voi
   await verlauf("rechnung", id, "Zahlung zurückgenommen, wieder offen", vonBenutzer);
   const r = (await rechnungLaden(id))!;
   await melden("rechnung.unbezahlt", ereignisDaten(r));
+  await punkteAbgleichen(id);
 }
 
 /**
@@ -735,6 +783,7 @@ export async function stornieren(id: string, vonBenutzer: string, korrekturGrund
   const nummer = await stellen(stornoId, vonBenutzer);
   await db().from("rechnungen").update({ status: "storniert" }).eq("id", id);
   await verlauf("rechnung", id, `Storniert durch ${nummer}`, vonBenutzer);
+  await punkteAbgleichen(id);
   const nichtsZuErstatten = !r.bezahlt_am || Boolean(korrekturGrund);
   if (nichtsZuErstatten) {
     // Kein Zahlungsereignis: Es fließt kein Geld, DATEV bucht dafür nichts (zahlungseingang ist 0).

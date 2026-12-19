@@ -2,9 +2,11 @@ import "server-only";
 import { after } from "next/server";
 import { einstellungen, type Einstellungen } from "./einstellungen";
 import { ENV } from "./env";
-import { fehlerMelden } from "./fehler";
+import { fehlerMelden, weich } from "./fehler";
+import { vollstaendig } from "./fahrzeug-daten";
+import { scheinAblegen } from "./fahrzeugschein";
 import { melden, verlauf } from "./ereignisse";
-import { datumLangText, kennzeichen as kennzeichenFormat, zeit } from "./format";
+import { datumLangText, euro, kennzeichen as kennzeichenFormat, zeit } from "./format";
 import { ics } from "./ics";
 import { fahrzeugAngabe, fuerFahrzeug, mailTexte } from "./email/texte";
 import { type Baustein, mail } from "./email/vorlagen";
@@ -47,6 +49,8 @@ export type Leistung = {
   sprachnamen?: string[];
   /** Vorlage für Ablaufpläne: Arbeitsschritte zum Abhaken (seit der Migration „ablaufplaene“). */
   ablauf_schritte?: string[];
+  /** Anzahlung bei Online-Terminen: null = Standard aus den Einstellungen, 0 = keine (seit der Migration „kundenkonto“). */
+  anzahlung_cent?: number | null;
   /** Nur für die Anzeige (Website): laufendes Angebot. preis_cent ist dann schon der Angebotspreis. */
   angebot?: AngebotsPreis | null;
 };
@@ -443,9 +447,31 @@ function terminFakten(t: GeplanterTermin, firma: Einstellungen["firma"]): [strin
   ];
 }
 
+/** Absatz zur Anzahlung in der Bestätigung, Texte aus Einstellungen → Mailtexte („Anzahlung“). */
+function anzahlungBausteine(e: Einstellungen, t: GeplanterTermin, z: { token: string; anzahlung_cent: number; faellig_bis: string | null }): Baustein[] {
+  const m = mailTexte(e, "termin_anzahlung", {
+    name: t.kunde?.name ?? "",
+    leistung: t.leistung_name,
+    datum: datumLangText(t.beginn),
+    uhrzeit: zeit(t.beginn),
+    fahrzeug: fahrzeugAngabe(t.fahrzeug),
+    fuer_fahrzeug: fuerFahrzeug(t.fahrzeug),
+    betrag: euro(z.anzahlung_cent),
+    zahlbar_bis: z.faellig_bis ? `${datumLangText(z.faellig_bis)}, ${zeit(z.faellig_bis)} Uhr` : "zum Termin",
+    frist: String(e.anzahlung.erstattungFristStd),
+  });
+  return [
+    ...(m.text.trim() ? [{ art: "absatz" as const, text: m.text.trim() }] : []),
+    { art: "link" as const, text: "Sie können [die Anzahlung hier sicher online bezahlen].", url: `${ENV.siteUrl}/z/${z.token}` },
+    ...(m.schluss?.trim() ? [{ art: "absatz" as const, text: m.schluss.trim() }] : []),
+  ];
+}
+
 async function kundenMail(
   t: GeplanterTermin,
   art: "eingang" | "eingang_eng" | "gegenvorschlag" | "bestaetigt" | "abgelehnt" | "zeit_abgelehnt" | "storniert" | "zeit_abgesagt" | "verschoben" | "erinnerung" | "abholung",
+  /** Nur bei „bestaetigt“: verlangte Anzahlung mit Zahlungslink */
+  zahlung?: { token: string; anzahlung_cent: number; faellig_bis: string | null } | null,
 ) {
   if (!t.kunde?.email) return;
   const e = await einstellungen();
@@ -475,7 +501,14 @@ async function kundenMail(
       { art: "link" as const, text: "Sie können [den Vorschlag mit einem Klick annehmen oder ablehnen].", url: link },
       ...absatz(m.schluss),
     ],
-    bestaetigt: [...absatz(m.text), { art: "link" as const, text: "Sie können [Ihren Termin online ansehen oder absagen].", url: link }, ...absatz(m.schluss)],
+    bestaetigt: [
+      ...absatz(m.text),
+      ...(zahlung ? anzahlungBausteine(e, t, zahlung) : []),
+      { art: "link" as const, text: "Sie können [Ihren Termin online ansehen oder absagen].", url: link },
+      // Festpreise gelten für den üblichen Zustand (AGB § 4 Abs. 4); der Hinweis steht auch bei der Buchung
+      ...(t.quelle === "website" ? absatz(buchung.mehrkostenHinweis) : []),
+      ...absatz(m.schluss),
+    ],
     verschoben: [...absatz(m.text), { art: "link" as const, text: "Sie können [Ihren Termin online ansehen].", url: link }],
     abgelehnt: [...absatz(m.text), ...absatz(t.absage_grund), { art: "link" as const, text: "Gerne können Sie sich [einen anderen Termin aussuchen].", url: `${ENV.siteUrl}/termin` }, ...absatz(m.schluss)],
     // Die Zeit klappt nicht, der erteilte Auftrag bleibt: kein Link zu einer neuen Anfrage, das Büro meldet sich.
@@ -595,6 +628,12 @@ export type AnfrageEingabe = {
   kennzeichen: string;
   fahrzeug?: string;
   notiz?: string;
+  /** Angemeldet im Kundenkonto: der Kunde steht fest, statt über Mail und Telefon gesucht zu werden. */
+  kontoKundeId?: string;
+  /** Gewähltes Fahrzeug aus dem Kundenkonto (muss dem Kunden gehören). */
+  fahrzeugId?: string | null;
+  /** Hochgeladener Fahrzeugschein im Eingang (src/lib/fahrzeugschein.ts) */
+  scheinPfad?: string;
 };
 
 /** Anfrage von der Website: hält den Slot, bis der Betrieb bestätigt (Standard 48 Stunden). */
@@ -613,12 +652,34 @@ export async function anfrageStellen(e: AnfrageEingabe): Promise<GeplanterTermin
       uhrzeit: e.uhrzeit,
       notiz: e.notiz ?? "",
       kontakt: async () => {
+        if (e.kontoKundeId) {
+          // Mit Konto: eigenes Fahrzeug direkt, ein neues Kennzeichen kommt zum Kunden des Kontos
+          const eigenes = e.fahrzeugId
+            ? (await db().from("fahrzeuge").select("id").eq("id", e.fahrzeugId).eq("kunde_id", e.kontoKundeId).maybeSingle()).data?.id
+            : null;
+          return { kundeId: e.kontoKundeId, fahrzeugId: (eigenes as string | undefined) ?? (await fahrzeugFindenOderAnlegen(e.kennzeichen, e.kontoKundeId, e.fahrzeug)) };
+        }
         const kundeId = await kundeFindenOderAnlegen({ name: e.name, email: e.email, telefon: e.telefon });
         return { kundeId, fahrzeugId: await fahrzeugFindenOderAnlegen(e.kennzeichen, kundeId, e.fahrzeug) };
       },
     },
     einst,
   );
+  // Der Schein gehört ans Fahrzeug; hat es schon alle Angaben, wird er gleich wieder gelöscht (scheinAblegen).
+  if (e.scheinPfad && termin.fahrzeug?.id) {
+    const fz = termin.fahrzeug.id;
+    const pfad = e.scheinPfad;
+    after(() =>
+      weich(
+        async () => {
+          const { data: f } = await db().from("fahrzeuge").select("fin, hsn, tsn, motorcode").eq("id", fz).maybeSingle();
+          await scheinAblegen(fz, pfad, "anfrage", !vollstaendig(f));
+        },
+        undefined,
+        "Fahrzeugschein zur Anfrage ablegen",
+      ),
+    );
+  }
   after(async () => {
     await Promise.all([kundenMail(termin, eng ? "eingang_eng" : "eingang"), betriebBenachrichtigen(termin, "neu"), melden("termin.angefragt", { ...ereignisDaten(termin), wunschzeit_frei: !eng })]);
   });
@@ -895,6 +956,9 @@ export async function terminEintragen(
     p_kapazitaet: await platzAm(einst.buchung.kapazitaet, slot.beginn),
     p_ueberbuchen: Boolean(e.ueberbuchen),
   });
+  // Vom Büro eingetragen: kein Kundensatz („inzwischen vergeben … wählen Sie“), sondern der Weg daran vorbei.
+  if (error?.message.includes("SLOT_BELEGT")) throw new TerminFehler("Zu der Zeit ist die Werkstatt voll (alle Arbeitsplätze belegt). Andere Uhrzeit wählen oder „trotzdem eintragen“ ankreuzen.");
+  if (error?.message.includes("PERSON_BELEGT")) throw new TerminFehler("Der Mitarbeiter hat zu der Zeit schon einen anderen Termin. Andere Person oder Uhrzeit wählen oder „trotzdem eintragen“ ankreuzen.");
   if (error) dbFehler(error);
   await angebotsPreiseFesthalten(id as string, gewaehlt);
   const termin = geplant((await terminLaden(id as string))!);
@@ -926,8 +990,10 @@ export async function bestaetigen(id: string, vonBenutzer: string | null, ueberb
   const termin = geplant((await terminLaden(id))!);
   await verlauf("termin", id, verlaufText ?? (ueberbuchen ? "Bestätigt (trotz Warnung)" : "Bestätigt"), vonBenutzer);
   after(async () => {
+    // Online-Termin von Neukunden: Anzahlung mit Link in der Bestätigung (nur mit Zahlungsanbieter, sonst null)
+    const zahlung = await weich(async () => (await import("./zahlung/daten")).anzahlungAnfordern(termin), null, "Anzahlung anfordern");
     await Promise.all([
-      kundenMail(termin, "bestaetigt"),
+      kundenMail(termin, "bestaetigt", zahlung),
       personBenachrichtigen(termin.zugewiesen_an, termin, "neu"),
       melden("termin.bestaetigt", ereignisDaten(termin)),
     ]);
@@ -965,7 +1031,7 @@ export async function ablehnen(id: string, grund: string, vonBenutzer: string): 
  * Sagt der Kunde einen Termin ab, an dem ein erteilter Auftrag hängt, entfällt nur die Zeit: Der Auftrag wartet
  * wieder ohne Termin und das Büro klärt den Rest (einen erteilten Auftrag zieht man nicht mit einem Klick zurück).
  */
-export async function stornieren(id: string, durch: { kunde: true } | { benutzer: string }, grund = ""): Promise<void> {
+export async function stornieren(id: string, durch: { kunde: true } | { benutzer: string | null }, grund = ""): Promise<void> {
   const termin = await terminLaden(id);
   const erlaubt = "kunde" in durch ? ["angefragt", "bestaetigt"] : ["ungeplant", "angefragt", "bestaetigt"];
   if (!termin || !erlaubt.includes(termin.status)) throw new TerminFehler("Dieser Termin kann nicht mehr abgesagt werden.");
@@ -1002,6 +1068,8 @@ export async function stornieren(id: string, durch: { kunde: true } | { benutzer
       "kunde" in durch && istGeplant(neu) ? betriebBenachrichtigen(neu, "storniert") : Promise.resolve(),
       termin.status === "bestaetigt" && istGeplant(termin) ? personBenachrichtigen(termin.zugewiesen_an, termin, "entfaellt") : Promise.resolve(),
       melden("termin.storniert", { ...ereignisDaten(neu), durch_kunde: "kunde" in durch }),
+      // Anzahlung: erstatten oder einbehalten (AGB § 10 Abs. 3)
+      weich(async () => (await import("./zahlung/daten")).nachAbsage(id, "kunde" in durch, termin.beginn), undefined, "Anzahlung nach Absage"),
     ]);
   });
 }
@@ -1013,7 +1081,7 @@ export async function stornieren(id: string, durch: { kunde: true } | { benutzer
  */
 export async function zeitAufheben(
   id: string,
-  durch: { kunde: true } | { benutzer: string },
+  durch: { kunde: true } | { benutzer: string | null },
   grund = "",
   anlass: "abgelehnt" | "abgesagt" | "vorschlag_nein" = "abgesagt",
 ): Promise<void> {
@@ -1058,6 +1126,8 @@ export async function zeitAufheben(
       kunde && anlass !== "vorschlag_nein" ? betriebBenachrichtigen(vorher, "storniert") : Promise.resolve(),
       termin.status === "bestaetigt" ? personBenachrichtigen(termin.zugewiesen_an, termin, "entfaellt") : Promise.resolve(),
       melden("termin.zeit_aufgehoben", { ...ereignisDaten(neu), vorher_beginn: termin.beginn, anlass, durch_kunde: kunde }),
+      // Die reservierte Zeit fällt weg: Anzahlung wie bei einer Absage
+      weich(async () => (await import("./zahlung/daten")).nachAbsage(id, kunde, termin.beginn), undefined, "Anzahlung nach Absage"),
     ]);
   });
 }
@@ -1085,7 +1155,7 @@ async function umplanenRpc(id: string, z: Zeitraum, person: string | null, kapaz
 export async function umplanen(
   id: string,
   ziel: { datum?: string; uhrzeit?: string; mitarbeiter?: string | null },
-  vonBenutzer: string,
+  vonBenutzer: string | null,
   trotzdem = false,
 ): Promise<Termin> {
   const geladen = await terminLaden(id);
@@ -1209,6 +1279,37 @@ export async function uebernehmen(id: string, person: string): Promise<Termin> {
 
 export async function verschieben(id: string, datum: string, uhrzeit: string, vonBenutzer: string, ueberbuchen = false): Promise<void> {
   await umplanen(id, { datum, uhrzeit }, vonBenutzer, ueberbuchen);
+}
+
+/**
+ * Der Kunde verschiebt im Kundenkonto auf eine freie Zeit: nur offene Termine, nur bis zur Absagefrist
+ * (`stornoFristStd`), nur Zeiten im Raster der Öffnungszeiten und nie über die Kapazität (Datenbank prüft).
+ * Mit Mitarbeiterplanung übernimmt, wer zur neuen Zeit frei ist; ist niemand frei, geht es nicht.
+ */
+export async function kundeVerschieben(id: string, kundeId: string, datum: string, uhr: string): Promise<Termin> {
+  const t = await terminLaden(id);
+  if (!t || t.kunde?.id !== kundeId) throw new TerminFehler("Termin nicht gefunden.");
+  if (!["angefragt", "bestaetigt"].includes(t.status) || !istGeplant(t)) throw new TerminFehler("Dieser Termin lässt sich nicht mehr verschieben.");
+  const e = await einstellungen();
+  if (new Date(t.beginn).getTime() - Date.now() < e.buchung.stornoFristStd * 3600000) {
+    throw new TerminFehler(`Verschieben geht online nur bis ${e.buchung.stornoFristStd} Stunden vorher. Bitte rufen Sie uns an.`);
+  }
+  // Dieselbe Dauer wie die Anzeige freier Zeiten (/api/termine/frei?termin=)
+  const leistungen = await terminLeistungen(leistungIdsVon(t));
+  const dauer = leistungen.length ? gesamtDauer(leistungen) : Math.round((new Date(t.ende).getTime() - new Date(t.beginn).getTime()) / 60000);
+  const z = zeitraumInOeffnung({ dauer_min: dauer, ids: leistungIdsVon(t) }, datum, uhr, e);
+  if (!z || z.beginn.getTime() < Date.now() + e.buchung.vorlaufStd * 3600000) throw new TerminFehler("Diese Zeit ist leider nicht möglich. Bitte eine andere wählen.");
+  let person: string | null | undefined;
+  if (await planungAktiv()) {
+    person = await automatischePerson({ ...z, leistungIds: leistungIdsVon(t), id });
+    if (!person) throw new TerminFehler("Zu dieser Zeit ist leider niemand frei. Bitte eine andere Zeit wählen.");
+  }
+  try {
+    return await umplanen(id, { datum, uhrzeit: uhr, ...(person !== undefined && { mitarbeiter: person }) }, null);
+  } catch (fehler) {
+    if (fehler instanceof PlanungsWarnung) throw new TerminFehler("Zu dieser Zeit ist leider niemand frei. Bitte eine andere Zeit wählen.");
+    throw fehler;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1436,7 +1537,10 @@ export async function erledigen(id: string, vonBenutzer: string, status: "erledi
   if (!data?.length) throw new TerminFehler("Der Termin wurde in der Zwischenzeit schon bearbeitet.");
   const termin = (await terminLaden(id))!;
   await verlauf("termin", id, status === "erledigt" ? "Erledigt" : "Kunde nicht erschienen", vonBenutzer);
-  after(() => melden(status === "erledigt" ? "termin.erledigt" : "termin.nicht_erschienen", ereignisDaten(termin)));
+  after(async () => {
+    await melden(status === "erledigt" ? "termin.erledigt" : "termin.nicht_erschienen", ereignisDaten(termin));
+    if (status === "nicht_erschienen") await weich(async () => (await import("./zahlung/daten")).nachNichtErschienen(id), undefined, "Anzahlung einbehalten");
+  });
 }
 
 /**

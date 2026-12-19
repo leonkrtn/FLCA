@@ -18,6 +18,63 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-19 · Fehlerprotokoll: „Failed to find Server Action“ auf der Startseite kam immer wieder
+
+- **Stand:** behoben
+- **Wo:** `src/instrumentation.ts`, `src/lib/fehler.ts` (`fremdeAnfrage`)
+- **Was man sah:** Unter Einstellungen → Fehler stand „Seite /(site)/page (POST /index)“ mit „Failed to find
+  Server Action“, nach „Erledigt“ bald wieder.
+- **Ursache:** Die Startseite hat kein Formular. Ein POST mit Action-Kennung dorthin kommt von einem Scanner oder
+  einem Formular aus einer älteren Fassung, abgeschickt bevor das Skript geladen war. Next.js wirft dann, und
+  `onRequestError` trug jede solche Anfrage als Systemfehler ein.
+- **Behebung:** `fremdeAnfrage()` erkennt die beiden Meldungen von Next.js (unbekannte Action, Kennung im falschen
+  Format); `onRequestError` schreibt sie nur noch als Warnung ins Server-Log. Echte Nutzer mit alter Seite lädt
+  Next.js selbst neu (Fetch-Action mit 404).
+- **Muster:** Meldungen, die von außen ausgelöst werden und nichts mit dem Code zu tun haben, als Systemfehler
+  ins Fehlerprotokoll. Neue Filter dort in `fremdeAnfrage`, nie mit leerem `catch`.
+- **Weitere Stellen:** sonst keine Meldungen dieser Art im Protokoll.
+
+### 2026-12-19 · Team-App: „Anfangen“ ohne erteilten Auftrag sah aus wie ein Fehler
+
+- **Stand:** behoben
+- **Wo:** `src/lib/aktionen/team.ts` (`auftragStatus`), `src/lib/forms.ts`, `src/components/admin/formular.tsx`
+- **Was man sah:** In der Nutzungsdatei dreimal „Anfangen“ mit Ergebnis „fehler“ und roter Meldung „In Arbeit.
+  Achtung: …“, obwohl der Auftrag angefangen war und die Uhr lief.
+- **Ursache:** Die Aktion gab für „geklappt, aber Achtung“ `status: "fehler"` zurück, damit die Meldung auffällt.
+- **Behebung:** `Ergebnis.warnung`: `status: "ok"` mit gelber Meldung (`text-warnung`).
+- **Muster:** `return { status: "fehler", … }` am Ende einer Aktion, nachdem schon gespeichert wurde.
+- **Weitere Stellen:** `src/lib/aktionen` nach „Achtung“ in Fehlermeldungen durchsucht: keine weitere.
+
+### 2026-12-19 · Büro: volle Werkstatt beim Eintragen mit Kundensatz „inzwischen vergeben … wählen Sie“
+
+- **Stand:** behoben
+- **Wo:** `src/lib/termine.ts` (`terminEintragen`)
+- **Was man sah:** In der Werkstatt-App beim Eintragen „Dieser Termin ist inzwischen vergeben. Bitte wählen Sie
+  eine andere Uhrzeit.“, danach wurde abgebrochen. Dass „trotzdem eintragen“ hilft, stand nirgends.
+- **Ursache:** `dbFehler(error)` ohne `intern`: Die Übersetzung für die Website griff auch für das Büro.
+- **Behebung:** `SLOT_BELEGT` und `PERSON_BELEGT` beim Eintragen in Sätze fürs Büro mit Hinweis auf „trotzdem
+  eintragen“.
+- **Muster:** `dbFehler(error)` in einem Weg, den nur Benutzer aufrufen.
+- **Weitere Stellen:** übrige Aufrufe in `termine.ts` geprüft: Website-Anfragen (richtig ohne `intern`), Löschen
+  (kein Platzfehler möglich), Bestätigen und Umplanen schon mit `intern`.
+
+### 2026-12-19 · App-Nutzung: Messfehler bei toten Klicks, Ladezeiten und Suchfeldern
+
+- **Stand:** behoben
+- **Wo:** `src/components/nutzung-erfassen.tsx`, `src/lib/nutzung/auswertung.ts`, `src/lib/nutzung/regeln.ts`
+- **Was man sah:** Nutzungsdatei vom 19.12.: zwei tote Klicks „input in Positionen“ in der Rechnung, App-Starts
+  von 33 und 35 Minuten (p90 der Starts 21 s), „Neue Rechnung“ zu 100 % begonnen und nicht abgeschickt.
+- **Ursache:** Doppelt in ein Textfeld tippen markiert ein Wort, zählte aber als „reagiert nicht“. Das iPhone hält
+  die Web-App im Hintergrund an; Beobachter und Timer feuern erst beim Zurückkehren, die Zeit bis dahin stand als
+  Ladezeit da (auch beim Öffnen im Hintergrund). Das Suchfeld „Kunde suchen“ steht in keinem Formular und galt
+  trotzdem als angefangenes Formular; die Kundenwahl legt den Entwurf ohne Formular an (`belegAnlegen`, siehe
+  Eintrag vom 13.12.).
+- **Behebung:** tote Klicks nicht in Textfeldern (`TEXTFELD`); Ladezeit über `LADEN_HOECHSTENS_MS` gilt als nicht
+  fertig, im Hintergrund geöffnete erste Seiten ohne Ladezeit; nur Eingaben mit `formular: true` zählen als
+  begonnen. Der Bericht lässt dieselben Fälle in älteren Daten weg.
+- **Muster:** Messung, die Zeit über `performance.now()` nimmt, ohne zu prüfen, ob die Seite sichtbar war.
+- **Weitere Stellen:** Verweildauer zählt schon nur sichtbare Zeit; sonst keine.
+
 ### 2026-12-13 · App-Nutzung: Aktionen außerhalb von `sicher()` fehlen, Formular gilt als liegen gelassen
 
 - **Stand:** offen

@@ -34,10 +34,10 @@ describe("nutzungsBericht", () => {
     z({ art: "verlassen", pfad: "/admin", aufruf: "a1", dauer_ms: 4000 }),
     z({ art: "verlassen", pfad: "/admin", aufruf: "a1", dauer_ms: 2000 }),
     z({ art: "seite", pfad: "/admin/kunden", aufruf: "a2", daten: { von: "/admin", laden_ms: 3000 } }),
-    z({ art: "eingabe", pfad: "/admin/kunden", aufruf: "a2", ziel: "name" }),
+    z({ art: "eingabe", pfad: "/admin/kunden", aufruf: "a2", ziel: "name", daten: { formular: true } }),
     z({ art: "tot", pfad: "/admin/kunden", aufruf: "a2", ziel: "td Spalte Name" }),
     z({ art: "seite", pfad: "/admin/kunden/neu", aufruf: "a3", daten: { von: "/admin/kunden", laden_ms: 400 } }),
-    z({ art: "eingabe", pfad: "/admin/kunden/neu", aufruf: "a3", ziel: "name" }),
+    z({ art: "eingabe", pfad: "/admin/kunden/neu", aufruf: "a3", ziel: "name", daten: { formular: true } }),
     z({ art: "aktion", pfad: "/admin/kunden/neu", aufruf: "a3", ziel: "name, telefon", dauer_ms: 300, daten: { ergebnis: "fehler", meldung: "Bitte Name angeben." } }),
     z({ art: "aktion", pfad: "/admin/kunden/neu", aufruf: "a3", ziel: "name, telefon", dauer_ms: 500, daten: { ergebnis: "weiter" } }),
     z({ art: "fehler", pfad: "/admin/kunden/neu", aufruf: "a3", ziel: "x is undefined" }),
@@ -165,5 +165,20 @@ describe("nutzungsBericht: Ladezeiten, Formulare, Reihenfolge", () => {
   it("erkennt Formulare, die nur angesehen oder per Schalter begonnen und nicht abgeschickt wurden", () => {
     expect(b.formularseiten).toEqual([{ pfad: "/admin/termine/neu", aufrufe: 3, abgeschickt: 1, begonnen_nicht_abgeschickt: 1, nur_angesehen: 1 }]);
     expect(b.begonnen_nicht_abgeschickt).toEqual([{ pfad: "/admin/termine/neu", begonnen: 1, ohne_absenden: 1, anteil: 1, erste_felder: [] }]);
+  });
+});
+
+describe("nutzungsBericht: Messfehler", () => {
+  it("zählt Ladezeiten aus dem Hintergrund, Doppeltippen in Textfelder und Suchfelder nicht", () => {
+    const b = nutzungsBericht([
+      z({ sitzung: "h1", art: "seite", pfad: "/team", aufruf: "h1", bereich: "team", daten: { durch: "start", erste: true, laden_ms: 2_129_093 } }),
+      z({ sitzung: "h2", art: "seite", pfad: "/team", aufruf: "h2", bereich: "team", daten: { durch: "start", erste: true, laden_ms: 2000 } }),
+      z({ sitzung: "h2", art: "tot", pfad: "/team", aufruf: "h2", bereich: "team", ziel: "input in Positionen" }),
+      z({ sitzung: "h2", art: "seite", pfad: "/admin/rechnungen/neu", aufruf: "h3", daten: { durch: "link", laden_ms: 500 } }),
+      z({ sitzung: "h2", art: "eingabe", pfad: "/admin/rechnungen/neu", aufruf: "h3", ziel: "Kunde suchen" }),
+    ]);
+    expect(b.ueberblick.app_start).toEqual({ anzahl: 1, median_ms: 2000, p90_ms: 2000 });
+    expect(b.tote_klicks).toEqual([]);
+    expect(b.begonnen_nicht_abgeschickt).toEqual([]);
   });
 });

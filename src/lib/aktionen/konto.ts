@@ -1,0 +1,262 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { einstellungen } from "../einstellungen";
+import { melden } from "../ereignisse";
+import { mailTexte } from "../email/texte";
+import { mail } from "../email/vorlagen";
+import { fehlerMelden } from "../fehler";
+import { fehlendeAngaben } from "../fahrzeug-daten";
+import { scheinAblegen, scheinImEingang } from "../fahrzeugschein";
+import { datumLangText, kennzeichen as kennzeichenFormat, zeit } from "../format";
+import { type Ergebnis, istEmail, istTelefon, text, werteAus } from "../forms";
+import { aktuellesKonto, istKundenkonto, kontoPflicht, kontoVerknuepfen } from "../konto/sitzung";
+import { imLimit } from "../limit";
+import { mailer } from "../services/email";
+import { sicher } from "../sicher";
+import { db, dbRoh } from "../supabase/admin";
+import { sitzung } from "../supabase/server";
+import { kundeVerschieben, stornieren, TerminFehler } from "../termine";
+import { praemieEinloesen, TreueFehler } from "../treue/daten";
+import { istDatum } from "../zeit";
+
+/**
+ * Kundenkonto auf der Website. Alle Aktionen laufen mit `oeffentlich` (keine technischen Meldungen an Kunden)
+ * und prüfen zuerst das Konto (`kontoPflicht`): Was ein Kunde ändert, muss ihm gehören.
+ */
+
+const schonGesendet = (email: string): Ergebnis => ({ status: "ok", daten: { email } });
+
+/** Schritt 1: Code per Mail. Legt ein neues Konto an, wenn es die Adresse noch nicht gibt. */
+export async function codeAnfordern(_v: Ergebnis, fd: FormData): Promise<Ergebnis> {
+  return sicher(
+    fd,
+    async () => {
+      const email = text(fd, "email", 160).toLowerCase();
+      if (!istEmail(email)) return { status: "fehler", fehler: { email: "Bitte eine gültige E-Mail-Adresse angeben." }, werte: werteAus(fd) };
+      const e = await einstellungen();
+      if (!e.kundenkonto.aktiv) return { status: "fehler", meldung: "Das Kundenkonto ist gerade nicht verfügbar." };
+      const [anschluss, adresse] = await Promise.all([imLimit("kontoCode"), imLimit("kontoCodeAdresse", email)]);
+      if (anschluss !== "ok" || adresse !== "ok") return { status: "fehler", meldung: "Zu viele Versuche. Bitte in einer Stunde noch einmal.", werte: werteAus(fd) };
+
+      const admin = db().auth.admin;
+      // Neu oder schon da: „email_exists“ heißt nur, dass es das Konto gibt
+      const neu = await admin.createUser({ email, email_confirm: true, app_metadata: { art: "kunde" } });
+      if (neu.error && neu.error.code !== "email_exists" && neu.error.status !== 422) throw neu.error;
+      const link = await admin.generateLink({ type: "magiclink", email });
+      if (link.error) throw link.error;
+      // Mitarbeiterkonten melden sich nie per Code an (sonst ginge es ohne Passwort in die Verwaltung).
+      // Antwort wie sonst auch, damit niemand so herausfindet, welche Adressen zum Team gehören.
+      if (!istKundenkonto(link.data.user)) return schonGesendet(email);
+      const code = link.data.properties.email_otp;
+      const m = mailTexte(e, "konto_code", { code });
+      const { text: inhalt, html } = await mail(e.firma, { bausteine: [{ art: "absatz", text: m.text }] });
+      const r = await mailer().senden({ an: email, betreff: m.betreff, text: inhalt, html, antwortAn: e.firma.email });
+      if (!r.ok) {
+        await fehlerMelden(new Error(r.fehler), "Anmeldecode Kundenkonto senden");
+        return { status: "fehler", meldung: "Die Mail mit dem Code konnte gerade nicht gesendet werden. Bitte gleich noch einmal versuchen." };
+      }
+      return schonGesendet(email);
+    },
+    true,
+  );
+}
+
+/** Schritt 2: Code prüfen, anmelden, mit der Kartei verknüpfen. */
+export async function codePruefen(weiter: string, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {
+  let ziel = "";
+  const e = await sicher(
+    fd,
+    async () => {
+      const email = text(fd, "email", 160).toLowerCase();
+      const code = text(fd, "code", 12).replace(/\s/g, "");
+      if (!istEmail(email)) return { status: "fehler", meldung: "Bitte noch einmal von vorn beginnen." };
+      if (!/^\d{6}$/.test(code)) return { status: "fehler", fehler: { code: "Bitte den sechsstelligen Code aus der Mail eingeben." }, daten: { email } };
+      if ((await imLimit("kontoPruefen", email)) !== "ok") return { status: "fehler", meldung: "Zu viele Versuche. Bitte einen neuen Code anfordern.", daten: { email } };
+      const { data, error } = await (await sitzung()).auth.verifyOtp({ email, token: code, type: "email" });
+      if (error || !data.user) return { status: "fehler", fehler: { code: "Der Code stimmt nicht oder ist abgelaufen." }, daten: { email } };
+      if (!istKundenkonto(data.user)) {
+        await (await sitzung()).auth.signOut();
+        return { status: "fehler", meldung: "Diese Adresse gehört zu einem Mitarbeiterkonto. Bitte über die Anmeldung der Verwaltung." };
+      }
+      const kunde = await kontoVerknuepfen(data.user.id, email);
+      // Neues Konto ohne Namen: erst die Angaben, dann weiter
+      ziel = kunde.name ? (weiter.startsWith("/") && !weiter.startsWith("//") ? weiter : "/konto") : "/konto/daten?neu=1";
+      return { status: "ok" };
+    },
+    true,
+  );
+  if (ziel) redirect(ziel);
+  return e;
+}
+
+export async function abmelden(): Promise<void> {
+  await (await sitzung()).auth.signOut();
+  redirect("/konto/anmelden");
+}
+
+/** Kontaktdaten. Die E-Mail bleibt (sie ist die Anmeldung). */
+export async function kontoDatenSpeichern(_v: Ergebnis, fd: FormData): Promise<Ergebnis> {
+  let ziel = "";
+  const e = await sicher(
+    fd,
+    async () => {
+      const k = await kontoPflicht();
+      const daten = {
+        name: text(fd, "name", 120),
+        telefon: text(fd, "telefon", 40),
+        strasse: text(fd, "strasse", 120),
+        plz: text(fd, "plz", 10),
+        ort: text(fd, "ort", 80),
+      };
+      const fehler: Record<string, string> = {};
+      if (!daten.name) fehler.name = "Bitte Ihren Namen angeben.";
+      if (daten.telefon && !istTelefon(daten.telefon)) fehler.telefon = "Bitte eine gültige Telefonnummer angeben.";
+      if (daten.plz && !/^\d{5}$/.test(daten.plz)) fehler.plz = "Bitte eine fünfstellige Postleitzahl.";
+      if (Object.keys(fehler).length) return { status: "fehler", fehler, werte: werteAus(fd) };
+      await db().from("kunden").update(daten).eq("id", k.kunde.id);
+      await melden("kunde.geaendert", { kunde_id: k.kunde.id, quelle: "kundenkonto" });
+      revalidatePath("/konto", "layout");
+      if (fd.get("neu") === "1") ziel = "/konto";
+      return { status: "ok", meldung: "Gespeichert." };
+    },
+    true,
+  );
+  if (ziel) redirect(ziel);
+  return e;
+}
+
+/** Neues Fahrzeug im Konto, gleich mit Fahrzeugschein (Daten trägt das Büro ab). */
+export async function kontoFahrzeugAnlegen(_v: Ergebnis, fd: FormData): Promise<Ergebnis> {
+  return sicher(
+    fd,
+    async (): Promise<Ergebnis> => {
+      const k = await kontoPflicht();
+      if ((await imLimit("konto")) !== "ok") return { status: "fehler", meldung: "Zu viele Versuche. Bitte später noch einmal." };
+      const kz = kennzeichenFormat(text(fd, "kennzeichen", 16));
+      const markeModell = text(fd, "fahrzeug", 120);
+      const schein = text(fd, "schein", 80);
+      if (!kz || !/\d/.test(kz)) return { status: "fehler", fehler: { kennzeichen: "Bitte das Kennzeichen angeben, z. B. OF-AB 123." }, werte: werteAus(fd) };
+      if (schein && !(await scheinImEingang(schein))) return { status: "fehler", fehler: { schein: "Der Fahrzeugschein ist nicht angekommen. Bitte noch einmal hochladen." }, werte: werteAus(fd) };
+      const norm = kz.replace(/[^A-ZÄÖÜ0-9]/g, "");
+      const { data: da } = await db().from("fahrzeuge").select("id, kunde_id").eq("kennzeichen_norm", norm).maybeSingle();
+      // Ein Kennzeichen eines anderen Kunden übernimmt das Konto nicht still: das klärt das Büro.
+      if (da && da.kunde_id !== k.kunde.id) return { status: "fehler", meldung: "Dieses Kennzeichen ist bei uns schon eingetragen. Bitte rufen Sie uns kurz an.", werte: werteAus(fd) };
+      const id =
+        (da?.id as string | undefined) ??
+        ((await db().from("fahrzeuge").insert({ kennzeichen: kz, kunde_id: k.kunde.id, marke_modell: markeModell }).select("id").single()).data!.id as string);
+      if (schein) await scheinAblegen(id, schein, "konto");
+      await melden("fahrzeug.angelegt", { kunde_id: k.kunde.id, fahrzeug_id: id });
+      revalidatePath("/konto/fahrzeuge");
+      return { status: "ok", meldung: schein ? "Fahrzeug angelegt. Wir übernehmen die Angaben aus dem Fahrzeugschein." : "Fahrzeug angelegt." };
+    },
+    true,
+  );
+}
+
+/** Fahrzeugschein zu einem eigenen Fahrzeug nachreichen. */
+export async function kontoScheinHochladen(fahrzeugId: string, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {
+  return sicher(
+    fd,
+    async () => {
+      const k = await kontoPflicht();
+      const { data: f } = await db().from("fahrzeuge").select("id, fin, hsn, tsn, motorcode").eq("id", fahrzeugId).eq("kunde_id", k.kunde.id).maybeSingle();
+      if (!f) return { status: "fehler", meldung: "Fahrzeug nicht gefunden." };
+      const pfad = text(fd, "schein", 80);
+      if (!pfad) return { status: "fehler", meldung: "Bitte zuerst ein Foto oder PDF wählen." };
+      if (!(await scheinAblegen(fahrzeugId, pfad, "konto", fehlendeAngaben(f).length > 0))) return { status: "fehler", meldung: "Die Datei ist nicht angekommen. Bitte noch einmal hochladen." };
+      revalidatePath("/konto/fahrzeuge");
+      return { status: "ok", meldung: "Danke, wir übernehmen die Angaben und löschen das Foto danach." };
+    },
+    true,
+  );
+}
+
+/** Absagen im Konto (dieselbe Frist wie über den Terminlink). */
+export async function kontoTerminAbsagen(terminId: string, _v: Ergebnis): Promise<Ergebnis> {
+  return sicher(
+    null,
+    async () => {
+      const k = await kontoPflicht();
+      if ((await imLimit("konto")) !== "ok") return { status: "fehler", meldung: "Bitte später noch einmal oder rufen Sie an." };
+      const { data: t } = await db().from("termine").select("id").eq("id", terminId).eq("kunde_id", k.kunde.id).maybeSingle();
+      if (!t) return { status: "fehler", meldung: "Termin nicht gefunden." };
+      try {
+        await stornieren(terminId, { kunde: true });
+      } catch (fehler) {
+        if (fehler instanceof TerminFehler) return { status: "fehler", meldung: fehler.message };
+        throw fehler;
+      }
+      revalidatePath("/konto", "layout");
+      return { status: "ok", meldung: "Ihr Termin ist abgesagt. Sie bekommen eine Bestätigung per E-Mail." };
+    },
+    true,
+  );
+}
+
+/** Verschieben im Konto auf eine freie Zeit. */
+export async function kontoTerminVerschieben(terminId: string, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {
+  return sicher(
+    fd,
+    async () => {
+      const k = await kontoPflicht();
+      if ((await imLimit("konto")) !== "ok") return { status: "fehler", meldung: "Bitte später noch einmal oder rufen Sie an." };
+      const datum = text(fd, "datum", 10);
+      const uhrzeit = text(fd, "uhrzeit", 5);
+      if (!istDatum(datum) || !/^\d{2}:\d{2}$/.test(uhrzeit)) return { status: "fehler", meldung: "Bitte eine neue Zeit wählen." };
+      try {
+        const neu = await kundeVerschieben(terminId, k.kunde.id, datum, uhrzeit);
+        revalidatePath("/konto", "layout");
+        return { status: "ok", meldung: `Verschoben auf ${neu.beginn ? `${datumLangText(neu.beginn)}, ${zeit(neu.beginn)} Uhr` : "die neue Zeit"}.` };
+      } catch (fehler) {
+        if (fehler instanceof TerminFehler) return { status: "fehler", meldung: fehler.message };
+        throw fehler;
+      }
+    },
+    true,
+  );
+}
+
+/** Punkte gegen eine Prämie einlösen. */
+export async function kontoPraemieEinloesen(praemieId: string, _v: Ergebnis): Promise<Ergebnis> {
+  return sicher(
+    null,
+    async () => {
+      const k = await kontoPflicht();
+      if ((await imLimit("konto")) !== "ok") return { status: "fehler", meldung: "Bitte später noch einmal." };
+      try {
+        const e = await praemieEinloesen(k.kunde.id, praemieId);
+        revalidatePath("/konto", "layout");
+        return { status: "ok", meldung: `Eingelöst. Ihr Code: ${e.code}. Nennen Sie ihn beim nächsten Termin.` };
+      } catch (fehler) {
+        if (fehler instanceof TreueFehler) return { status: "fehler", meldung: fehler.message };
+        throw fehler;
+      }
+    },
+    true,
+  );
+}
+
+export type KontoFuerBuchung = {
+  name: string;
+  email: string;
+  telefon: string;
+  fahrzeuge: { id: string; kennzeichen: string; marke_modell: string; vollstaendig: boolean }[];
+} | null;
+
+/**
+ * Für das Buchungsformular: Angaben und Fahrzeuge des angemeldeten Kontos (die Seite selbst bleibt statisch).
+ * Ohne Konto null.
+ */
+export async function kontoFuerBuchung(): Promise<KontoFuerBuchung> {
+  const k = await aktuellesKonto();
+  if (!k) return null;
+  const { data } = await dbRoh().from("fahrzeuge").select("id, kennzeichen, marke_modell, fin, hsn, tsn, motorcode").eq("kunde_id", k.kunde.id).order("erstellt_am", { ascending: false });
+  return {
+    name: k.kunde.name,
+    email: k.kunde.email || k.email,
+    telefon: k.kunde.telefon,
+    fahrzeuge: (data ?? []).map((f) => ({ id: f.id, kennzeichen: f.kennzeichen ?? "", marke_modell: f.marke_modell ?? "", vollstaendig: fehlendeAngaben(f).length === 0 })),
+  };
+}

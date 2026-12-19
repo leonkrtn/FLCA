@@ -10,6 +10,8 @@ import { kennzeichen } from "../format";
 import { db, DbFehler, dbRoh } from "../supabase/admin";
 import { fehlerMelden } from "../fehler";
 import { type Einwilligung, einwilligungSetzen } from "../einwilligung";
+import { ANTRIEBE, GETRIEBE, huMonat, KRAFTSTOFFE } from "../fahrzeug-daten";
+import { scheinAnfordern, scheinLoeschen } from "../fahrzeugschein";
 
 const KUNDENFELDER = ["name", "firma", "email", "telefon", "strasse", "plz", "ort", "ust_id", "leitweg_id", "notiz"] as const;
 
@@ -58,11 +60,60 @@ export async function fahrzeugSpeichern(kundeId: string, fahrzeugId: string | nu
       fin: text(fd, "fin", 20).toUpperCase(),
       reifengroesse: text(fd, "reifengroesse", 40),
       km_stand: km === null ? null : Math.round(km),
+      ...fahrzeugDetails(fd),
     };
     const { error } = fahrzeugId ? await dbRoh().from("fahrzeuge").update(daten).eq("id", fahrzeugId) : await dbRoh().from("fahrzeuge").insert(daten);
-    if (error) return { status: "fehler", meldung: error.code === "23505" ? "Dieses Kennzeichen gibt es schon bei einem anderen Kunden." : error.message };
+    if (error) {
+      if (error.code === "23505") return { status: "fehler", meldung: "Dieses Kennzeichen gibt es schon bei einem anderen Kunden." };
+      if (error.code === "PGRST204" || error.code === "42703") return { status: "fehler", meldung: "Die neuen Fahrzeugfelder fehlen noch in der Datenbank. Bitte die Migration „kundenkonto“ im SQL-Editor ausführen." };
+      return { status: "fehler", meldung: error.message };
+    }
     revalidatePath(`/admin/kunden/${kundeId}`);
+    revalidatePath("/admin/fahrzeugdaten");
     return { status: "ok", meldung: "Gespeichert." };
+  });
+}
+
+const auswahlAus = (liste: [string, string][], wert: string) => (liste.some(([k]) => k === wert) ? wert : "");
+const ganzzahl = (fd: FormData, name: string, max: number) => {
+  const z = zahl(fd, name);
+  return z === null || z <= 0 ? null : Math.min(Math.round(z), max);
+};
+
+/** Angaben aus dem Fahrzeugschein (seit der Migration „kundenkonto“). */
+function fahrzeugDetails(fd: FormData) {
+  return {
+    erstzulassung: text(fd, "erstzulassung", 20),
+    motorcode: text(fd, "motorcode", 12).toUpperCase(),
+    leistung_kw: ganzzahl(fd, "leistung_kw", 2000),
+    hubraum_ccm: ganzzahl(fd, "hubraum_ccm", 20000),
+    kraftstoff: auswahlAus(KRAFTSTOFFE, text(fd, "kraftstoff", 20)),
+    hu_faellig: huMonat(text(fd, "hu_faellig", 10)),
+    getriebe: auswahlAus(GETRIEBE, text(fd, "getriebe", 20)),
+    antrieb: auswahlAus(ANTRIEBE, text(fd, "antrieb", 20)),
+    farbcode: text(fd, "farbcode", 20),
+    oel_spezifikation: text(fd, "oel_spezifikation", 80),
+  };
+}
+
+/** Angaben vom Schein übertragen: Bild löschen (Datenschutz, der Schein enthält Halterdaten). */
+export async function scheinUebernommen(kundeId: string, fahrzeugId: string, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {
+  return sicher(fd, async () => {
+    await benutzerMitRecht("kunden");
+    await scheinLoeschen(fahrzeugId);
+    revalidatePath(`/admin/kunden/${kundeId}`);
+    revalidatePath("/admin/fahrzeugdaten");
+    return { status: "ok", meldung: "Fahrzeugschein gelöscht." };
+  });
+}
+
+/** Knopf „Fahrzeugschein anfordern“: Mail mit Link zum Hochladen, nie automatisch. */
+export async function scheinAnfordernAktion(fahrzeugId: string, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {
+  return sicher(fd, async () => {
+    await benutzerMitRecht("kunden");
+    const r = await scheinAnfordern(fahrzeugId);
+    revalidatePath("/admin/fahrzeugdaten");
+    return r.gesendet ? { status: "ok", meldung: r.meldung } : { status: "fehler", meldung: r.meldung };
   });
 }
 

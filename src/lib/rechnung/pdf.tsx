@@ -110,6 +110,8 @@ export type PdfDaten = RechnungsDaten & {
   einleitung: string;
   fusstext: string;
   bezahlt: boolean;
+  /** Treueprogramm: Punkte dieser Rechnung, Stand und Stufe (nur Rechnungen) */
+  treue_hinweis?: string;
   /** Korrektur: Grund und die Stornorechnung des ersetzten Originals */
   korrektur_grund?: string;
   storno_des_originals?: string | null;
@@ -369,6 +371,7 @@ export async function rechnungPdf(r: PdfDaten): Promise<Buffer> {
               </>
             )}
             {r.hinweis ? <Text style={{ marginTop: 8 }}>{r.hinweis}</Text> : null}
+            {r.treue_hinweis ? <Text style={{ marginTop: 8 }}>{r.treue_hinweis}</Text> : null}
             {r.fusstext ? <Text style={{ marginTop: 8, color: grau }}>{r.fusstext}</Text> : null}
           </View>
         </View>

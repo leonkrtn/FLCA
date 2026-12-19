@@ -16,7 +16,7 @@ import type { Einstellungen } from "./einstellungen";
  */
 export const GRUPPEN = [
   ["Betrieb", [["firma", "Firma"], ["zeiten", "Öffnungszeiten"], ["module", "Module"], ["recht", "Rechtstexte"]]],
-  ["Termine", [["buchung", "Terminvergabe"], ["automatik", "Automatik"]]],
+  ["Termine", [["buchung", "Terminvergabe"], ["kundenkonto", "Kundenkonto und Treue"], ["formulare", "Formulare am Auftrag"], ["automatik", "Automatik"]]],
   ["Kommunikation", [["mail", "E-Mail"], ["mailtexte", "Mailtexte"], ["whatsapp", "WhatsApp-Texte"], ["benachrichtigung", "Benachrichtigungen"]]],
   ["Belege", [["rechnung", "Rechnungen"], ["buchhaltung", "Buchhaltung"], ["preise", "Gemerkte Preise"]]],
   ["System", [["schnittstellen", "Schnittstellen"], ["uebernahme", "Datenübernahme"], ["archiv", "Archiv"], ["konten", "Deaktivierte Konten"], ["nutzung", "App-Nutzung"], ["fehler", "Fehler"]]],
@@ -116,6 +116,25 @@ export function einstellungenVerzeichnis({ e, whatsapp }: Quelle): SuchEintrag[]
     { titel: "Höchstens (Tage im Voraus)", ziel: "maxTage", wert: zahl(e.buchung.maxTage), woerter: [...buchung, "voraus", "vorausbuchen", "langfristig", "zukunft", "tage"] },
     { titel: "Anfrage hält den Termin (Stunden)", ziel: "haltenStd", wert: zahl(e.buchung.haltenStd), woerter: [...buchung, "reservieren", "reservierung", "blocken", "freihalten", "unbestätigt", "verfall"] },
     { titel: "Kunde kann online absagen bis (Std. vorher)", ziel: "stornoFristStd", wert: zahl(e.buchung.stornoFristStd), woerter: [...buchung, "storno", "stornieren", "stornofrist", "absage", "absagefrist", "kündigen"] },
+    { titel: "Fahrzeugschein bei Online-Anfragen verlangen", ziel: "scheinPflicht", schalter: true, hilfe: "Nicht für angemeldete Kunden, deren Fahrzeug schon alle Angaben hat.", woerter: [...buchung, "fahrzeugschein", "zulassung", "schein", "hochladen", "foto", "neukunde", "bestandskunde"] },
+    { titel: "Hinweis zu Festpreisen", ziel: "mehrkostenHinweis", wert: e.buchung.mehrkostenHinweis, woerter: [...buchung, "festpreis", "mehrkosten", "abweichung", "teurer", "erhöhung", "preis"] },
+  ]);
+  const konto = ["kundenkonto", "konto", "login", "anmelden", "kunde"];
+  const treue = ["treue", "punkte", "payback", "prämie", "stufe", "level", "stammkunde", "bonus"];
+  const anz = ["anzahlung", "vorauszahlung", "zahlung", "stripe", "ausfallgebühr", "nicht erschienen", "no-show"];
+  add("kundenkonto", [
+    { titel: "Kundenkonto auf der Website", ziel: "konto_aktiv", schalter: true, hilfe: "Anmeldung mit Code per Mail unter /konto", woerter: konto },
+    { titel: "Treueprogramm", ziel: "treue_aktiv", schalter: true, woerter: [...treue, ...konto] },
+    { titel: "Punkte je Euro", ziel: "punkteJeEuro", wert: zahl(e.treue.punkteJeEuro), woerter: treue },
+    { titel: "Punkte verfallen nach (Jahren)", ziel: "verfallJahre", wert: zahl(e.treue.verfallJahre), woerter: [...treue, "verfall", "ablauf"] },
+    { titel: "Stufen", abschnitt: "Treueprogramm", ziel: "stufe_ab_0", woerter: [...treue, "rabatt", "besuche", "gold", "silber"] },
+    { titel: "Anzahlung verlangen", ziel: "anzahlung_aktiv", schalter: true, hilfe: "Für bestätigte Anfragen von Neukunden, Zahlung per Link", woerter: anz },
+    { titel: "Anzahlung (Standard)", ziel: "standardCent", wert: (e.anzahlung.standardCent / 100).toFixed(2).replace(".", ","), woerter: [...anz, "betrag", "gebühr"] },
+    { titel: "Zahlungsfrist (Stunden)", ziel: "zahlungsfristStd", wert: zahl(e.anzahlung.zahlungsfristStd), woerter: [...anz, "frist", "verfall"] },
+    { titel: "Erstattung bei Absage bis (Std. vorher)", ziel: "erstattungFristStd", wert: zahl(e.anzahlung.erstattungFristStd), woerter: [...anz, "erstattung", "zurück", "absage", "storno"] },
+  ]);
+  add("formulare", [
+    { titel: "Arten der Formulare", ziel: "art_0", wert: e.formulare.arten.map((a) => a.name).join(", "), woerter: ["formular", "protokoll", "achsvermessung", "abgasuntersuchung", "au", "fehlerspeicher", "foto", "scan"] },
   ]);
 
   const nk = ["rechnungsnummer", "nummer", "nummernkreis", "fortlaufend"];

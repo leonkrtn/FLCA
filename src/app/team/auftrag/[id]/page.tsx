@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Marke } from "@/components/admin/ui";
+import { FormulareBereich } from "@/components/admin/formulare-bereich";
 import { AuftragKnoepfe, FotoKnopf, MeldungFormular, Uebernehmen } from "@/components/mobil/auftrag";
 import { Karte, MobilKopf } from "@/components/mobil/teile";
 import { arbeitsMinuten, grenzeText } from "@/lib/auftrag-regeln";
@@ -12,6 +13,8 @@ import { terminZusatz } from "@/lib/termin-daten";
 import { lektionenZuLeistungen } from "@/lib/schulung/daten";
 import { dauerText } from "@/lib/schulung/inhalt";
 import { istGeplant, leistungIdsVon, TERMIN_FELDER, type Termin } from "@/lib/termine";
+import { FahrzeugHinweis } from "@/components/admin/fahrzeug-hinweis";
+import { GETRIEBE, KRAFTSTOFFE } from "@/lib/fahrzeug-daten";
 import { auftragZeiten, fahrzeugAkte, MELDUNG_STATUS, MELDUNG_TEXT, meldungenZumTermin } from "@/lib/werkstatt";
 import { planNummer, planZumTermin } from "@/lib/ablauf/daten";
 import { stunden } from "@/lib/zeiterfassung";
@@ -23,6 +26,9 @@ export const metadata = { title: "Auftrag" };
  * mit Telefon für Rückfragen, Uhr, Fotos, Befunde und angeforderte Teile. Mitarbeiter sehen nur eigene
  * Aufträge und freie, die sie übernehmen könnten.
  */
+const KRAFTSTOFF_TEXT: Record<string, string> = Object.fromEntries(KRAFTSTOFFE.filter(([w]) => w));
+const GETRIEBE_TEXT: Record<string, string> = Object.fromEntries(GETRIEBE.filter(([w]) => w));
+
 export default async function TeamAuftrag({ params }: { params: Promise<{ id: string }> }) {
   const b = await benutzerMitRecht("werkstatt");
   const { id } = await params;
@@ -76,8 +82,40 @@ export default async function TeamAuftrag({ params }: { params: Promise<{ id: st
                   <dd className="zahlen">{f.erstzulassung}</dd>
                 </>
               ) : null}
+              {/* Für Teilebestellung und Öl: was die Werkstatt am Fahrzeug am häufigsten nachschlägt */}
+              {f.hsn || f.tsn ? (
+                <>
+                  <dt className="text-grau">HSN/TSN</dt>
+                  <dd className="zahlen">{[f.hsn, f.tsn].filter(Boolean).join(" / ")}</dd>
+                </>
+              ) : null}
+              {f.motorcode ? (
+                <>
+                  <dt className="text-grau">Motor</dt>
+                  <dd className="zahlen">{[f.motorcode, f.leistung_kw ? `${f.leistung_kw} kW` : "", KRAFTSTOFF_TEXT[f.kraftstoff ?? ""] ?? ""].filter(Boolean).join(", ")}</dd>
+                </>
+              ) : null}
+              {f.getriebe ? (
+                <>
+                  <dt className="text-grau">Getriebe</dt>
+                  <dd>{GETRIEBE_TEXT[f.getriebe] ?? f.getriebe}</dd>
+                </>
+              ) : null}
+              {f.oel_spezifikation ? (
+                <>
+                  <dt className="text-grau">Öl</dt>
+                  <dd>{f.oel_spezifikation}</dd>
+                </>
+              ) : null}
+              {f.reifengroesse ? (
+                <>
+                  <dt className="text-grau">Reifen</dt>
+                  <dd className="zahlen">{f.reifengroesse}</dd>
+                </>
+              ) : null}
             </dl>
           ) : null}
+          <FahrzeugHinweis fahrzeugId={t.fahrzeug?.id} className="mt-3" />
           {frei && !eigen ? <Uebernehmen id={t.id} /> : null}
           {eigen && t.status === "bestaetigt" ? <AuftragKnoepfe id={t.id} status={t.auftrag_status} seit={laufend?.beginn ?? null} bisher={arbeitsMinuten(meine.filter((z) => z.ende))} foto={false} /> : null}
         </Karte>
@@ -160,6 +198,11 @@ export default async function TeamAuftrag({ params }: { params: Promise<{ id: st
                 <p className="text-xs text-grau">{m.profil?.name ?? "?"} · {datumZeit(m.erstellt_am)}{m.dringend ? " · dringend" : ""}</p>
               </Karte>
             ))}
+
+            <h2 className="px-2 pt-4 font-semibold">Formulare</h2>
+            <Karte>
+              <FormulareBereich terminId={t.id} />
+            </Karte>
 
             <h2 className="px-2 pt-4 font-semibold">Fotos</h2>
             <Karte>

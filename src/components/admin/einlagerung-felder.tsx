@@ -1,9 +1,12 @@
+import { RAEDER, rdksAus } from "@/lib/einlagerung/rdks";
 import { Auswahl, Feld, Schalter, Textfeld } from "./ui";
 
-export type EinlagerungZeile = Record<string, string | number | boolean | null>;
+export type EinlagerungZeile = Record<string, unknown>;
 
 export function EinlagerungFelder({ e }: { e?: EinlagerungZeile }) {
   const w = (n: string) => (e?.[n] ?? null) as string | number | null;
+  const rdks = rdksAus(e?.rdks);
+  const vorhanden = e?.rdks_vorhanden === true ? "ja" : e?.rdks_vorhanden === false ? "nein" : "";
   return (
     <>
       <Feld label="Lagerplatz" name="lagerplatz" wert={w("lagerplatz")} placeholder="z. B. R2-04" />
@@ -17,6 +20,31 @@ export function EinlagerungFelder({ e }: { e?: EinlagerungZeile }) {
         <div className="grid grid-cols-4 gap-2">
           {(["vl", "vr", "hl", "hr"] as const).map((p) => (
             <Feld key={p} label={p.toUpperCase()} name={`profil_${p}`} wert={w(`profil_${p}`)} inputMode="decimal" />
+          ))}
+        </div>
+      </fieldset>
+      <fieldset className="grid gap-3 sm:col-span-2">
+        <legend className="label">Reifendrucksensoren (RDKS)</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Auswahl label="Sensoren vorhanden" name="rdks_vorhanden" wert={vorhanden} leer="bitte wählen" optionen={[["ja", "ja"], ["nein", "nein"]]} />
+          <Feld label="Typ / Hersteller" name="rdks_typ" wert={(e?.rdks_typ as string) ?? ""} placeholder="z. B. Original VDO, 433 MHz" />
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {RAEDER.map(([r, name]) => (
+            <div key={r} className="grid grid-cols-[minmax(0,1fr)_9rem] gap-2">
+              <Feld label={`Sensor-ID ${name}`} name={`rdks_${r}_id`} wert={rdks[r].id} />
+              <Auswahl
+                label="Zustand"
+                name={`rdks_${r}_zustand`}
+                wert={rdks[r].zustand}
+                leer="–"
+                optionen={[
+                  ["ok", "in Ordnung"],
+                  ["batterie", "Batterie schwach"],
+                  ["defekt", "defekt"],
+                ]}
+              />
+            </div>
           ))}
         </div>
       </fieldset>

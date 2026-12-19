@@ -1,7 +1,7 @@
 import "server-only";
 import { taktMail } from "./mail/postfach";
 import { einstellungen } from "./einstellungen";
-import { ENV } from "./env";
+import { ENV, KONFIGURIERT } from "./env";
 import { abmeldeLink } from "./einwilligung";
 import { zustellen } from "./ereignisse";
 import { fuerFahrzeug, mailTexte } from "./email/texte";
@@ -138,6 +138,8 @@ export async function takt(): Promise<Bericht> {
   });
 
   await schritt("webhooks", () => zustellen(50));
+  // Nicht bezahlte Anzahlungen: Termin nach der Frist wieder frei (ohne Zahlungsanbieter gibt es keine)
+  if (KONFIGURIERT.zahlung) await schritt("anzahlungen", async () => `${await (await import("./zahlung/daten")).zahlungenVerfallen()} verfallen`);
 
   // Postfach: geplante Mails senden, „Später erinnern“ wecken, Papierkorb nach 30 Tagen ins Archiv, nach Ablauf der Aufbewahrung löschen
   await schritt("mail", taktMail);
@@ -230,6 +232,9 @@ export async function takt(): Promise<Bericht> {
     // Geräte: Prüfungen, Fristen, Verträge. Nachholen ist eingebaut: Was im Vorlauf liegt oder überfällig ist,
     // wird gemeldet, sobald der Takt läuft, je Anlass und Stufe genau einmal.
     await schritt("geraete", async () => (await import("./geraete/erinnerung")).geraeteErinnern(einmalig));
+
+    // Fahrzeugscheine 90 Tage nach dem Hochladen und liegengebliebene Uploads löschen (Datenschutz, Halterdaten)
+    await schritt("fahrzeugscheine", async () => `${await (await import("./fahrzeugschein")).scheineAufraeumen()} gelöscht`);
 
     // Eigener Schritt: Fehlt die Migration fürs Fehlerprotokoll noch, soll das Aufräumen oben trotzdem laufen.
     await schritt("fehlerprotokoll", async () => `${await protokollAufraeumen()} alte Fehler entfernt`);

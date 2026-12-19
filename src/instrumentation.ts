@@ -7,7 +7,11 @@ import type { Instrumentation } from "next";
  */
 export const onRequestError: Instrumentation.onRequestError = async (fehler, anfrage, kontext) => {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
-  const { fehlerMelden } = await import("./lib/fehler");
+  const { fehlerMelden, fremdeAnfrage } = await import("./lib/fehler");
+  if (fremdeAnfrage(fehler)) {
+    console.warn(`[Anfrage abgewiesen] ${anfrage.method} ${anfrage.path.split("?")[0]}: Server Action unbekannt (ältere Seite oder Scanner)`);
+    return;
+  }
   const digest = typeof fehler === "object" && fehler && "digest" in fehler ? String(fehler.digest) : undefined;
   const art = { render: "Seite", route: "Schnittstelle", action: "Aktion", proxy: "Proxy" }[kontext.routeType] ?? kontext.routeType;
   await fehlerMelden(fehler, `${art} ${kontext.routePath} (${anfrage.method} ${anfrage.path.split("?")[0]})`, digest);

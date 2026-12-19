@@ -17,6 +17,9 @@ export type MailVorlage =
   | "termin_storniert"
   | "termin_erinnerung"
   | "termin_abholung"
+  | "termin_anzahlung"
+  | "fahrzeugschein_anfrage"
+  | "konto_code"
   | "auftrag_freigabe"
   | "auftrag_kopie"
   | "auftrag_bestaetigung"
@@ -58,6 +61,9 @@ export const MAIL_VORLAGEN: { schluessel: MailVorlage; titel: string; wann: stri
   { schluessel: "termin_storniert", titel: "Termin abgesagt", wann: "Termin wird abgesagt", gruppe: "Termine" },
   { schluessel: "termin_erinnerung", titel: "Erinnerung am Vortag", wann: "Am Tag vor dem Termin", gruppe: "Termine" },
   { schluessel: "termin_abholung", titel: "Abholtermin", wann: "Auto ist fertig, Büro oder Inhaber schickt die Zeit zum Abholen (mit Kalenderdatei)", gruppe: "Termine" },
+  { schluessel: "termin_anzahlung", titel: "Anzahlung", wann: "Steht in der Bestätigung eines Online-Termins, wenn eine Anzahlung verlangt ist (Einstellungen → Anzahlung)", gruppe: "Termine" },
+  { schluessel: "fahrzeugschein_anfrage", titel: "Bitte um den Fahrzeugschein", wann: "Büro klickt am Fahrzeug auf „Fahrzeugschein anfordern“", gruppe: "Termine" },
+  { schluessel: "konto_code", titel: "Anmeldecode Kundenkonto", wann: "Kunde meldet sich im Kundenkonto an", gruppe: "Termine" },
   { schluessel: "auftrag_freigabe", titel: "Auftrag zur Freigabe", wann: "Werkstattauftrag an den Kunden, noch nicht erteilt", gruppe: "Werkstattauftrag" },
   { schluessel: "auftrag_kopie", titel: "Auftrag (Kopie)", wann: "Erteilter Werkstattauftrag wird erneut gesendet", gruppe: "Werkstattauftrag" },
   { schluessel: "auftrag_bestaetigung", titel: "Auftragsbestätigung", wann: "Kunde hat den Auftrag erteilt", gruppe: "Werkstattauftrag" },
@@ -128,6 +134,20 @@ export const MAIL_STANDARD: Record<MailVorlage, MailText> = {
     betreff: "Ihr Auto ist fertig: Abholung {abholung}",
     text: "Hallo {name},\n\nIhr Auto ({fahrzeug}) ist fertig. Sie können es {abholung} bei uns abholen. Die Kalenderdatei hängt an dieser Mail.\n\nSie finden uns in der {adresse}.",
     schluss: "Passt Ihnen die Zeit nicht, rufen Sie uns einfach an: {telefon}",
+  },
+  termin_anzahlung: {
+    betreff: "Ihr Termin: Abgabe am {datum} um {uhrzeit} Uhr",
+    text: "Damit der Termin fest für Sie reserviert bleibt, bitten wir um eine Anzahlung von {betrag} bis {zahlbar_bis}. Sie wird mit der Rechnung verrechnet. Sagen Sie bis {frist} Stunden vorher ab, bekommen Sie sie vollständig zurück; bei späterer Absage oder wenn Sie nicht kommen, behalten wir sie als Ausfallgebühr ein.",
+    schluss: "Kommt die Anzahlung nicht rechtzeitig, geben wir den Termin wieder frei.",
+  },
+  fahrzeugschein_anfrage: {
+    betreff: "Ihr Fahrzeugschein {fuer_fahrzeug}",
+    text: "Hallo {name},\n\nfür Ihr Fahrzeug ({fahrzeug}) fehlen uns noch ein paar Angaben aus dem Fahrzeugschein, zum Beispiel die Motorkennbuchstaben. Damit wir beim nächsten Mal gleich die richtigen Teile bestellen können, schicken Sie uns bitte ein Foto davon.",
+    schluss: "Das Foto löschen wir, sobald wir die Angaben übernommen haben.",
+  },
+  konto_code: {
+    betreff: "Ihr Anmeldecode: {code}",
+    text: "Hallo,\n\nIhr Code für die Anmeldung im Kundenkonto bei {firma} lautet {code}. Er gilt eine Stunde.\n\nWenn Sie sich nicht anmelden wollten, können Sie diese Mail einfach löschen.",
   },
   auftrag_freigabe: {
     betreff: "Werkstattauftrag {nummer} zur Freigabe",
@@ -220,6 +240,8 @@ export const MAIL_PLATZHALTER: [string, string][] = [
   ["anzahl", "Anzahl der Rechnungen im Monat"],
   ["belegt", "„(Wunschzeit belegt)“, wenn die Zeit schon voll ist"],
   ["person", "Name des Mitarbeiters"],
+  ["zahlbar_bis", "Bis wann die Anzahlung eingehen soll, z. B. „Mittwoch, 3. Dezember, 18:00 Uhr“"],
+  ["code", "Sechsstelliger Anmeldecode"],
   ["art", "Urlaub oder frei"],
 ];
 
@@ -241,6 +263,9 @@ export const MAIL_PLATZHALTER_JE: Record<MailVorlage, string[]> = {
   termin_storniert: TERMIN,
   termin_erinnerung: TERMIN,
   termin_abholung: [...TERMIN, "abholung"],
+  termin_anzahlung: [...TERMIN, "betrag", "zahlbar_bis", "frist"],
+  fahrzeugschein_anfrage: ["name", "fahrzeug", "fuer_fahrzeug", ...ALLGEMEIN],
+  konto_code: ["code", ...ALLGEMEIN],
   auftrag_freigabe: AUFTRAG,
   auftrag_kopie: AUFTRAG,
   auftrag_bestaetigung: [...AUFTRAG, "erteilt"],

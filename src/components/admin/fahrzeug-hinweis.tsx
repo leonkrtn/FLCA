@@ -1,0 +1,35 @@
+import Link from "next/link";
+import { fehlendeAngaben } from "@/lib/fahrzeug-daten";
+import { weich } from "@/lib/fehler";
+import { db } from "@/lib/supabase/admin";
+
+/**
+ * Hinweis am Termin, wenn am Fahrzeug Angaben aus dem Fahrzeugschein fehlen (Wunsch des Betreibers: beim nächsten
+ * Termin abschreiben, nichts sperren). Lädt selbst, weil die Termindaten nur Kennzeichen und Modell enthalten.
+ * Ohne Migration (Spalte motorcode fehlt) erscheint nichts.
+ */
+export async function FahrzeugHinweis({ fahrzeugId, kundeId, className = "" }: { fahrzeugId: string | null | undefined; kundeId?: string | null; className?: string }) {
+  if (!fahrzeugId) return null;
+  const f = await weich(
+    async () => (await db().from("fahrzeuge").select("fin, hsn, tsn, motorcode, schein_pfad").eq("id", fahrzeugId).maybeSingle()).data,
+    null,
+    "Fahrzeughinweis am Termin",
+  );
+  if (!f) return null;
+  const fehlt = fehlendeAngaben(f);
+  if (!fehlt.length) return null;
+  return (
+    <p className={`bg-kreide px-3 py-2 text-sm ${className}`}>
+      Fahrzeugdaten fehlen: {fehlt.join(", ")}. Bitte bei der Annahme vom Fahrzeugschein abschreiben
+      {f.schein_pfad ? " (der Kunde hat ihn schon hochgeladen)" : ""}.
+      {kundeId ? (
+        <>
+          {" "}
+          <Link href={`/admin/kunden/${kundeId}`} className="underline">
+            Zum Fahrzeug
+          </Link>
+        </>
+      ) : null}
+    </p>
+  );
+}

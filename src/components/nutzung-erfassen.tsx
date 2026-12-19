@@ -2,7 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
-import { breiteStufe, feldnameBereinigen, NUTZUNG_COOKIE, type NutzungRoh, pfadNormalisieren, textBereinigen, zeigtAufDatensatz } from "@/lib/nutzung/regeln";
+import { breiteStufe, feldnameBereinigen, LADEN_HOECHSTENS_MS, NUTZUNG_COOKIE, type NutzungRoh, pfadNormalisieren, TEXTFELD, textBereinigen, zeigtAufDatensatz } from "@/lib/nutzung/regeln";
 
 /**
  * Erfasst, wie Verwaltung, Werkstatt-App und Team-App bedient werden (Einstellungen → App-Nutzung): Seiten mit
@@ -42,8 +42,6 @@ const SENDEN_ALLE_MS = 15_000;
 const PAKET = 50;
 /** Ein Klick, auf den nach so langer Zeit noch kein Seitenwechsel folgt, hat keinen ausgelöst. */
 const WECHSEL_GILT_MS = 30_000;
-/** Länger als das gewartet, gilt die Seite als nicht fertig geworden (Gerüst bleibt stehen). */
-const LADEN_HOECHSTENS_MS = 30_000;
 /**
  * So lange ohne Tippen, Tasten oder Scrollen heißt: Niemand schaut hin (Tab am Rechner offen gelassen). Die Zeit
  * danach zählt nicht als Verweildauer, bis auf LESEZEIT_MS nach der letzten Bedienung.
@@ -159,7 +157,10 @@ function seiteAbschliessen(fertig: boolean) {
   a.beobachter.disconnect();
   window.clearTimeout(a.abbruch);
   const ms = Math.round(performance.now() - a.seit);
-  a.ereignis.daten = { ...a.ereignis.daten, ...(fertig ? { laden_ms: ms } : { nicht_fertig: true, gewartet_ms: ms }) };
+  // Hält das iPhone die App im Hintergrund an, feuern Beobachter und Timer erst beim Zurückkehren, manchmal der
+  // Beobachter zuerst: Dann stünden 30 Minuten als Ladezeit da.
+  const geschafft = fertig && ms <= LADEN_HOECHSTENS_MS;
+  a.ereignis.daten = { ...a.ereignis.daten, ...(geschafft ? { laden_ms: ms } : { nicht_fertig: true, gewartet_ms: ms }) };
   schlange.push(a.ereignis);
 }
 
@@ -282,6 +283,11 @@ function anmelden() {
       return;
     }
     // Zweimal kurz hintereinander auf dieselbe Stelle, die nicht reagiert: Dort erwartet jemand einen Knopf.
+    // Textfelder reagieren immer (Cursor, Wort markieren), auch wenn kein Knopf darin steckt.
+    if (ziel.closest(TEXTFELD)) {
+      letzterLeerKlick = null;
+      return;
+    }
     const jetzt = Date.now();
     if (letzterLeerKlick && letzterLeerKlick.el === ziel && jetzt - letzterLeerKlick.zeit < 1500) {
       letzterLeerKlick.anzahl++;
@@ -394,7 +400,8 @@ function Erfassung() {
     document.cookie = `${NUTZUNG_COOKIE}=${sitzung()}.${aktuell.id}; path=/; SameSite=Lax`;
     // Erste Seite: ab Aufruf der Adresse. Danach: ab Klick, Absenden oder Zurück (ohne Auslöser keine Ladezeit).
     const w = ersterAufruf ? null : laufenderWechsel();
-    const seit = ersterAufruf ? 0 : w ? w.seit : null;
+    // Im Hintergrund geöffnet (neuer Tab, vom iPhone wiederhergestellt): Bis jemand hinsieht, wartet niemand.
+    const seit = ersterAufruf ? (document.visibilityState === "visible" ? 0 : null) : w ? w.seit : null;
     const ereignis: NutzungRoh = {
       am: Date.now(),
       sitzung: sitzung(),

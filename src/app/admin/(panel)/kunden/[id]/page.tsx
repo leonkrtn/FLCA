@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Formular, Senden } from "@/components/admin/formular";
-import { MarkeModell, type Typen } from "@/components/admin/marke-modell";
+import { FahrzeugFormular } from "@/components/admin/fahrzeug-formular";
+import { OffenePraemie } from "@/components/admin/einloesung-knoepfe";
 import { NotizenAbschnitt } from "@/components/admin/notizen";
 import { Abschnitt, Feld, Kopf, Marke, Textfeld } from "@/components/admin/ui";
-import { einwilligungAendern, fahrzeugSpeichern, kundeInKartei, kundeSpeichern } from "@/lib/aktionen/kunden";
+import { einwilligungAendern, kundeInKartei, kundeSpeichern } from "@/lib/aktionen/kunden";
 import { belegAnlegen } from "@/lib/aktionen/belege";
 import { FruehereRechnungen, fruehereSumme } from "@/components/admin/fruehere-rechnungen";
 import { KundeLoeschen, type LoeschFolgen } from "@/components/admin/kunde-loeschen";
@@ -19,9 +20,11 @@ import { darf } from "@/lib/rollen";
 import { TERMIN_TON } from "@/lib/status";
 import { db } from "@/lib/supabase/admin";
 import { STATUS_TEXT, type Termin } from "@/lib/termine";
-import { fahrzeugTypen, markeUndModell } from "@/lib/kunden";
+import { fahrzeugTypen } from "@/lib/kunden";
+import { fehlendeAngaben } from "@/lib/fahrzeug-daten";
 import { mailsZuKunde } from "@/lib/mail/kunde";
 import { zugang } from "@/lib/mail/postfach";
+import { offeneEinloesungen, treueStand } from "@/lib/treue/daten";
 
 export default async function KundeDetail({ params }: { params: Promise<{ id: string }> }) {
   const b = await benutzerMitRecht("kunden");
@@ -45,6 +48,7 @@ export default async function KundeDetail({ params }: { params: Promise<{ id: st
     db().from("termine").select("id, auftrag_nummer, leistung_name").eq("kunde_id", id).is("beginn", null).neq("status", "storniert"),
     db().from("notizen").select("id", { count: "exact", head: true }).eq("kunde_id", id),
   ]);
+  const [treue, praemien] = k.konto_id ? await Promise.all([treueStand(id), offeneEinloesungen(id)]) : [null, []];
   const eingelagert = (ei.data ?? []).filter((e) => !e.ausgelagert_am);
   const loeschFolgen: LoeschFolgen = {
     fahrzeuge: fz.data?.length ?? 0,
@@ -176,9 +180,10 @@ export default async function KundeDetail({ params }: { params: Promise<{ id: st
                   <summary className="flex cursor-pointer list-none items-baseline gap-3">
                     <span className="zahlen min-w-28 shrink-0 font-semibold">{f.kennzeichen}</span>
                     <span className="min-w-0 flex-1 truncate text-grau">{f.marke_modell}</span>
+                    {fehlendeAngaben(f).length ? <Marke ton="warnung">Daten fehlen</Marke> : null}
                     {f.km_stand ? <span className="zahlen shrink-0 text-right text-sm text-grau">{new Intl.NumberFormat("de-DE").format(f.km_stand)} km</span> : null}
                   </summary>
-                  <FahrzeugFormular kundeId={k.id} f={f} typen={typen} />
+                  <FahrzeugFormular kundeId={k.id} f={f} typen={typen} kundeEmail={k.email} />
                 </details>
               ))}
               <details className="py-3 first:pt-0">
@@ -207,6 +212,28 @@ export default async function KundeDetail({ params }: { params: Promise<{ id: st
         </div>
 
         <div>
+          {k.konto_id ? (
+            <Abschnitt titel="Kundenkonto">
+              <p className="text-sm">
+                Angemeldet seit {datum(k.konto_seit as string)}
+                {treue ? (
+                  <>
+                    {" "}
+                    · <span className="font-semibold">{treue.stufe?.name ?? "Neukunde"}</span> ({treue.besuche} {treue.besuche === 1 ? "Besuch" : "Besuche"}
+                    {treue.stufe?.rabattProzent ? `, ${treue.stufe.rabattProzent} % auf Arbeitslohn` : ""}) ·{" "}
+                    <span className="tabular-nums">{treue.punkte.stand.toLocaleString("de-DE")} Punkte</span>
+                  </>
+                ) : null}
+              </p>
+              {praemien.length ? (
+                <ul className="-mx-4 mt-3 divide-y divide-linie border-t border-linie md:-mx-6">
+                  {praemien.map((x) => (
+                    <OffenePraemie key={x.id} e={x} />
+                  ))}
+                </ul>
+              ) : null}
+            </Abschnitt>
+          ) : null}
           {darf(b.rolle, "notizen") ? <NotizenAbschnitt b={b} kundeId={k.id} /> : null}
           {k.email ? (
             <Abschnitt titel="Mails" aktion={<Link href={`/admin/mail/neu?an=${encodeURIComponent(k.email)}`} className="knopf knopf-rahmen knopf-klein">Mail schreiben</Link>}>
@@ -298,21 +325,5 @@ export default async function KundeDetail({ params }: { params: Promise<{ id: st
         </div>
       </div>
     </>
-  );
-}
-
-function FahrzeugFormular({ kundeId, f, typen }: { kundeId: string; f?: Record<string, string | number | null>; typen: Typen }) {
-  const mm = f ? markeUndModell({ marke_modell: String(f.marke_modell ?? ""), marke: String(f.marke ?? ""), modell: String(f.modell ?? "") }) : { marke: "", modell: "" };
-  return (
-    <Formular aktion={fahrzeugSpeichern.bind(null, kundeId, (f?.id as string) ?? null)} className="mt-4 grid gap-3 sm:grid-cols-2">
-      <Feld label="Kennzeichen" name="kennzeichen" wert={f?.kennzeichen} required />
-      <MarkeModell typen={typen} marke={mm.marke} modell={mm.modell} className="sm:col-span-2" />
-      <Feld label="HSN" name="hsn" wert={f?.hsn} />
-      <Feld label="TSN" name="tsn" wert={f?.tsn} />
-      <Feld label="FIN" name="fin" wert={f?.fin} />
-      <Feld label="Reifengröße" name="reifengroesse" wert={f?.reifengroesse} placeholder="205/55 R16 91V" />
-      <Feld label="Kilometerstand" name="km_stand" wert={f?.km_stand} inputMode="numeric" />
-      <div className="self-end"><Senden className="w-full sm:w-auto" vorab="Gespeichert">Speichern</Senden></div>
-    </Formular>
   );
 }

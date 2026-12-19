@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { istSystemfehler, schluessel, weich } from "./fehler";
+import { fremdeAnfrage, istSystemfehler, schluessel, weich } from "./fehler";
 import { DbFehler } from "./supabase/admin";
 
 describe("Fehlerprotokoll", () => {
@@ -23,5 +23,13 @@ describe("Fehlerprotokoll", () => {
     await expect(weich(() => Promise.resolve(3), 0, "Zähler")).resolves.toBe(3);
     expect(log).toHaveBeenCalledWith(expect.stringContaining("Zähler"), expect.any(TypeError));
     log.mockRestore();
+  });
+});
+
+describe("fremdeAnfrage", () => {
+  it("erkennt Server Actions aus einer anderen Fassung oder von Scannern", () => {
+    expect(fremdeAnfrage(new Error("Failed to find Server Action. This request might be from an older or newer deployment.\nRead more: https://nextjs.org/docs/messages/failed-to-find-server-action"))).toBe(true);
+    expect(fremdeAnfrage(new Error('The Server Reference ID did not match the expected format. Received "x".'))).toBe(true);
+    expect(fremdeAnfrage(new Error("Termin nicht gefunden"))).toBe(false);
   });
 });

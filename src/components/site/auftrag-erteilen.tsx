@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { auftragOnlineErteilen } from "@/app/(site)/t/[token]/actions";
 import { LEER } from "@/lib/forms";
+import { ScheinUpload } from "@/components/site/schein-upload";
 
 /**
  * Auftrag online erteilen. Online beauftragt ein Verbraucher im Fernabsatz, deshalb gilt:
@@ -14,7 +15,7 @@ import { LEER } from "@/lib/forms";
  *   Ohne dieses Häkchen dürften wir 14 Tage lang nicht anfangen; deshalb ist es Pflicht.
  * Die Bestätigung mit Belehrung kommt danach per Mail (auftrag.ts, kundeBestaetigen).
  */
-export function AuftragErteilen({ token, name }: { token: string; name: string }) {
+export function AuftragErteilen({ token, name, scheinNoetig = false }: { token: string; name: string; scheinNoetig?: boolean }) {
   const [zustand, aktion, laeuft] = useActionState(auftragOnlineErteilen.bind(null, token), LEER);
   if (zustand.status === "ok") return <p className="text-lg font-semibold" role="status">{zustand.meldung}</p>;
   return (
@@ -23,6 +24,7 @@ export function AuftragErteilen({ token, name }: { token: string; name: string }
         <span className="label">Ihr Name</span>
         <input name="name" defaultValue={zustand.werte?.name ?? name} required autoComplete="name" className="feld" />
       </label>
+      {scheinNoetig ? <ScheinUpload /> : null}
       <label className="flex cursor-pointer items-start gap-3">
         <input type="checkbox" name="einverstanden" required className="mt-1 size-5 shrink-0 accent-tinte" />
         <span>

@@ -86,6 +86,8 @@ export async function preislisteSpeichern(id: string | null, _v: Ergebnis, fd: F
         beschreibung: text(fd, "beschreibung", 4000),
         bild_pfad: text(fd, "bild_pfad", 200) || null,
         sortierung: Math.round(zahl(fd, "sortierung") ?? 0),
+        // Leer = Standard aus Einstellungen → Kundenkonto und Treue, 0 = keine Anzahlung
+        anzahlung_cent: fd.get("anzahlung") === "" ? null : Math.max(0, centAus(fd, "anzahlung") ?? 0),
       });
     } else if (!aktiv || art === "position") {
       // Auch ohne Website-Recht darf eine ausgeblendete Position nicht online stehen bleiben.
@@ -101,7 +103,7 @@ export async function preislisteSpeichern(id: string | null, _v: Ergebnis, fd: F
     // Spalten „sprachnamen“ und „ablauf_schritte“ gibt es erst nach ihrer Migration: dann ohne sie speichern statt gar nicht
     let ohneSprachnamen = false;
     let ohneAblauf = false;
-    for (const spalte of ["sprachnamen", "ablauf_schritte"] as const) {
+    for (const spalte of ["sprachnamen", "ablauf_schritte", "anzahlung_cent"] as const) {
       if (antwort.error && SPALTE_FEHLT.includes(antwort.error.code) && antwort.error.message.includes(spalte)) {
         delete daten[spalte];
         if (spalte === "sprachnamen") ohneSprachnamen = true;

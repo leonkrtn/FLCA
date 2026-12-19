@@ -385,6 +385,10 @@ html:has(.handy-app) {
 html:has(.handy-app[data-leiste="dunkel"]) {
   background: var(--color-graphit);
 }
+/* Kundenkonto: Teil der dunklen Website, auch als App auf dem Home-Bildschirm */
+html:has(.handy-app.konto-app) {
+  background: #121214;
+}
 
 /*
  * Team-App auf Weiß statt Hallengrau (Wunsch des Betreibers). Karten heben sich dann nicht mehr über die Farbe

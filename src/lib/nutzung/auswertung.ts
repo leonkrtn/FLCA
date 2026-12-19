@@ -3,7 +3,7 @@
  * die Zeilen eines Zeitraums und fasst sie so zusammen, dass man daraus ablesen kann, wo die App bremst, wo
  * Leute suchen, abbrechen oder ins Leere tippen.
  */
-import { NUTZUNG_BEREICHE, type NutzungBereich, type NutzungZeile } from "./regeln";
+import { LADEN_HOECHSTENS_MS, NUTZUNG_BEREICHE, type NutzungBereich, type NutzungZeile } from "./regeln";
 import { berlinDatum, berlinUhrzeit, wochentag } from "../zeit";
 
 type Zaehler = Map<string, number>;
@@ -211,7 +211,8 @@ export function nutzungsBericht(eingabe: NutzungZeile[]): NutzungsBericht {
       const s = seite(z.pfad, z.bereich);
       s.aufrufe++;
       if (z.person) s.personen.add(z.person);
-      const laden = typeof z.daten.laden_ms === "number" ? z.daten.laden_ms : null;
+      // Länger als die Erfassung wartet, kann nur eine im Hintergrund angehaltene App sein (ältere Daten).
+      const laden = typeof z.daten.laden_ms === "number" && z.daten.laden_ms <= LADEN_HOECHSTENS_MS ? z.daten.laden_ms : null;
       const vorher = letzterAufruf.get(z.sitzung);
       if (z.daten.nicht_fertig === true) s.nichtFertig++;
       if (laden !== null) {
@@ -258,10 +259,13 @@ export function nutzungsBericht(eingabe: NutzungZeile[]): NutzungsBericht {
       x.anzahl++;
       if (z.person) x.personen.add(z.person);
     } else if (z.art === "tot") {
+      // Ältere Daten: doppelt in ein Textfeld getippt (Wort markieren) galt als toter Klick.
+      if (/^(input|textarea)\b/.test(z.ziel ?? "")) continue;
       seite(z.pfad, z.bereich).tot++;
       zaehle(tote, `${z.pfad}\u0000${z.ziel ?? ""}`);
     } else if (z.art === "eingabe") {
-      const a = aufruf(z);
+      // Nur Felder in einem Formular: Eine Suche (Kunde suchen) ist kein angefangenes Formular, das man abschickt.
+      const a = z.daten.formular === true ? aufruf(z) : undefined;
       if (a) {
         a.begonnen = true;
         a.eingabe ??= z.ziel ?? "?";

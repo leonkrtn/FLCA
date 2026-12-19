@@ -4,7 +4,10 @@ import { notFound } from "next/navigation";
 import { AbsageKnopf } from "@/components/site/absage";
 import { AuftragErteilen } from "@/components/site/auftrag-erteilen";
 import { VorschlagAntwort } from "@/components/site/vorschlag-antwort";
+import { DateiKnopf } from "@/components/mobil/datei-knopf";
+import { kundenFormulare } from "@/lib/konto/daten";
 import { einstellungen } from "@/lib/einstellungen";
+import { scheinFuerAuftragNoetig } from "@/lib/fahrzeugschein";
 import { auftragStand, erteiltText } from "@/lib/auftrag-regeln";
 import { datumLangText, euro, euroGenau, telHref, zeit } from "@/lib/format";
 import { berechne, einzelpreisAnzeige, rabattText, zeilenbetrag } from "@/lib/rechnung/berechnung";
@@ -35,6 +38,7 @@ export default async function KundenTermin({ params }: { params: Promise<{ token
     .select("nummer, token, summe_brutto_cent, status, storno_zu")
     .eq("termin_id", t.id)
     .in("status", ["gestellt", "bezahlt", "storniert"]);
+  const formulare = await kundenFormulare([t.id]);
   // Auftrag aus einem Kostenvoranschlag, der noch ohne Termin wartet: Die Zeit wählt der Kunde dort.
   const { data: kv } =
     t.status === "ungeplant" && buchung.aktiv
@@ -90,7 +94,7 @@ export default async function KundenTermin({ params }: { params: Promise<{ token
         </dd>
       </dl>
 
-      {t.auftrag_nummer ? <Auftrag t={t} token={token} /> : null}
+      {t.auftrag_nummer ? <Auftrag t={t} token={token} scheinNoetig={await scheinFuerAuftragNoetig({ id: t.fahrzeug?.id })} /> : null}
 
       {rechnungen?.length ? (
         <section className="mt-10">
@@ -104,6 +108,22 @@ export default async function KundenTermin({ params }: { params: Promise<{ token
                 <a href={`/r/${r.token}`} className="font-semibold underline">
                   PDF
                 </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {formulare.length ? (
+        <section className="mt-10">
+          <h2 className="mb-3 font-semibold">Protokolle</h2>
+          <ul className="border-t border-linie">
+            {formulare.map((f) => (
+              <li key={f.id} className="flex items-center justify-between gap-3 border-b border-linie py-3">
+                <span className="min-w-0">{f.art}</span>
+                <DateiKnopf art="datei" href={`/t/${token}/formular/${f.id}`} className="font-semibold underline">
+                  Ansehen
+                </DateiKnopf>
               </li>
             ))}
           </ul>
@@ -135,7 +155,7 @@ export default async function KundenTermin({ params }: { params: Promise<{ token
 }
 
 /** Werkstattauftrag für den Kunden: was gemacht wird, zu welchem Preis, und (solange offen) Auftrag erteilen. */
-function Auftrag({ t, token }: { t: NonNullable<Awaited<ReturnType<typeof terminPerToken>>>; token: string }) {
+function Auftrag({ t, token, scheinNoetig }: { t: NonNullable<Awaited<ReturnType<typeof terminPerToken>>>; token: string; scheinNoetig: boolean }) {
   const positionen = t.auftrag_positionen ?? [];
   const s = berechne(positionen);
   const erteilt = auftragStand(t) === "erteilt";
@@ -177,7 +197,7 @@ function Auftrag({ t, token }: { t: NonNullable<Awaited<ReturnType<typeof termin
         <p className="mt-4">Kostengrenze: Arbeiten bis {euro(t.auftrag_kostengrenze_cent)} sind freigegeben. Was darüber hinausgeht, besprechen wir vorher mit Ihnen.</p>
       ) : null}
       <div className="mt-6 grid gap-4">
-        {!erteilt && offen && positionen.length ? <AuftragErteilen token={token} name={t.kunde?.name ?? ""} /> : null}
+        {!erteilt && offen && positionen.length ? <AuftragErteilen token={token} name={t.kunde?.name ?? ""} scheinNoetig={scheinNoetig} /> : null}
         <a href={`/t/${token}/auftrag`} className="knopf knopf-rahmen justify-self-start">Auftrag als PDF</a>
       </div>
     </section>

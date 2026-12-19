@@ -27,6 +27,9 @@ export default async function TerminSeite({ searchParams }: { searchParams: Prom
           leistungen={buchbar.map((l) => ({ id: l.id, slug: l.slug, name: l.name, kurz: l.kurz, preis_cent: l.preis_cent, preis_ab: l.preis_ab, kategorie: l.kategorie, listen_cent: l.angebot?.listen_cent ?? null, angebot: l.angebot ? `${l.angebot.titel} ${l.angebot.rabatt}` : null }))}
           vorauswahl={vorauswahl}
           telefon={e.firma.telefon}
+          scheinPflicht={e.buchung.scheinPflicht}
+          mehrkostenHinweis={e.buchung.mehrkostenHinweis}
+          kontoAktiv={e.kundenkonto.aktiv}
         />
       ) : (
         <p className="max-w-xl bg-papier p-6">

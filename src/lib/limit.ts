@@ -22,6 +22,12 @@ const limits = {
   anmeldungKonto: { maximal: 10, fenster: VIERTELSTUNDE },
   passwortLink: { maximal: 10, fenster: STUNDE },
   passwortLinkKonto: { maximal: 3, fenster: STUNDE },
+  // Kundenkonto: Code anfordern je Anschluss und je Adresse, Code prüfen je Adresse (6 Stellen, also wenige Versuche)
+  kontoCode: { maximal: 10, fenster: STUNDE },
+  kontoCodeAdresse: { maximal: 5, fenster: STUNDE },
+  kontoPruefen: { maximal: 8, fenster: VIERTELSTUNDE },
+  // Kundenkonto: Termin verschieben, absagen, Prämie einlösen, Daten ändern
+  konto: { maximal: 60, fenster: STUNDE },
   // Kundenbildschirm im Büro: viele Kunden über denselben Anschluss, deshalb großzügig
   kundenbildschirm: { maximal: 300, fenster: VIERTELSTUNDE },
 } as const;

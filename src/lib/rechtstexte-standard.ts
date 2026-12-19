@@ -108,6 +108,14 @@ ${kontakt(f)}
 <p>Für Ihren Auftrag speichern wir Ihre Kontaktdaten, Anschrift, Fahrzeugdaten (Kennzeichen, Marke, Modell, Fahrgestellnummer, Kilometerstand, Erstzulassung), die vereinbarten Arbeiten und Preise, die Fahrzeugannahme mit Fotos von Vorschäden, Ihre Unterschrift oder Ihre Online-Erteilung und unsere Belege. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Vertrag). Rechnungen und Buchungsbelege bewahren wir nach § 147 AO und § 257 HGB bis zu zehn Jahre auf (Art. 6 Abs. 1 lit. c DSGVO); dafür geben wir sie auch an unseren Steuerberater weiter.</p>
 <h3>Persönliche Links und Kundenbildschirm</h3>
 <p>Zu Termin, Kostenvoranschlag und Rechnung bekommen Sie einen persönlichen Link, über den Sie ohne Anmeldung zusagen, absagen oder Unterlagen abrufen können. Bitte geben Sie ihn nicht weiter. In unserem Büro können Sie Ihre Daten an einem Kundenbildschirm selbst eintragen oder ändern und den Auftrag dort unterschreiben. Gespeicherte Daten zeigt der Bildschirm nur teilweise an.</p>
+<h3>Fahrzeugschein</h3>
+<p>Für Online-Termine bitten wir Neukunden um ein Foto oder PDF des Fahrzeugscheins (Zulassungsbescheinigung Teil I), damit wir die richtigen Teile bestellen. Wir übertragen daraus Fahrgestellnummer, Schlüsselnummern und Motorkennbuchstaben in unsere Kundenverwaltung und löschen die Datei danach, spätestens nach 90 Tagen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (vorvertragliche Maßnahmen bzw. Vertrag).</p>
+<h3>Kundenkonto</h3>
+<p>Sie können freiwillig ein Kundenkonto anlegen. Angemeldet wird ohne Passwort mit einem Code, den wir an Ihre E-Mail-Adresse schicken. Haben wir Sie unter dieser Adresse schon als Kunden gespeichert, verbinden wir das Konto damit; Sie sehen dann Ihre Termine, Kostenvoranschläge, Rechnungen, Fahrzeuge und eingelagerten Räder. Für die Anmeldung setzen wir ein technisch notwendiges Cookie. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO. Das Konto löschen wir auf Ihren Wunsch; Rechnungen bleiben für die gesetzlichen Fristen gespeichert.</p>
+<h3>Treueprogramm</h3>
+<p>Mit einem Kundenkonto nehmen Sie an unserem Treueprogramm teil: Wir zählen Ihre Besuche und schreiben Punkte für bezahlte Rechnungen gut, die Sie gegen Prämien eintauschen können. Dafür speichern wir Ihre Punktebuchungen und Einlösungen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Teilnahmebedingungen). Punkte verfallen nach der in den <a href="/teilnahmebedingungen">Teilnahmebedingungen</a> genannten Frist.</p>
+<h3>Anzahlung und Online-Zahlung</h3>
+<p>Für einige Online-Termine bitten wir um eine Anzahlung, bei Festpreisen können Sie auch vorab vollständig bezahlen. Die Zahlung läuft über den Zahlungsdienst Stripe (Stripe Payments Europe, Ltd., 1 Grand Canal Street Lower, Dublin 2, Irland), an den wir Betrag, Termin und Ihre E-Mail-Adresse übermitteln; Ihre Karten- oder Kontodaten gibt Stripe nicht an uns weiter. Stripe kann Daten auch in den USA verarbeiten; die Übermittlung stützt sich auf die EU-Standardvertragsklauseln. Details: ${link("https://stripe.com/de/privacy")}. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.</p>
 <h3>Erinnerungen und Bitte um eine Bewertung</h3>
 <p>Wenn Sie es uns erlaubt haben, erinnern wir Sie per E-Mail oder WhatsApp an Termine (z. B. HU oder Reifenwechsel) und bitten nach einem Besuch um eine Bewertung. Rechtsgrundlage ist Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, § 7 Abs. 2 UWG). Sie können sie jederzeit widerrufen, über den Abmeldelink in jeder solchen Mail, per E-Mail oder telefonisch. Die Erinnerung am Tag vor einem vereinbarten Termin gehört zum Vertrag und braucht keine Einwilligung.</p>
 <h3>WhatsApp</h3>
@@ -168,7 +176,8 @@ export function agbStandard(f: Firma): string {
 <p>(1) Es gelten die zum Zeitpunkt der Auftragserteilung gültigen Preise der Werkstatt. Die auf der Website und in der Preisliste genannten Preise enthalten die gesetzliche Mehrwertsteuer.</p>
 <p>(2) Die Rechnung ist bei Abholung des Fahrzeugs bzw. bei Fertigstellung der Arbeiten fällig und ohne Abzug zahlbar.</p>
 <p>(3) Die Werkstatt ist berechtigt, angemessene Abschlagszahlungen zu verlangen.</p>
-<p>(4) Bei Zahlungsverzug gelten die gesetzlichen Regelungen. Die Werkstatt ist berechtigt, Verzugszinsen in Höhe von 5 Prozentpunkten über dem Basiszinssatz (bei Verbrauchern) bzw. 9 Prozentpunkten über dem Basiszinssatz (bei Unternehmern) zu berechnen.</p>
+<p>(4) Festpreise gelten für die beschriebene Leistung am üblichen Fahrzeugzustand. Stellt sich bei der Arbeit eine Abweichung heraus (z. B. festgerostete oder zusätzlich verschlissene Teile), kann sich der Preis erhöhen; Mehrarbeiten führt die Werkstatt nur nach Zustimmung des Kunden aus (§ 2 Abs. 3). Online vorab gezahlte Beträge werden mit der Rechnung verrechnet.</p>
+<p>(5) Bei Zahlungsverzug gelten die gesetzlichen Regelungen. Die Werkstatt ist berechtigt, Verzugszinsen in Höhe von 5 Prozentpunkten über dem Basiszinssatz (bei Verbrauchern) bzw. 9 Prozentpunkten über dem Basiszinssatz (bei Unternehmern) zu berechnen.</p>
 
 <h2>§ 5 Eigentumsvorbehalt und Zurückbehaltungsrecht</h2>
 <p>(1) Eingebaute Ersatzteile bleiben bis zur vollständigen Bezahlung Eigentum der Werkstatt.</p>
@@ -198,8 +207,9 @@ export function agbStandard(f: Firma): string {
 <p>(3) Die Werkstatt haftet nicht für Schäden durch höhere Gewalt, Diebstahl oder Vandalismus, es sei denn, die Werkstatt hat ihre Sorgfaltspflichten verletzt.</p>
 
 <h2>§ 10 Terminabsage und Stornierung</h2>
-<p>(1) Reservierte Termine können jederzeit kostenfrei abgesagt werden, online über den Link in der Terminbestätigung oder telefonisch. Wir bitten darum, möglichst frühzeitig abzusagen, damit wir den Termin anderweitig vergeben können.</p>
+<p>(1) Reservierte Termine können kostenfrei abgesagt werden, online über den Link in der Terminbestätigung, im Kundenkonto oder telefonisch. Wir bitten darum, möglichst frühzeitig abzusagen, damit wir den Termin anderweitig vergeben können.</p>
 <p>(2) Kündigt der Kunde einen bereits erteilten Werkstattauftrag, werden bereits begonnene Arbeiten nach Aufwand berechnet. Das gesetzliche Widerrufsrecht für Verbraucher bleibt unberührt.</p>
+<p>(3) Für einige Online-Termine bittet die Werkstatt nach der Bestätigung um eine Anzahlung; Höhe und Zahlungsfrist stehen in der Zahlungsaufforderung. Wird sie nicht fristgerecht gezahlt, wird die Reservierung frei. Die Anzahlung wird mit der Rechnung verrechnet. Sagt der Kunde bis zu der in der Zahlungsaufforderung genannten Frist vor dem Termin ab, erstattet die Werkstatt sie vollständig. Bei späterer Absage oder wenn der Kunde ohne Absage nicht erscheint, behält die Werkstatt sie als pauschale Entschädigung für den freigehaltenen Termin ein; dem Kunden bleibt der Nachweis offen, dass kein oder ein geringerer Schaden entstanden ist. Sagt die Werkstatt den Termin ab, wird die Anzahlung immer erstattet.</p>
 
 <h2>§ 11 Datenschutz</h2>
 <p>(1) Die Werkstatt verarbeitet personenbezogene Daten des Kunden zur Vertragsabwicklung gemäß der Datenschutz-Grundverordnung (DSGVO).</p>
@@ -288,4 +298,34 @@ export function widerrufText(f: Firma): string {
   return widerrufAbschnitte(f)
     .map((a) => `${a.titel.toUpperCase()}\n\n${a.absaetze.join("\n\n")}`)
     .join("\n\n");
+}
+
+type Treue = Einstellungen["treue"];
+
+/** Teilnahmebedingungen des Treueprogramms (Seite /teilnahmebedingungen), mit den Werten aus den Einstellungen. */
+export function teilnahmeStandard(f: Firma, t: Treue, anzahlungAktiv: boolean): string {
+  const stufen = [...t.stufen]
+    .sort((a, b) => a.ab - b.ab)
+    .map((s) => {
+      const vorteile = [s.ohneAnzahlung && anzahlungAktiv ? "keine Anzahlung bei Online-Terminen" : "", s.rabattProzent ? `${s.rabattProzent} % Rabatt auf Arbeitslohn` : ""].filter(Boolean).join(", ");
+      return `<li>${esc(s.name)} ab ${s.ab} Besuchen${vorteile ? `: ${esc(vorteile)}` : ""}</li>`;
+    })
+    .join("");
+  return `
+<h2>1. Teilnahme</h2>
+<p>Am Treueprogramm von ${esc(f.name)} nimmt teil, wer ein Kundenkonto auf unserer Website hat. Die Teilnahme ist kostenlos und freiwillig. Es zählt nur, was nach dem Anlegen des Kontos geschieht.</p>
+<h2>2. Punkte</h2>
+<p>Für jeden Euro einer bezahlten Rechnung (brutto) erhalten Sie ${t.punkteJeEuro === 1 ? "einen Punkt" : `${t.punkteJeEuro} Punkte`}. Die Punkte werden gutgeschrieben, sobald die Rechnung vollständig bezahlt ist. Wird eine Rechnung storniert oder korrigiert, passen wir die Punkte an. Punkte verfallen ${t.verfallJahre} Jahre nach ihrer Gutschrift; eingelöst werden zuerst die ältesten Punkte. Punkte sind nicht übertragbar und werden nicht ausgezahlt.</p>
+<h2>3. Prämien</h2>
+<p>Punkte lösen Sie im Kundenkonto gegen die dort angebotenen Prämien ein. Sie erhalten einen Code, den Sie bei der Terminanfrage oder der Abgabe des Fahrzeugs nennen. Eine nicht genutzte Prämie können wir stornieren; die Punkte kommen dann zurück. Das Angebot an Prämien kann sich ändern.</p>
+<h2>4. Stufen</h2>
+<p>Jeder erledigte Termin seit dem Anlegen des Kontos zählt als Besuch. Erscheinen Sie zu einem vereinbarten Termin ohne Absage nicht, beginnt die Zählung von vorn.</p>
+<ul>${stufen}</ul>
+<p>Der Rabatt gilt auf Arbeitslohn, nicht auf Teile, Material und Reifen, und nicht zusätzlich zu einem laufenden Angebot.</p>
+<h2>5. Änderung und Ende</h2>
+<p>Wir können das Programm mit einer Frist von einem Monat ändern oder beenden. Bis dahin gesammelte Punkte können Sie noch drei Monate einlösen. Bei Missbrauch können wir Punkte streichen.</p>
+<h2>Kontakt</h2>
+${anschrift(f, false)}
+${kontakt(f)}
+`.trim();
 }

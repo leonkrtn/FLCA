@@ -96,6 +96,14 @@ export default async function PreislistePosition({ params }: { params: Promise<{
             <Textfeld label="Beschreibung" name="beschreibung" wert={l?.beschreibung} zeilen={4} className="col-span-2" />
             <Feld label="Webadresse" name="slug" wert={l?.slug?.startsWith("position-") ? "" : l?.slug} hilfe="z. B. radwechsel. Leer = aus dem Namen." />
             <Feld label="Reihenfolge" name="sortierung" wert={l?.sortierung ?? 0} inputMode="numeric" className="[&_input]:tabular-nums" />
+            <Feld
+              label="Anzahlung €"
+              name="anzahlung"
+              wert={l?.anzahlung_cent != null ? (l.anzahlung_cent / 100).toFixed(2).replace(".", ",") : ""}
+              inputMode="decimal"
+              hilfe="Leer = Standard aus den Einstellungen, 0 = keine"
+              className="[&_input]:text-right [&_input]:tabular-nums"
+            />
             <div className="col-span-2">
               <DateiFeld name="bild_pfad" label="Bild (optional)" ordner="leistungen" vorhanden={l?.bild_pfad} vorschau={websiteDatei(l?.bild_pfad)} />
             </div>

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { KvAntwort } from "@/components/site/kv-antwort";
 import { KvTerminWahl } from "@/components/site/kv-terminwahl";
 import { einstellungen } from "@/lib/einstellungen";
+import { scheinFuerAuftragNoetig } from "@/lib/fahrzeugschein";
 import { datum, datumZeit, euro, euroGenau, telHref } from "@/lib/format";
 import { fahrzeugText } from "@/lib/rechnung/aehnlich";
 import { berechne, einzelpreisAnzeige, rabattText, zeilenbetrag } from "@/lib/rechnung/berechnung";
@@ -93,7 +94,7 @@ export default async function KundenKostenvoranschlag({ params }: { params: Prom
       </section>
 
       <div className="mt-12 flex flex-wrap items-start gap-3">
-        {k.status === "offen" && !abgelaufen ? <KvAntwort token={token} /> : null}
+        {k.status === "offen" && !abgelaufen ? <KvAntwort token={token} scheinNoetig={await scheinFuerAuftragNoetig({ kennzeichen: k.fahrzeug?.kennzeichen })} /> : null}
       </div>
       {terminWaehlen ? (
         <section className="mt-4">
