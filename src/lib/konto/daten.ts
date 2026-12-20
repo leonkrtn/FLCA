@@ -58,6 +58,8 @@ export type KontoFahrzeug = {
   id: string;
   kennzeichen: string;
   marke_modell: string;
+  marke: string;
+  modell: string;
   fin: string;
   hsn: string;
   tsn: string;

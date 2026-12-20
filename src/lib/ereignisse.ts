@@ -50,6 +50,7 @@ export const EREIGNIS_TYPEN = {
   "kunde.geloescht": "Ein Kunde wurde gelöscht, mit seinen Fahrzeugen (nur Kundennummer, ohne Namen)",
   "konto.angelegt": "Ein Kunde hat ein Kundenkonto angelegt (verknuepft = mit einem Kunden aus der Kartei über die E-Mail)",
   "fahrzeug.angelegt": "Ein Kunde hat im Kundenkonto ein Fahrzeug angelegt",
+  "fahrzeug.geaendert": "Ein Kunde hat im Kundenkonto die Angaben seines Fahrzeugs geändert (Kennzeichen, Marke, Modell, HU, Reifen, Kilometer)",
   "fahrzeugschein.hochgeladen": "Ein Fahrzeugschein wurde hochgeladen (quelle = anfrage, konto, link, kostenvoranschlag, auftrag)",
   "zahlung.angefordert": "Für einen bestätigten Termin wurde eine Anzahlung angefordert (anzahlung_cent)",
   "zahlung.eingegangen": "Eine Anzahlung oder Vorabzahlung ist eingegangen (art = anzahlung oder voll, betrag_cent)",
