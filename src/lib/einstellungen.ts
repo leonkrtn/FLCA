@@ -31,6 +31,8 @@ export type Einstellungen = {
     googleBewertungLink: string;
     googleNote: string;
     googleAnzahl: string;
+    /** Wann Note und Anzahl zuletzt geändert wurden („YYYY-MM-DD“, setzt `firmaSpeichern`), steht als Stand auf der Startseite */
+    googleStand: string;
     steuernummer: string;
     ustId: string;
     iban: string;
@@ -81,7 +83,7 @@ export type Einstellungen = {
     standardCent: number;
     /** So lange nach der Bestätigung hat der Kunde Zeit zu zahlen, sonst verfällt der Termin */
     zahlungsfristStd: number;
-    /** Absage bis so viele Stunden vorher: Anzahlung zurück; später oder nicht erschienen: einbehalten */
+    /** Absage bis so viele Stunden vorher: Anzahlung zurück; später oder nicht erschienen: einbehalten (nie in der Widerrufsfrist, siehe zahlung/regeln.ts) */
     erstattungFristStd: number;
   };
   /** Formulare am Auftrag (Achsvermessung, AU …): Arten und ob sie der Kunde standardmäßig sieht */
@@ -225,7 +227,8 @@ export const STANDARD: Einstellungen = {
   firma: {
     name: "FLC Automotive",
     inhaber: "Flavio Ciurli",
-    titel: "Kfz-Meister",
+    // Gesetzliche Bezeichnung für das Impressum (§ 5 Abs. 1 Nr. 5 DDG), „Kfz-Meister“ ist nur die Kurzform
+    titel: "Kraftfahrzeugtechnikermeister",
     rechtsform: "Einzelunternehmen",
     kammer: "Handwerkskammer Frankfurt-Rhein-Main",
     strasse: "Siemensstraße 15",
@@ -239,6 +242,7 @@ export const STANDARD: Einstellungen = {
     googleBewertungLink: "https://www.google.com/maps?cid=10779731825307987908",
     googleNote: "5,0",
     googleAnzahl: "28",
+    googleStand: "",
     // Wie auf den bisherigen Rechnungen (Word-Vorlage bis Nr. 0136)
     steuernummer: "028 809 61487",
     ustId: "",
@@ -266,7 +270,7 @@ export const STANDARD: Einstellungen = {
     stornoFristStd: 24,
     scheinPflicht: true,
     mehrkostenHinweis:
-      "Festpreise gelten für den üblichen Aufwand. Zeigt sich bei der Arbeit, dass mehr nötig ist (zum Beispiel festgerostete Schrauben oder verschlissene Teile), sprechen wir vorher mit Ihnen. Ohne Ihre Zustimmung berechnen wir nichts zusätzlich.",
+      "Der Festpreis gilt verbindlich für die beschriebene Leistung. Zeigt sich bei der Arbeit, dass zusätzlich etwas nötig ist (zum Beispiel festgerostete Schrauben oder verschlissene Teile), nennen wir Ihnen vorher den Preis. Ohne Ihre Zustimmung berechnen wir nichts zusätzlich.",
   },
   kundenkonto: { aktiv: true },
   treue: { aktiv: true, punkteJeEuro: 1, verfallJahre: 3, stufen: STUFEN_STANDARD },

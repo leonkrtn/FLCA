@@ -33,10 +33,20 @@ export default async function Impressum() {
             <p>Umsatzsteuer-Identifikationsnummer gemäß § 27a UStG: {f.ustId}</p>
           </>
         ) : null}
-        <h2>Berufsbezeichnung</h2>
+        {/* Reglementierter Beruf (Meisterpflicht im Kfz-Handwerk): Bezeichnung, Staat, Kammer und Berufsrecht (§ 5 Abs. 1 Nr. 5 DDG) */}
+        <h2>Berufsbezeichnung und berufsrechtliche Regelungen</h2>
         <p>
-          {f.titel} (verliehen in der Bundesrepublik Deutschland).{f.kammer ? ` Zuständige Kammer: ${f.kammer}.` : ""}
+          Gesetzliche Berufsbezeichnung: {f.titel} (verliehen in der Bundesrepublik Deutschland).{f.kammer ? ` Zuständige Kammer: ${f.kammer}.` : ""}
         </p>
+        {/handwerk/i.test(`${f.kammer} ${f.titel}`) || /meister/i.test(f.titel) ? (
+          <p>
+            Berufsrechtliche Regelungen: Gesetz zur Ordnung des Handwerks (Handwerksordnung), abrufbar unter{" "}
+            <a href="https://www.gesetze-im-internet.de/hwo/" rel="noopener noreferrer">
+              www.gesetze-im-internet.de/hwo
+            </a>
+            .
+          </p>
+        ) : null}
         <h2>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h2>
         <p>
           {f.inhaber}, {f.strasse}, {f.plz} {f.ort}

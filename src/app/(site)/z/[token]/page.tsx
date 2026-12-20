@@ -7,7 +7,7 @@ import { datumLangText, euro, zeit } from "@/lib/format";
 import { terminLaden } from "@/lib/termine";
 import { zahlungPerToken } from "@/lib/zahlung/daten";
 import { jetztMs } from "@/lib/zeit";
-import { ZAHLUNG_TEXT } from "@/lib/zahlung/regeln";
+import { WIDERRUFSFRIST_TAGE, ZAHLUNG_TEXT } from "@/lib/zahlung/regeln";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Anzahlung", robots: { index: false, follow: false } };
@@ -43,9 +43,22 @@ export default async function Zahlungsseite({ params, searchParams }: { params: 
 
       {z.status === "offen" && !abgelaufen && !fertig && t?.status === "bestaetigt" ? (
         <>
-          <p className="mb-6">
-            Die Anzahlung wird mit der Rechnung verrechnet. Sagen Sie bis {e.anzahlung.erstattungFristStd} Stunden vor der Abgabe ab, bekommen Sie sie vollständig zurück;
-            bei späterer Absage oder wenn Sie nicht kommen, behalten wir sie als Ausfallgebühr ein.
+          {/* Mit der Zahlung kommt online ein Vertrag zustande: Widerrufsrecht vorher nennen, Absage in der Frist ist ein Widerruf (AGB § 10 Abs. 3) */}
+          <p className="mb-4">
+            Die Anzahlung wird mit der Rechnung verrechnet. Sagen Sie bis {e.anzahlung.erstattungFristStd} Stunden vor der Abgabe ab, bekommen Sie sie vollständig zurück,
+            ebenso bei jeder Absage oder jedem Widerruf innerhalb von {WIDERRUFSFRIST_TAGE} Tagen nach der Zahlung. Sagen Sie danach kurzfristig ab oder kommen Sie nicht, behalten
+            wir die Anzahlung als Ausfallgebühr ein; Sie können nachweisen, dass uns kein oder ein geringerer Schaden entstanden ist. Mehr als die Anzahlung behalten wir nie ein.
+          </p>
+          <p className="mb-6 text-sm text-grau">
+            Als Verbraucher haben Sie ein Widerrufsrecht. Einzelheiten stehen in der{" "}
+            <Link href="/widerruf" className="underline" target="_blank">
+              Widerrufsbelehrung
+            </Link>
+            ; widerrufen können Sie auch über{" "}
+            <Link href={`/vertrag-widerrufen?termin=${t.token}`} className="underline">
+              Vertrag widerrufen
+            </Link>
+            .
           </p>
           {e.buchung.mehrkostenHinweis ? <p className="mb-6 text-sm text-grau">{e.buchung.mehrkostenHinweis}</p> : null}
           <Bezahlen token={token} anzahlungCent={z.anzahlung_cent} vollCent={z.voll_cent} />

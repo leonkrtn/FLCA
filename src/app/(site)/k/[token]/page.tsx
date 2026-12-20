@@ -106,6 +106,12 @@ export default async function KundenKostenvoranschlag({ params }: { params: Prom
         {hatTermin ? <a href={`/t/${termin!.token}`} className="knopf knopf-dunkel">Termin ansehen</a> : null}
         <a href={`/k/${token}/pdf`} className="knopf knopf-rahmen">Als PDF</a>
         <a href={telHref(firma.telefon)} className="knopf knopf-rahmen">Anrufen</a>
+        {/* Online angenommen = Auftrag im Fernabsatz: Widerrufsfunktion (§ 356a BGB) */}
+        {k.status === "angenommen" && k.vorab_am ? (
+          <a href={hatTermin ? `/vertrag-widerrufen?termin=${termin!.token}` : `/vertrag-widerrufen?kv=${token}`} className="knopf knopf-rahmen">
+            Vertrag widerrufen
+          </a>
+        ) : null}
       </div>
     </div>
   );

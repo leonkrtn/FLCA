@@ -1,4 +1,5 @@
 import type { Einstellungen } from "./einstellungen";
+import { ENV } from "./env";
 
 /**
  * Mitgelieferte Rechtstexte, übernommen von der früheren Website (Stand März 2026). Sie gelten, wenn weder ein
@@ -41,7 +42,7 @@ export function datenschutzStandard(f: Firma): string {
 <p>Wenn Sie unsere Website besuchen, werden Ihre personenbezogenen Daten auf den Servern von Vercel verarbeitet. Hierbei können auch personenbezogene Daten an den Sitz der Vercel Inc. in die USA übermittelt werden. Die Datenübermittlung in die USA wird auf die EU-Standardvertragsklauseln gestützt. Details finden Sie hier: ${link("https://vercel.com/legal/privacy-policy")}.</p>
 <p>Die Verwendung von Vercel erfolgt auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO. Wir haben ein berechtigtes Interesse an einer möglichst zuverlässigen Darstellung unserer Website.</p>
 <h3>Supabase</h3>
-<p>Terminanfragen und die Daten unserer Kundenverwaltung speichern wir in einer Datenbank bei Supabase. Anbieter ist die Supabase Inc. Soweit dabei personenbezogene Daten in die USA übermittelt werden, wird dies auf die EU-Standardvertragsklauseln gestützt. Details finden Sie hier: ${link("https://supabase.com/privacy")}.</p>
+<p>Terminanfragen und die Daten unserer Kundenverwaltung speichern wir in einer Datenbank bei Supabase. Anbieter ist Supabase; Anschrift und Kontakt stehen in der unten verlinkten Datenschutzerklärung von Supabase. Die Datenbank liegt in einem Rechenzentrum in Irland (EU). Soweit Supabase für Betrieb und Support dennoch Daten in Drittländer wie die USA übermittelt, wird dies auf die EU-Standardvertragsklauseln gestützt. Details finden Sie hier: ${link("https://supabase.com/privacy")}.</p>
 <p>Die Verwendung erfolgt auf Grundlage von Art. 6 Abs. 1 lit. b DSGVO (Vertragsanbahnung und -erfüllung) sowie Art. 6 Abs. 1 lit. f DSGVO. Wir haben ein berechtigtes Interesse an einer sicheren und zuverlässigen Speicherung.</p>
 <p><strong>Auftragsverarbeitung</strong><br />Wir haben mit den oben genannten Anbietern Verträge über Auftragsverarbeitung (AVV) geschlossen. Hierbei handelt es sich um datenschutzrechtlich vorgeschriebene Verträge, die gewährleisten, dass die Anbieter die personenbezogenen Daten unserer Websitebesucher nur nach unseren Weisungen und unter Einhaltung der DSGVO verarbeiten.</p>
 
@@ -109,7 +110,9 @@ ${kontakt(f)}
 <h3>Persönliche Links und Kundenbildschirm</h3>
 <p>Zu Termin, Kostenvoranschlag und Rechnung bekommen Sie einen persönlichen Link, über den Sie ohne Anmeldung zusagen, absagen oder Unterlagen abrufen können. Bitte geben Sie ihn nicht weiter. In unserem Büro können Sie Ihre Daten an einem Kundenbildschirm selbst eintragen oder ändern und den Auftrag dort unterschreiben. Gespeicherte Daten zeigt der Bildschirm nur teilweise an.</p>
 <h3>Fahrzeugschein</h3>
-<p>Für Online-Termine bitten wir Neukunden um ein Foto oder PDF des Fahrzeugscheins (Zulassungsbescheinigung Teil I), damit wir die richtigen Teile bestellen. Wir übertragen daraus Fahrgestellnummer, Schlüsselnummern und Motorkennbuchstaben in unsere Kundenverwaltung und löschen die Datei danach, spätestens nach 90 Tagen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (vorvertragliche Maßnahmen bzw. Vertrag).</p>
+<p>Für Online-Termine bitten wir Neukunden um ein Foto oder PDF des Fahrzeugscheins (Zulassungsbescheinigung Teil I), damit wir die richtigen Teile bestellen. Wir brauchen daraus nur die Fahrzeugdaten; Name und Anschrift des Halters dürfen Sie abdecken. Wir übertragen Fahrgestellnummer, Schlüsselnummern und Motorkennbuchstaben in unsere Kundenverwaltung und löschen die Datei danach, spätestens nach 90 Tagen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (vorvertragliche Maßnahmen bzw. Vertrag).</p>
+<h3>Widerruf über die Website</h3>
+<p>Widerrufen Sie einen Vertrag über unsere Widerrufsfunktion („Vertrag widerrufen“), speichern wir Ihren Namen, die Angaben zum Vertrag, Ihre E-Mail-Adresse und den Zeitpunkt des Eingangs, schicken Ihnen die gesetzlich vorgeschriebene Eingangsbestätigung und wickeln den Widerruf ab. Rechtsgrundlage ist Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit § 356a BGB sowie Art. 6 Abs. 1 lit. b DSGVO. Die Angaben bewahren wir als Nachweis bis zum Ende der Verjährungsfrist auf (in der Regel drei Jahre zum Jahresende).</p>
 <h3>Kundenkonto</h3>
 <p>Sie können freiwillig ein Kundenkonto anlegen. Angemeldet wird ohne Passwort mit einem Code, den wir an Ihre E-Mail-Adresse schicken. Haben wir Sie unter dieser Adresse schon als Kunden gespeichert, verbinden wir das Konto damit; Sie sehen dann Ihre Termine, Kostenvoranschläge, Rechnungen, Fahrzeuge und eingelagerten Räder. Für die Anmeldung setzen wir ein technisch notwendiges Cookie. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO. Das Konto löschen wir auf Ihren Wunsch; Rechnungen bleiben für die gesetzlichen Fristen gespeichert.</p>
 <h3>Treueprogramm</h3>
@@ -153,12 +156,12 @@ ${kontakt(f)}
 
 export function agbStandard(f: Firma): string {
   return `
-<p>Stand: November 2026<br />Gültig für: ${esc(f.name)}</p>
+<p>Stand: Dezember 2026<br />Gültig für: ${esc(f.name)}</p>
 
 <h2>§ 1 Geltungsbereich</h2>
 <p>(1) Diese Allgemeinen Geschäftsbedingungen (AGB) gelten für alle Verträge zwischen ${esc(f.name)} (nachfolgend „Werkstatt“ genannt) und dem Kunden über Reparatur-, Wartungs- und sonstige Dienstleistungen an Kraftfahrzeugen.</p>
 <p>(2) Abweichende, entgegenstehende oder ergänzende Allgemeine Geschäftsbedingungen des Kunden werden nicht Vertragsbestandteil, es sei denn, ihrer Geltung wird ausdrücklich schriftlich zugestimmt.</p>
-<p>(3) Diese AGB gelten auch für alle künftigen Geschäftsbeziehungen, auch wenn sie nicht nochmals ausdrücklich vereinbart werden.</p>
+<p>(3) Gegenüber Unternehmern gelten diese AGB auch für künftige Verträge gleicher Art, ohne dass sie erneut einbezogen werden müssen.</p>
 
 <h2>§ 2 Vertragsschluss</h2>
 <p>(1) Der Vertrag kommt durch die Annahme des Auftrags durch die Werkstatt zustande. Die Annahme kann mündlich, schriftlich, per E-Mail oder durch Beginn der Arbeiten erfolgen.</p>
@@ -175,17 +178,17 @@ export function agbStandard(f: Firma): string {
 <h2>§ 4 Preise und Zahlungsbedingungen</h2>
 <p>(1) Es gelten die zum Zeitpunkt der Auftragserteilung gültigen Preise der Werkstatt. Die auf der Website und in der Preisliste genannten Preise enthalten die gesetzliche Mehrwertsteuer.</p>
 <p>(2) Die Rechnung ist bei Abholung des Fahrzeugs bzw. bei Fertigstellung der Arbeiten fällig und ohne Abzug zahlbar.</p>
-<p>(3) Die Werkstatt ist berechtigt, angemessene Abschlagszahlungen zu verlangen.</p>
-<p>(4) Festpreise gelten für die beschriebene Leistung am üblichen Fahrzeugzustand. Stellt sich bei der Arbeit eine Abweichung heraus (z. B. festgerostete oder zusätzlich verschlissene Teile), kann sich der Preis erhöhen; Mehrarbeiten führt die Werkstatt nur nach Zustimmung des Kunden aus (§ 2 Abs. 3). Online vorab gezahlte Beträge werden mit der Rechnung verrechnet.</p>
+<p>(3) Die Werkstatt kann Abschlagszahlungen in Höhe des Werts der bereits erbrachten und nach dem Vertrag geschuldeten Leistungen verlangen (§ 632a BGB).</p>
+<p>(4) Ein Festpreis gilt verbindlich für die beschriebene Leistung. Zeigt sich bei der Arbeit, dass darüber hinaus etwas nötig ist (z. B. festgerostete Schrauben, die ausgebohrt werden müssen, oder zusätzlich verschlissene Teile), ist das eine zusätzliche Leistung: Die Werkstatt nennt dem Kunden vorher den Preis und führt sie nur mit seiner Zustimmung aus (§ 2 Abs. 3). Ohne Zustimmung bleibt es beim Festpreis. Online vorab gezahlte Beträge werden mit der Rechnung verrechnet.</p>
 <p>(5) Bei Zahlungsverzug gelten die gesetzlichen Regelungen. Die Werkstatt ist berechtigt, Verzugszinsen in Höhe von 5 Prozentpunkten über dem Basiszinssatz (bei Verbrauchern) bzw. 9 Prozentpunkten über dem Basiszinssatz (bei Unternehmern) zu berechnen.</p>
 
 <h2>§ 5 Eigentumsvorbehalt und Zurückbehaltungsrecht</h2>
 <p>(1) Eingebaute Ersatzteile bleiben bis zur vollständigen Bezahlung Eigentum der Werkstatt.</p>
 <p>(2) Die Werkstatt ist berechtigt, das Fahrzeug und ausgebaute Teile bis zur vollständigen Begleichung aller Forderungen aus dem Auftrag zurückzubehalten (Werkunternehmerpfandrecht gem. § 647 BGB, Zurückbehaltungsrecht gem. § 273 BGB).</p>
-<p>(3) Ausgebaute Altteile gehen in das Eigentum der Werkstatt über, sofern nicht ausdrücklich etwas anderes vereinbart wurde.</p>
+<p>(3) Ausgebaute Altteile gibt die Werkstatt dem Kunden auf Wunsch bei der Abholung mit. Möchte er sie nicht haben, entsorgt oder verwertet die Werkstatt sie fachgerecht. Gehört ein Altteil im Austausch zum Neuteil (Altteilpfand), weist die Werkstatt vorher darauf hin.</p>
 
 <h2>§ 6 Termine und Fristen</h2>
-<p>(1) Vereinbarte Fertigstellungstermine sind nur verbindlich, wenn sie ausdrücklich schriftlich als verbindlich bestätigt wurden.</p>
+<p>(1) Ein Fertigstellungstermin ist verbindlich, wenn er als verbindlich vereinbart wurde. Sonst nennt die Werkstatt einen voraussichtlichen Termin.</p>
 <p>(2) Bei nicht verschuldeten Verzögerungen (z. B. Lieferschwierigkeiten bei Ersatzteilen, höhere Gewalt) verlängern sich die Fristen angemessen.</p>
 <p>(3) Der Kunde wird über wesentliche Verzögerungen unverzüglich informiert.</p>
 
@@ -207,9 +210,9 @@ export function agbStandard(f: Firma): string {
 <p>(3) Die Werkstatt haftet nicht für Schäden durch höhere Gewalt, Diebstahl oder Vandalismus, es sei denn, die Werkstatt hat ihre Sorgfaltspflichten verletzt.</p>
 
 <h2>§ 10 Terminabsage und Stornierung</h2>
-<p>(1) Reservierte Termine können kostenfrei abgesagt werden, online über den Link in der Terminbestätigung, im Kundenkonto oder telefonisch. Wir bitten darum, möglichst frühzeitig abzusagen, damit wir den Termin anderweitig vergeben können.</p>
+<p>(1) Reservierte Termine ohne Anzahlung können jederzeit kostenfrei abgesagt werden, online über den Link in der Terminbestätigung, im Kundenkonto oder telefonisch. Wir bitten darum, möglichst frühzeitig abzusagen, damit wir den Termin anderweitig vergeben können. Für Termine mit Anzahlung gilt Absatz 3.</p>
 <p>(2) Kündigt der Kunde einen bereits erteilten Werkstattauftrag, werden bereits begonnene Arbeiten nach Aufwand berechnet. Das gesetzliche Widerrufsrecht für Verbraucher bleibt unberührt.</p>
-<p>(3) Für einige Online-Termine bittet die Werkstatt nach der Bestätigung um eine Anzahlung; Höhe und Zahlungsfrist stehen in der Zahlungsaufforderung. Wird sie nicht fristgerecht gezahlt, wird die Reservierung frei. Die Anzahlung wird mit der Rechnung verrechnet. Sagt der Kunde bis zu der in der Zahlungsaufforderung genannten Frist vor dem Termin ab, erstattet die Werkstatt sie vollständig. Bei späterer Absage oder wenn der Kunde ohne Absage nicht erscheint, behält die Werkstatt sie als pauschale Entschädigung für den freigehaltenen Termin ein; dem Kunden bleibt der Nachweis offen, dass kein oder ein geringerer Schaden entstanden ist. Sagt die Werkstatt den Termin ab, wird die Anzahlung immer erstattet.</p>
+<p>(3) Für einige Online-Termine bittet die Werkstatt nach der Bestätigung um eine Anzahlung; Höhe und Zahlungsfrist stehen in der Zahlungsaufforderung. Wird sie nicht fristgerecht gezahlt, wird die Reservierung frei. Die Anzahlung wird mit der Rechnung verrechnet. Mit der Zahlung kommt ein Vertrag zustande, den Verbraucher innerhalb von 14 Tagen widerrufen können (<a href="/widerruf">Widerrufsbelehrung</a>); eine Absage in dieser Frist gilt als Widerruf, die Anzahlung wird dann vollständig erstattet. Ebenso erstattet die Werkstatt sie vollständig, wenn der Kunde bis zu der in der Zahlungsaufforderung genannten Frist vor dem Termin absagt. Sagt der Kunde erst nach Ablauf der Widerrufsfrist und später als zu der genannten Frist ab oder erscheint er ohne Absage nicht, behält die Werkstatt die Anzahlung als pauschale Entschädigung für den freigehaltenen Termin ein; dem Kunden bleibt der Nachweis offen, dass kein oder ein geringerer Schaden entstanden ist. Einbehalten wird höchstens die Anzahlung; wer vorab mehr gezahlt hat, bekommt den Rest zurück. Sagt die Werkstatt den Termin ab, wird alles Gezahlte erstattet.</p>
 
 <h2>§ 11 Datenschutz</h2>
 <p>(1) Die Werkstatt verarbeitet personenbezogene Daten des Kunden zur Vertragsabwicklung gemäß der Datenschutz-Grundverordnung (DSGVO).</p>
@@ -234,7 +237,7 @@ ${kontakt(f)}
 
 /**
  * Widerrufsbelehrung für Dienstleistungen nach dem gesetzlichen Muster (Anlage 1 zu Art. 246a § 1 Abs. 2 EGBGB),
- * mit Muster-Widerrufsformular (Anlage 2). Gilt für Verbraucher, die online über den Terminlink oder den Link des
+ * mit Muster-Widerrufsformular (Anlage 2) und dem Hinweis auf die Widerrufsfunktion (§ 356a BGB, src/lib/widerruf.ts). Gilt für Verbraucher, die online über den Terminlink oder den Link des
  * Kostenvoranschlags, per E-Mail oder Telefon beauftragen (Fernabsatz). Wer in der Werkstatt unterschreibt, hat kein
  * gesetzliches Widerrufsrecht. Der Wortlaut bleibt beim Muster, sonst entfällt dessen Schutz (Art. 246a § 1 Abs. 2
  * S. 2 EGBGB); er steht deshalb nicht in den änderbaren AGB, sondern immer hier (Seite /widerruf, Bestätigungsmail).
@@ -248,7 +251,7 @@ export function widerrufAbschnitte(f: Firma): WiderrufAbschnitt[] {
     {
       titel: "Für wen gilt das?",
       absaetze: [
-        "Verbraucher haben ein Widerrufsrecht, wenn sie den Vertrag ausschließlich über Fernkommunikationsmittel geschlossen haben, also online über den Link zu ihrem Termin oder Kostenvoranschlag, per E-Mail oder per Telefon. Für Aufträge, die Sie bei uns in der Werkstatt erteilen, besteht kein gesetzliches Widerrufsrecht. Eine Terminanfrage über unsere Website ist nur eine unverbindliche Reservierung und noch kein Vertrag.",
+        "Verbraucher haben ein Widerrufsrecht, wenn sie den Vertrag ausschließlich über Fernkommunikationsmittel geschlossen haben, also online über den Link zu ihrem Termin oder Kostenvoranschlag, mit einer Anzahlung oder Vorauszahlung auf unserer Website, per E-Mail oder per Telefon. Für Aufträge, die Sie bei uns in der Werkstatt erteilen, besteht kein gesetzliches Widerrufsrecht. Eine Terminanfrage über unsere Website ohne Zahlung ist nur eine unverbindliche Reservierung und noch kein Vertrag. Zahlen Sie für den Termin eine Anzahlung, ist das ein Vertrag, den Sie widerrufen können; eine Absage innerhalb der Widerrufsfrist gilt als Widerruf.",
       ],
     },
     {
@@ -258,6 +261,10 @@ export function widerrufAbschnitte(f: Firma): WiderrufAbschnitt[] {
         "Sie haben das Recht, binnen vierzehn Tagen ohne Angabe von Gründen diesen Vertrag zu widerrufen.",
         "Die Widerrufsfrist beträgt vierzehn Tage ab dem Tag des Vertragsabschlusses.",
         `Um Ihr Widerrufsrecht auszuüben, müssen Sie uns (${wir}) mittels einer eindeutigen Erklärung (z. B. ein mit der Post versandter Brief oder E-Mail) über Ihren Entschluss, diesen Vertrag zu widerrufen, informieren. Sie können dafür das beigefügte Muster-Widerrufsformular verwenden, das jedoch nicht vorgeschrieben ist.`,
+        // Gestaltungshinweis 3 in der Fassung ab 19.06.2026 (Widerrufsfunktion, § 356a BGB). Der amtliche Wortlaut
+        // war beim Einbau nicht abrufbar; Satz gegen Anlage 1 zu Art. 246a EGBGB (BGBl. 2026 I Nr. 28) prüfen und
+        // dann wörtlich übernehmen, sonst entfällt der Schutz des Musters (siehe FEHLERBUCH, Widerrufsbutton).
+        `Sie können Ihr Widerrufsrecht auch über unsere Widerrufsfunktion „Vertrag widerrufen“ unter ${ENV.siteUrl}/vertrag-widerrufen ausüben. Machen Sie von dieser Möglichkeit Gebrauch, so werden wir Ihnen unverzüglich auf einem dauerhaften Datenträger (z. B. per E-Mail) eine Bestätigung über den Eingang Ihres Widerrufs mit seinem Inhalt sowie Datum und Uhrzeit des Eingangs übermitteln.`,
         "Zur Wahrung der Widerrufsfrist reicht es aus, dass Sie die Mitteilung über die Ausübung des Widerrufsrechts vor Ablauf der Widerrufsfrist absenden.",
         "Folgen des Widerrufs",
         "Wenn Sie diesen Vertrag widerrufen, haben wir Ihnen alle Zahlungen, die wir von Ihnen erhalten haben, einschließlich der Lieferkosten (mit Ausnahme der zusätzlichen Kosten, die sich daraus ergeben, dass Sie eine andere Art der Lieferung als die von uns angebotene, günstigste Standardlieferung gewählt haben), unverzüglich und spätestens binnen vierzehn Tagen ab dem Tag zurückzuzahlen, an dem die Mitteilung über Ihren Widerruf dieses Vertrags bei uns eingegangen ist. Für diese Rückzahlung verwenden wir dasselbe Zahlungsmittel, das Sie bei der ursprünglichen Transaktion eingesetzt haben, es sei denn, mit Ihnen wurde ausdrücklich etwas anderes vereinbart; in keinem Fall werden Ihnen wegen dieser Rückzahlung Entgelte berechnet.",

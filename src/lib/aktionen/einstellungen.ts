@@ -31,6 +31,9 @@ export async function firmaSpeichern(_v: Ergebnis, fd: FormData): Promise<Ergebn
     const neu = Object.fromEntries(Object.keys(firma).map((k) => [k, text(fd, k, 300)])) as Einstellungen["firma"];
     neu.whatsapp = neu.whatsapp.replace(/\D/g, "");
     neu.iban = neu.iban.replace(/\s/g, "").toUpperCase().replace(/(.{4})/g, "$1 ").trim();
+    // Stand der Google-Bewertungen steht auf der Startseite (veraltete Zahlen wären irreführend, § 5 UWG): neu, sobald
+    // Note oder Anzahl sich ändern; das Formular hat kein eigenes Feld dafür.
+    neu.googleStand = neu.googleNote !== firma.googleNote || neu.googleAnzahl !== firma.googleAnzahl ? berlinDatum() : firma.googleStand;
     await einstellungenSpeichern("firma", neu);
     alles();
     return { status: "ok", meldung: "Gespeichert." };

@@ -18,7 +18,7 @@ import { Leistungsbereiche } from "@/components/site/leistungsbereiche";
 import { jetztStatus, Oeffnungszeiten } from "@/components/site/oeffnungszeiten";
 import { laufendeAngebote } from "@/lib/angebote/daten";
 import { einstellungen } from "@/lib/einstellungen";
-import { absaetze, mapsHref, telHref, whatsappHref } from "@/lib/format";
+import { absaetze, datum, kurzName, mapsHref, telHref, whatsappHref } from "@/lib/format";
 import { bewertungen, oeffentlicheLeistungen, stellen } from "@/lib/inhalte";
 import { websiteDatei } from "@/lib/supabase/admin";
 import { berlinDatum, wochentag } from "@/lib/zeit";
@@ -181,7 +181,7 @@ export default async function Startseite() {
             <div>
               <p className="schmal text-6xl leading-none md:text-9xl">{f.googleNote}</p>
               <div className="mt-3 flex items-center gap-3 text-grau">
-                <Sterne className="size-5" /> {f.googleAnzahl} Google-Bewertungen
+                <Sterne className="size-5" /> {f.googleAnzahl} Google-Bewertungen{f.googleStand ? `, Stand ${datum(f.googleStand)}` : ""}
               </div>
             </div>
             <a href={f.googleBewertungLink} className="inline-flex items-center gap-2 rounded-md px-5 py-3 font-semibold ring-1 ring-linie hover:bg-flaeche" rel="noopener noreferrer">
@@ -197,11 +197,19 @@ export default async function Startseite() {
                 </div>
                 <p className="mt-6 flex items-center gap-3 text-sm text-grau">
                   <span className="flex size-9 items-center justify-center rounded-full bg-white/10 font-semibold text-tinte">{b.name.slice(0, 1)}</span>
-                  {b.name} · {b.quelle}
+                  {kurzName(b.name)} · {b.quelle}
                 </p>
               </li>
             ))}
           </ul>
+          {/* § 5b Abs. 3 UWG: sagen, ob und wie geprüft wird, dass Bewertungen von Kunden stammen. Die Texte werden von
+              Hand aus Google übernommen; geprüft wird nichts, also steht genau das hier. */}
+          <div className="rand mt-6">
+            <p className="max-w-prose text-sm text-grau">
+              Ausgewählte Bewertungen von {[...new Set(stimmen.slice(0, 3).map((b) => b.quelle))].join(" und ")}, Namen gekürzt. Ob die Verfasser bei uns Kunde waren, prüfen
+              wir nicht; alle Bewertungen lesen Sie direkt dort.
+            </p>
+          </div>
         </section>
       ) : null}
 

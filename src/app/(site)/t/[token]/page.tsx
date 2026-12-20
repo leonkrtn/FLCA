@@ -13,6 +13,7 @@ import { datumLangText, euro, euroGenau, telHref, zeit } from "@/lib/format";
 import { berechne, einzelpreisAnzeige, rabattText, zeilenbetrag } from "@/lib/rechnung/berechnung";
 import { db } from "@/lib/supabase/admin";
 import { terminPerToken } from "@/lib/termine";
+import { zahlungZumTermin } from "@/lib/zahlung/daten";
 import { jetztMs } from "@/lib/zeit";
 
 export const dynamic = "force-dynamic";
@@ -45,6 +46,9 @@ export default async function KundenTermin({ params }: { params: Promise<{ token
       ? await db().from("kostenvoranschlaege").select("token").eq("termin_id", t.id).eq("status", "angenommen").limit(1).maybeSingle()
       : { data: null };
   // Anfrage zur belegten Zeit und offener Gegenvorschlag haben eigene Texte
+  // Online geschlossen (Auftrag über diesen Link, per Mail oder Telefon, oder angezahlt): Widerrufsfunktion zeigen (§ 356a BGB)
+  const zahlung = await zahlungZumTermin(t.id);
+  const vertragOnline = Boolean(t.auftrag_erteilt_am && t.auftrag_erteilt_wie !== "unterschrift") || Boolean(zahlung && zahlung.status !== "offen" && zahlung.status !== "verfallen");
   const vorschlag = t.status === "angefragt" && Boolean(t.vorschlag_am);
   const [status, erklaerung] = vorschlag
     ? ["Unser Vorschlag", `${t.wunsch_beginn ? `Am ${datumLangText(t.wunsch_beginn)} um ${zeit(t.wunsch_beginn)} Uhr` : "Zu Ihrer Wunschzeit"} klappt es leider nicht. Passt Ihnen dieser Termin?`]
@@ -144,6 +148,11 @@ export default async function KundenTermin({ params }: { params: Promise<{ token
         {["abgelehnt", "storniert"].includes(t.status) ? (
           <Link href="/termin" className="knopf knopf-rot">
             Neuen Termin wählen
+          </Link>
+        ) : null}
+        {vertragOnline ? (
+          <Link href={`/vertrag-widerrufen?termin=${token}`} className="knopf knopf-rahmen">
+            Vertrag widerrufen
           </Link>
         ) : null}
       </div>

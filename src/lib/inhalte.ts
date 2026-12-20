@@ -66,8 +66,8 @@ export type Bewertung = { id: string; name: string; text: string; sterne: number
 export const bewertungen = cache(async (): Promise<Bewertung[]> => {
   if (!KONFIGURIERT.supabaseAdmin) {
     return [
-      { id: "1", name: "Ruan Sonnen", sterne: 5, quelle: "Google", text: "Super Service rund ums Auto, einfache unkomplizierte Terminvereinbarung und qualitativ hochwertige Arbeit. Dringend weiterzuempfehlen!" },
-      { id: "2", name: "Sam Paxton", sterne: 5, quelle: "Google", text: "Sehr professionelle und kompetente Werkstatt. Die Mitarbeiter sind freundlich und wissen genau, was sie tun. Die Arbeiten wurden schnell und sauber erledigt." },
+      { id: "1", name: "Ruan S.", sterne: 5, quelle: "Google", text: "Super Service rund ums Auto, einfache unkomplizierte Terminvereinbarung und qualitativ hochwertige Arbeit. Dringend weiterzuempfehlen!" },
+      { id: "2", name: "Sam P.", sterne: 5, quelle: "Google", text: "Sehr professionelle und kompetente Werkstatt. Die Mitarbeiter sind freundlich und wissen genau, was sie tun. Die Arbeiten wurden schnell und sauber erledigt." },
       { id: "3", name: "A. F.", sterne: 5, quelle: "Google", text: "War schon mehrfach mit meinem Auto dort und immer sehr zufrieden. Besonders der freundliche Service und die ehrliche Beratung zeichnen den Betrieb aus." },
     ];
   }

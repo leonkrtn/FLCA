@@ -73,7 +73,9 @@ export function Fuss({ e }: { e: Einstellungen }) {
         <Link href="/impressum" className="py-3 hover:text-hell">Impressum</Link>
         <Link href="/datenschutz" className="py-3 hover:text-hell">Datenschutz</Link>
         <Link href="/agb" className="py-3 hover:text-hell">AGB</Link>
-        <Link href="/widerruf" className="py-3 hover:text-hell">Widerruf</Link>
+        <Link href="/widerruf" className="py-3 hover:text-hell">Widerrufsbelehrung</Link>
+        {/* Widerrufsfunktion (§ 356a BGB): auf jeder Seite, hervorgehoben vor den übrigen Links */}
+        <Link href="/vertrag-widerrufen" className="py-3 font-semibold text-tinte underline underline-offset-4 hover:text-hell">Vertrag widerrufen</Link>
         <Link href="/login" className="py-3 hover:text-hell">Mitarbeiter-Login</Link>
       </div>
     </footer>
