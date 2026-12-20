@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STANDARD } from "./einstellungen";
-import { einstellungenSuchen, einstellungenVerzeichnis, tippAbstand, trefferLink } from "./einstellungen-suche";
+import { einstellungenSuchen, einstellungenVerzeichnis, tippAbstand, trefferLink, verweiseFuer } from "./einstellungen-suche";
 
 const verzeichnis = einstellungenVerzeichnis({
   e: STANDARD,
@@ -55,6 +55,29 @@ describe("einstellungenSuchen", () => {
   it("baut den Link mit Reiter und Ziel", () => {
     expect(trefferLink(erster("IBAN")!.eintrag)).toBe("/admin/einstellungen?bereich=firma&feld=iban");
     expect(trefferLink(erster("Webhooks")!.eintrag)).toBe("/admin/einstellungen?bereich=schnittstellen&feld=%23webhooks");
+  });
+});
+
+describe("Verweise auf andere Seiten", () => {
+  const mitVerweisen = [...verzeichnis, ...verweiseFuer(() => true)];
+  const oben = (anfrage: string) => einstellungenSuchen(anfrage, mitVerweisen)[0]?.eintrag;
+
+  it("findet, was außerhalb der Einstellungen gepflegt wird", () => {
+    expect(trefferLink(oben("Wo ändere ich den Preis für den Ölwechsel?")!)).toBe("/admin/preisliste");
+    expect(trefferLink(oben("Startbild")!)).toBe("/admin/website?bereich=texte");
+    expect(trefferLink(oben("Urlaubsanspruch")!)).toBe("/admin/mitarbeiter");
+  });
+
+  it("verdrängt keine echten Einstellungen", () => {
+    expect(oben("IBAN")?.bereich).toBe("firma");
+    expect(oben("Stundensatz")?.bereich).toBe("rechnung");
+    expect(oben("Öffnungszeiten")?.bereich).toBe("zeiten");
+  });
+
+  it("zeigt nur Seiten, die die Person öffnen darf", () => {
+    const nurKunden = verweiseFuer((r) => r === "kunden");
+    expect(nurKunden.map((v) => v.href)).toEqual(["/admin/kundenbildschirm", "/admin/praemien"]);
+    expect(nurKunden.every((v) => !("recht" in v))).toBe(true);
   });
 });
 

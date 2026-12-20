@@ -8,6 +8,7 @@
 import { klein } from "./sprache/text";
 import { MAIL_VORLAGEN } from "./email/texte";
 import type { Einstellungen } from "./einstellungen";
+import type { Bereich as Recht } from "./rollen";
 
 /**
  * Bereiche der Einstellungsseite nach Thema, in dieser Reihenfolge (Seitenleiste, Liste am Handy). Der Schlüssel
@@ -28,9 +29,40 @@ export const BEREICHE: readonly BereichPaar[] = GRUPPEN.flatMap(([, bereiche]): 
 
 export type Bereich = (typeof BEREICHE)[number][0];
 
+/**
+ * Was in einem Bereich steht, in Alltagswörtern: in der Liste am Handy unter dem Namen, damit man ohne
+ * Durchklicken sieht, wo etwas liegt.
+ */
+export const BEREICH_INHALT: Record<Bereich, string> = {
+  firma: "Anschrift, Kontakt, Steuer, Bank, Google-Bewertungen",
+  zeiten: "Wann geöffnet ist, Grundlage für freie Termine",
+  module: "Karriere, Einlagerung, Zeiterfassung, Geräte an oder aus",
+  recht: "Datenschutzerklärung und AGB",
+  buchung: "Online-Anfragen, Plätze, Vorlauf, Absagefrist",
+  kundenkonto: "Kundenkonto, Treuepunkte, Stufen, Anzahlung",
+  formulare: "Arten wie Achsvermessung oder Fehlerspeicher",
+  automatik: "Terminerinnerung, Bewertungsbitte, Reifen-Saison",
+  mail: "Absender, Firmenpostfach, Signatur, Textbausteine",
+  mailtexte: "Texte der automatischen Mails an Kunden",
+  whatsapp: "Vorlagen für den WhatsApp-Knopf",
+  benachrichtigung: "Wer neue Anfragen per Mail bekommt",
+  rechnung: "Nummernkreis, Zahlungsziel, Stundensätze, Texte",
+  buchhaltung: "DATEV-Versand an den Steuerberater",
+  preise: "Preise, die sich Rechnungen gemerkt haben",
+  schnittstellen: "Webhooks und API-Schlüssel",
+  uebernahme: "Kunden und alte Rechnungen aus CSV-Dateien",
+  archiv: "Gelöschte Aufträge, Kostenvoranschläge, Mails",
+  konten: "Ehemalige Mitarbeiter",
+  nutzung: "Wie die Apps bedient werden",
+  fehler: "Systemcheck und Fehlerprotokoll",
+};
+
 export type SuchEintrag = {
-  bereich: Bereich;
+  /** Bereich der Einstellungen; fehlt bei einem Verweis auf eine andere Seite (`href`). */
+  bereich?: Bereich;
   bereichTitel: string;
+  /** Liegt nicht in den Einstellungen (Preisliste, Website, Mitarbeiter): Link dorthin. */
+  href?: string;
   /** Beschriftung wie auf der Seite */
   titel: string;
   /** Kasten oder Gruppe innerhalb des Reiters, falls es mehrere gibt */
@@ -273,6 +305,70 @@ export function einstellungenVerzeichnis({ e, whatsapp }: Quelle): SuchEintrag[]
   return liste;
 }
 
+/**
+ * Was man in den Einstellungen sucht, aber woanders gepflegt wird. Ohne diese Verweise hieße die Antwort auf
+ * „Wo ändere ich den Preis für den Ölwechsel?“ nur „Keine passende Einstellung gefunden“.
+ */
+const VERWEISE: (Omit<SuchEintrag, "bereich"> & { href: string; recht: Recht })[] = [
+  {
+    titel: "Leistungen und Preise",
+    bereichTitel: "Preisliste",
+    href: "/admin/preisliste",
+    recht: "rechnungen",
+    hilfe: "Preis, Dauer und Anzahlung je Leistung, wie sie auf der Website stehen",
+    woerter: ["preis", "preise", "preisliste", "leistung", "leistungen", "dauer", "ölwechsel", "inspektion", "festpreis", "kosten", "arbeitsschritte"],
+  },
+  {
+    titel: "Texte und Bilder der Website",
+    bereichTitel: "Website",
+    href: "/admin/website?bereich=texte",
+    recht: "website",
+    hilfe: "Startbild oder Video, Überschriften und Texte",
+    woerter: ["website", "homepage", "webseite", "startseite", "startbild", "foto", "bild", "video", "überschrift", "text", "über uns"],
+  },
+  {
+    titel: "Bewertungen auf der Website",
+    bereichTitel: "Website",
+    href: "/admin/website?bereich=bewertungen",
+    recht: "website",
+    woerter: ["bewertung", "bewertungen", "kundenstimmen", "rezension", "zitat", "startseite", "website"],
+  },
+  {
+    titel: "Aktionen und Rabatte",
+    bereichTitel: "Aktionen",
+    href: "/admin/angebote",
+    recht: "angebote",
+    woerter: ["aktion", "aktionen", "angebot", "rabatt", "sonderangebot", "sonderpreis", "prozent", "werbung", "befristet"],
+  },
+  {
+    titel: "Mitarbeiter, Rollen und Rechte",
+    bereichTitel: "Mitarbeiter",
+    href: "/admin/mitarbeiter",
+    recht: "team",
+    hilfe: "Einladen, Rolle, Arbeitszeiten, Urlaubsanspruch, was jemand machen darf",
+    woerter: ["mitarbeiter", "team", "personal", "rolle", "rechte", "zugang", "einladen", "passwort", "arbeitszeit", "urlaub", "urlaubsanspruch", "schicht", "kollege"],
+  },
+  {
+    titel: "Geräte für den Kundenbildschirm",
+    bereichTitel: "Kundenbildschirm",
+    href: "/admin/kundenbildschirm",
+    recht: "kunden",
+    woerter: ["kundenbildschirm", "tablet", "ipad", "bildschirm", "theke", "unterschreiben", "unterschrift", "gerätelink"],
+  },
+  {
+    titel: "Prämien des Treueprogramms",
+    bereichTitel: "Prämien",
+    href: "/admin/praemien",
+    recht: "kunden",
+    woerter: ["prämie", "prämien", "belohnung", "einlösen", "treue", "punkte", "geschenk"],
+  },
+];
+
+/** Verweise auf andere Seiten, nur die, deren Seite diese Person öffnen darf. */
+export function verweiseFuer(darf: (recht: Recht) => boolean): SuchEintrag[] {
+  return VERWEISE.filter((v) => darf(v.recht)).map(({ recht: _recht, ...v }) => v);
+}
+
 /* ---------- Suchen ---------- */
 
 /** Füllwörter einer Frage („Wo kann ich … ändern?“): tragen nichts zum Treffer bei. */
@@ -440,5 +536,6 @@ export function einstellungenSuchen(anfrage: string, verzeichnis: SuchEintrag[],
 
 /** Adresse eines Treffers: Reiter öffnen und das Ziel merken, zu dem gescrollt wird. */
 export function trefferLink(e: SuchEintrag): string {
+  if (e.href) return e.href;
   return `/admin/einstellungen?bereich=${e.bereich}${e.ziel ? `&feld=${encodeURIComponent(e.ziel)}` : ""}`;
 }

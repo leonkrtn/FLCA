@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Ausblenden, Formular, Senden } from "@/components/admin/formular";
+import { AutoFormular, Ausblenden, Formular, Senden } from "@/components/admin/formular";
 import { Datenuebernahme } from "@/components/admin/datenuebernahme";
 import { EinstellungenSuche } from "@/components/admin/einstellungen-suche";
 import { alleFrueherenRechnungen } from "@/lib/altbestand/daten";
@@ -36,7 +36,7 @@ import { archivLaden } from "@/lib/archiv";
 import { benutzerMitRecht, type Benutzer } from "@/lib/auth";
 import { AUFBEWAHRUNG_JAHRE } from "@/lib/mail/postfach";
 import { type Einstellungen, einstellungen, WOCHENTAGE } from "@/lib/einstellungen";
-import { BEREICHE, GRUPPEN, einstellungenVerzeichnis } from "@/lib/einstellungen-suche";
+import { BEREICH_INHALT, BEREICHE, GRUPPEN, einstellungenVerzeichnis, verweiseFuer } from "@/lib/einstellungen-suche";
 import { ENV, KONFIGURIERT } from "@/lib/env";
 import { EREIGNIS_TYPEN } from "@/lib/ereignisse";
 import { offeneFehlerAnzahl, protokollLaden } from "@/lib/fehlerprotokoll";
@@ -69,14 +69,16 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
     titel,
     eintraege: bereiche
       .filter(([k]) => sieht(k))
-      .map(([k, t]) => ({ schluessel: k, href: `/admin/einstellungen?bereich=${k}`, text: t, anzahl: k === "fehler" ? offeneFehler : undefined })),
+      .map(([k, t]) => ({ schluessel: k, href: `/admin/einstellungen?bereich=${k}`, text: t, hinweis: BEREICH_INHALT[k], anzahl: k === "fehler" ? offeneFehler : undefined })),
   })).filter((g) => g.eintraege.length);
   const titel = BEREICHE.find(([k]) => k === bereich)?.[1] ?? "Einstellungen";
   // Suchverzeichnis nur mit den Bereichen, die diese Person sieht; so kommen auch keine fremden Werte in den Browser.
   const verzeichnis = einstellungenVerzeichnis({
     e,
     whatsapp: WHATSAPP_VORLAGEN.map((v) => ({ ...v, text: e.whatsapp[v.schluessel] || WHATSAPP_STANDARD[v.schluessel] })),
-  }).filter((x) => sieht(x.bereich));
+  })
+    .filter((x) => x.bereich && sieht(x.bereich))
+    .concat(verweiseFuer((r) => darf(b.rolle, r)));
   const nurBreit = gewaehlt ? "hidden xl:block" : "";
   return (
     <>
@@ -96,6 +98,7 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
       <div className="xl:grid xl:grid-cols-[12rem_minmax(0,1fr)] xl:gap-8">
         <GruppenLeiste label="Bereiche der Einstellungen" gruppen={gruppen} aktiv={bereich} className={nurBreit} />
         <div className={`min-w-0 ${gewaehlt ? "" : "hidden xl:block"}`}>
+      {SELBST_GESPEICHERT.has(bereich) ? <p className="mb-4 text-sm text-grau">Änderungen werden sofort gespeichert, ohne Knopf.</p> : null}
       {bereich === "fehler" ? (
         <>
           <SystemcheckBereich />
@@ -108,7 +111,7 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
       {bereich === "nutzung" ? <NutzungBereich aktiv={e.nutzung.aktiv} /> : null}
 
       {bereich === "firma" ? (
-        <Formular aktion={firmaSpeichern} className="grid">
+        <AutoFormular aktion={firmaSpeichern} className="grid">
           {FIRMA_KAESTEN.map(([kasten, hinweis, felder]) => (
             <Abschnitt key={kasten} titel={kasten} aktion={<span className="text-sm text-grau">{hinweis}</span>}>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -121,13 +124,12 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
               </div>
             </Abschnitt>
           ))}
-          <div className="mb-8"><Senden vorab="Gespeichert">Speichern</Senden></div>
-        </Formular>
+        </AutoFormular>
       ) : null}
 
       {bereich === "zeiten" ? (
         <Abschnitt titel="Öffnungszeiten" aktion={<span className="text-sm text-grau">Grundlage für freie Termine.</span>}>
-          <Formular aktion={zeitenSpeichern} className="grid max-w-2xl gap-2">
+          <AutoFormular aktion={zeitenSpeichern} className="grid max-w-2xl gap-2">
             {WOCHENTAGE.map((tag, i) => {
               const f = e.oeffnungszeiten[String(i + 1) as "1"];
               return (
@@ -144,14 +146,13 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
                 </div>
               );
             })}
-            <div className="mt-2"><Senden vorab="Gespeichert">Speichern</Senden></div>
-          </Formular>
+          </AutoFormular>
         </Abschnitt>
       ) : null}
 
       {bereich === "buchung" ? (
         <Abschnitt titel="Terminvergabe">
-          <Formular aktion={buchungSpeichern} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <AutoFormular aktion={buchungSpeichern} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div className="sm:col-span-2 lg:col-span-3"><Schalter label="Online-Anfragen annehmen" name="aktiv" an={e.buchung.aktiv} hilfe="Aus = die Seite zeigt nur Telefon und WhatsApp." /></div>
             <Feld label="Fahrzeuge gleichzeitig" name="kapazitaet" wert={e.buchung.kapazitaet} inputMode="numeric" hilfe="Hebebühnen und Plätze, die parallel arbeiten" />
             <Feld label="Puffer nach jedem Termin (Min.)" name="pufferMin" wert={e.buchung.pufferMin} inputMode="numeric" />
@@ -176,13 +177,12 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
               className="sm:col-span-2 lg:col-span-3"
               hilfe="Steht bei der Buchung, auf der Preistafel, in der Bestätigung und auf der Zahlungsseite."
             />
-            <div className="sm:col-span-2 lg:col-span-3"><Senden vorab="Gespeichert">Speichern</Senden></div>
-          </Formular>
+          </AutoFormular>
         </Abschnitt>
       ) : null}
 
       {bereich === "kundenkonto" ? (
-        <Formular aktion={kundenkontoSpeichern} className="grid">
+        <AutoFormular aktion={kundenkontoSpeichern} className="grid">
           <Abschnitt titel="Kundenkonto">
             <Schalter label="Kundenkonto auf der Website" name="konto_aktiv" an={e.kundenkonto.aktiv} hilfe="Anmeldung unter /konto mit einem Code per Mail. Aus = kein Login, Buchen bleibt als Gast möglich." />
           </Abschnitt>
@@ -225,13 +225,12 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
               <Feld label="Erstattung bei Absage bis (Std. vorher)" name="erstattungFristStd" wert={e.anzahlung.erstattungFristStd} inputMode="numeric" hilfe="später oder nicht erschienen: einbehalten" />
             </div>
           </Abschnitt>
-          <div className="mb-8"><Senden vorab="Gespeichert">Speichern</Senden></div>
-        </Formular>
+        </AutoFormular>
       ) : null}
 
       {bereich === "formulare" ? (
         <Abschnitt titel="Formulare am Auftrag" aktion={<span className="text-sm text-grau">Fotografiert oder als PDF am Termin.</span>}>
-          <Formular aktion={formulareSpeichern} className="grid max-w-2xl gap-3">
+          <AutoFormular aktion={formulareSpeichern} className="grid max-w-2xl gap-3">
             <p className="text-sm text-grau">Arten zur Auswahl beim Hochladen. „Für den Kunden“ ist nur die Vorauswahl; es lässt sich je Formular ändern.</p>
             {Array.from({ length: Math.min(e.formulare.arten.length + 3, 12) }, (_, i) => {
               const a = e.formulare.arten[i];
@@ -242,8 +241,7 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
                 </div>
               );
             })}
-            <div className="mt-2"><Senden vorab="Gespeichert">Speichern</Senden></div>
-          </Formular>
+          </AutoFormular>
         </Abschnitt>
       ) : null}
 
@@ -254,7 +252,7 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
           <div className="mb-6">
             <TaktStatus />
           </div>
-          <Formular aktion={automatikSpeichern} className="grid gap-6">
+          <AutoFormular aktion={automatikSpeichern} className="grid gap-6">
             <Schalter label="Erinnerung 24 Stunden vor dem Termin" name="erinnerung" an={e.automatik.erinnerung.aktiv} hilfe="Mail an den Kunden mit Anfahrt und Absagelink" />
             <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_12rem]">
               <Schalter label="Nach dem Termin um eine Google-Bewertung bitten" name="bewertung" an={e.automatik.bewertung.aktiv} hilfe="Einmal pro Kunde und Jahr, nur nach „Erledigt“ und nur an Kunden mit Einwilligung in Erinnerungen (Kundenbildschirm oder Kundenakte). Link aus Firma → Google-Bewertungen." />
@@ -265,14 +263,13 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
               <Feld label="Frühjahr (MM-TT)" name="fruehjahr" wert={e.automatik.saison.fruehjahr} />
               <Feld label="Herbst (MM-TT)" name="herbst" wert={e.automatik.saison.herbst} />
             </div>
-            <div><Senden vorab="Gespeichert">Speichern</Senden></div>
-          </Formular>
+          </AutoFormular>
         </Abschnitt>
       ) : null}
 
       {bereich === "buchhaltung" ? (
         <Abschnitt titel="DATEV" aktion={<span className="text-sm text-grau">Monatsversand an den Steuerberater</span>}>
-          <Formular aktion={datevSpeichern} className="grid gap-3 sm:grid-cols-3">
+          <AutoFormular aktion={datevSpeichern} className="grid gap-3 sm:grid-cols-3">
             <div className="sm:col-span-3"><Schalter label="DATEV-Export für den Vormonat am 1. an den Steuerberater senden (fällt der Versand aus, wird er nachgeholt)" name="datev" an={e.automatik.datev.aktiv} hilfe="Von Hand jederzeit unter Rechnungen." /></div>
             <Feld label="E-Mail Steuerberater" name="datev_email" wert={e.automatik.datev.email} typ="email" />
             <Feld label="Beraternummer" name="beraterNr" wert={e.automatik.datev.beraterNr} />
@@ -282,24 +279,22 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
             <Feld label="Debitoren-Sammelkonto" name="debitorSammel" wert={e.automatik.datev.debitorSammel} />
             <Feld label="Kasse" name="kasse" wert={e.automatik.datev.kasse} />
             <Feld label="Bank" name="bank" wert={e.automatik.datev.bank} />
-            <div className="sm:col-span-3"><Senden vorab="Gespeichert">Speichern</Senden></div>
-          </Formular>
+          </AutoFormular>
         </Abschnitt>
       ) : null}
 
       {bereich === "benachrichtigung" ? (
         <Abschnitt titel="Benachrichtigungen">
-          <Formular aktion={benachrichtigungSpeichern} className="grid max-w-xl gap-4">
+          <AutoFormular aktion={benachrichtigungSpeichern} className="grid max-w-xl gap-4">
             <Textfeld label="E-Mail-Adressen für neue Anfragen und Bewerbungen" name="emails" wert={e.benachrichtigung.emails.join("\n")} zeilen={3} hilfe={`Eine pro Zeile. Leer = ${e.firma.email}. Push-Nachrichten schaltet jede Person in ihrer Handy-App selbst ein.`} />
-            <div><Senden vorab="Gespeichert">Speichern</Senden></div>
-          </Formular>
+          </AutoFormular>
         </Abschnitt>
       ) : null}
 
       {bereich === "mail" ? <MailEinstellungen b={b} /> : null}
 
       {bereich === "mailtexte" ? (
-        <Formular aktion={mailTexteSpeichern} className="grid max-w-3xl">
+        <AutoFormular aktion={mailTexteSpeichern} className="grid max-w-3xl">
           <Abschnitt titel="Mailtexte" aktion={<span className="text-sm text-grau">Alle Mails, die die App von sich aus verschickt.</span>}>
             <p className="mb-4 text-sm text-grau">
               Die Mails gehen als schlichte Textmail raus, wie von Hand geschrieben. Termin, Betrag, Nummer und Fahrzeug stehen über die Wörter in geschweiften Klammern im Text, die App füllt sie beim Senden; fehlt ein Wert, fällt das Wort weg. Links, Anhänge und Pflichtangaben (Widerruf, AGB, Abmelden, E-Rechnung) setzt die App selbst dazu. Ein leeres Feld setzt den Standardtext zurück.
@@ -351,13 +346,12 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
               ))}
             </dl>
           </Abschnitt>
-          <div className="mb-8"><Senden vorab="Gespeichert">Speichern</Senden></div>
-        </Formular>
+        </AutoFormular>
       ) : null}
 
       {bereich === "whatsapp" ? (
         <Abschnitt titel="WhatsApp-Texte" aktion={<span className="text-sm text-grau">Werkstatt-App: Termin, Kostenvoranschlag, Rechnung.</span>}>
-          <Formular aktion={whatsappSpeichern} className="grid max-w-2xl gap-5">
+          <AutoFormular aktion={whatsappSpeichern} className="grid max-w-2xl gap-5">
             <p className="text-sm text-grau">
               Der Knopf „WhatsApp“ nimmt automatisch den Text, der zum Stand passt, und öffnet WhatsApp mit dem Kunden. Abgeschickt wird von Hand. Im Verlauf steht, wer ihn wann geöffnet hat. Ein leeres Feld setzt den Standardtext zurück.
             </p>
@@ -372,21 +366,19 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
                 </div>
               ))}
             </dl>
-            <div><Senden vorab="Gespeichert">Speichern</Senden></div>
-          </Formular>
+          </AutoFormular>
         </Abschnitt>
       ) : null}
 
       {bereich === "module" ? (
         <Abschnitt titel="Module" aktion={<span className="text-sm text-grau">Ausgeschaltete Module verschwinden aus Website und Menü, die Daten bleiben.</span>}>
-          <Formular aktion={moduleSpeichern} className="grid gap-4">
+          <AutoFormular aktion={moduleSpeichern} className="grid gap-4">
             <Schalter label="Karriere" name="karriere" an={e.module.karriere} hilfe="Stellenanzeigen und Bewerbungen" />
             <Schalter label="Rädereinlagerung" name="einlagerung" an={e.module.einlagerung} />
             <Schalter label="Zeiterfassung" name="zeiterfassung" an={e.module.zeiterfassung} hilfe="Stempeln in der Team-App (pro Person zusätzlich einschalten)" />
             <Schalter label="Bewertungen auf der Startseite" name="bewertungen" an={e.module.bewertungen} />
             <Schalter label="Geräteverwaltung" name="geraete" an={e.module.geraete} hilfe="Geräte mit Prüfungen, Wartung, Verträgen und Abschreibung; in der Team-App Störung melden und Pflege. Partner und Eingangsrechnungen bleiben immer." />
-            <div><Senden vorab="Gespeichert">Speichern</Senden></div>
-          </Formular>
+          </AutoFormular>
         </Abschnitt>
       ) : null}
 
@@ -400,14 +392,13 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
 
       {bereich === "recht" ? (
         <Abschnitt titel="Rechtstexte">
-          <Formular aktion={rechtstexteSpeichern} className="grid gap-4">
+          <AutoFormular aktion={rechtstexteSpeichern} className="grid gap-4">
             <p className="text-sm text-grau">Am besten von einem Rechtstexte-Dienst (z. B. IT-Recht Kanzlei). Dort die „HTML-Adresse“ bzw. iFrame-URL des Textes eintragen. Die Seite lädt ihn täglich neu. Der Text darunter gilt, wenn der Dienst nicht erreichbar ist.</p>
             <Feld label="Adresse Datenschutzerklärung" name="datenschutzUrl" wert={e.rechtstexte.datenschutzUrl} placeholder="https://…" />
             <Feld label="Adresse AGB" name="agbUrl" wert={e.rechtstexte.agbUrl} placeholder="https://…" />
             <Textfeld label="Datenschutzerklärung (Ersatztext)" name="datenschutzText" wert={e.rechtstexte.datenschutzText} zeilen={8} />
             <Textfeld label="AGB (Ersatztext)" name="agbText" wert={e.rechtstexte.agbText} zeilen={8} />
-            <div><Senden vorab="Gespeichert">Speichern</Senden></div>
-          </Formular>
+          </AutoFormular>
         </Abschnitt>
       ) : null}
         </div>
@@ -415,6 +406,9 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
     </>
   );
 }
+
+/** Bereiche, deren Formulare sich selbst speichern (`AutoFormular`); dort steht ein Hinweis über dem Inhalt. */
+const SELBST_GESPEICHERT = new Set<string>(["firma", "zeiten", "buchung", "kundenkonto", "formulare", "rechnung", "automatik", "buchhaltung", "benachrichtigung", "mail", "mailtexte", "whatsapp", "module", "recht", "nutzung"]);
 
 /** Firmendaten in Kästen: [Titel, wo die Angaben erscheinen, Felder]. Alle in einem Formular (`firmaSpeichern` liest alle). */
 const FIRMA_KAESTEN = [
@@ -444,7 +438,7 @@ async function RechnungBereich() {
       <NummernkreisFormular key={JSON.stringify(aktuell)} aktuell={aktuell} gestellt={count ?? 0} letzte={letzte?.nummer ?? null} frueher={frueher ? { nummer: frueher.nummer, datum: datum(frueher.rechnungsdatum) } : null} jahr={Number(berlinDatum().slice(0, 4))} />
     </Abschnitt>
     <Abschnitt titel="Rechnungen">
-      <Formular aktion={rechnungEinstellungen} className="grid gap-6">
+      <AutoFormular aktion={rechnungEinstellungen} className="grid gap-6">
         <Feld label="Zahlungsziel (Tage)" name="zahlungszielTage" wert={e.rechnung.zahlungszielTage} inputMode="numeric" className="max-w-xs" />
         <Textfeld label="Einleitungssatz" name="einleitung" wert={e.rechnung.einleitung} zeilen={2} />
         <Textfeld label="Fußtext" name="fusstext" wert={e.rechnung.fusstext} zeilen={2} />
@@ -482,8 +476,7 @@ async function RechnungBereich() {
           <Textfeld label="Einleitungssatz" name="wa_einleitung" wert={e.auftrag.einleitung} zeilen={2} />
           <Textfeld label="Bedingungen (Fußtext)" name="wa_fusstext" wert={e.auftrag.fusstext} zeilen={3} hilfe="Steht über der Unterschrift des Kunden." />
         </fieldset>
-        <div><Senden vorab="Gespeichert">Speichern</Senden></div>
-      </Formular>
+      </AutoFormular>
     </Abschnitt>
     {fruehere.length ? (
       <Abschnitt id="fruehere-rechnungen" titel="Frühere Rechnungen" aktion={<span className="zahlen text-sm text-grau">{fruehere.length} Rechnungen · {euro(fruehereSumme(fruehere))}</span>}>

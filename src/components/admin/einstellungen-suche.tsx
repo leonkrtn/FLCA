@@ -56,7 +56,7 @@ export function EinstellungenSuche({ verzeichnis, bereich, feld }: { verzeichnis
     setQ("");
     setOffen(false);
     // Gleicher Reiter: das Feld steht schon da, nur hinscrollen (ohne neu zu laden).
-    if (t.bereich === bereich) {
+    if (t.bereich && t.bereich === bereich) {
       if (t.ziel) hinscrollen(t.ziel);
       else window.scrollTo({ top: 0, behavior: "smooth" });
       return;
@@ -111,7 +111,7 @@ export function EinstellungenSuche({ verzeichnis, bereich, feld }: { verzeichnis
           {treffer.length ? (
             <ul id={listeId} role="listbox" aria-label="Gefundene Einstellungen" className="max-h-[60vh] divide-y divide-linie overflow-y-auto">
               {treffer.map((t, i) => (
-                <li key={`${t.eintrag.bereich}-${t.eintrag.ziel ?? t.eintrag.titel}`} id={`${listeId}-${i}`} role="option" aria-selected={i === aktiv}>
+                <li key={`${t.eintrag.href ?? t.eintrag.bereich}-${t.eintrag.ziel ?? t.eintrag.titel}`} id={`${listeId}-${i}`} role="option" aria-selected={i === aktiv}>
                   <button
                     type="button"
                     // Fokus bleibt im Suchfeld, sonst schließt sich die Liste vor dem Klick.
@@ -123,7 +123,8 @@ export function EinstellungenSuche({ verzeichnis, bereich, feld }: { verzeichnis
                   >
                     <span className="block truncate font-semibold">{t.eintrag.titel}</span>
                     <span className="block truncate text-sm text-grau">
-                      {[t.eintrag.bereichTitel, t.eintrag.abschnitt].filter(Boolean).join(" › ")}
+                      {/* Ein Verweis führt aus den Einstellungen hinaus: Das soll man vor dem Tippen sehen. */}
+                      {t.eintrag.href ? `Menü › ${t.eintrag.bereichTitel}` : [t.eintrag.bereichTitel, t.eintrag.abschnitt].filter(Boolean).join(" › ")}
                     </span>
                     {t.imWert ? <span className="block truncate text-sm">„{t.imWert}“</span> : null}
                   </button>
