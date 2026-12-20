@@ -1,4 +1,4 @@
-import { Formular, Senden } from "@/components/admin/formular";
+import { AutoFormular, Formular, Senden } from "@/components/admin/formular";
 import { Abschnitt, Schalter } from "@/components/admin/ui";
 import { nutzungEinstellen, nutzungLoeschen } from "@/lib/aktionen/einstellungen";
 import { datum } from "@/lib/format";
@@ -21,17 +21,14 @@ export async function NutzungBereich({ aktiv }: { aktiv: boolean }) {
           Knöpfe benutzt werden, wo jemand ins Leere tippt, welche Formulare begonnen und nicht abgeschickt werden und welche Meldungen dabei kommen. Die
           öffentliche Website wird nicht erfasst.
         </p>
-        <Formular aktion={nutzungEinstellen} className="grid max-w-2xl gap-4">
+        <AutoFormular aktion={nutzungEinstellen} className="grid max-w-2xl gap-4">
           <Schalter
             label="Nutzung erfassen"
             name="aktiv"
             an={aktiv}
             hilfe={`Personen nur als Nummer mit Rolle, keine Eingaben und keine Kundendaten. Gelöscht wird nach ${AUFBEWAHRUNG_TAGE} Tagen.`}
           />
-          <div>
-            <Senden vorab="Gespeichert">Speichern</Senden>
-          </div>
-        </Formular>
+        </AutoFormular>
       </Abschnitt>
 
       <Abschnitt titel="Datei für die Auswertung">

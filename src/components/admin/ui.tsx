@@ -124,7 +124,7 @@ export function GruppenLeiste({
   label,
   className = "",
 }: {
-  gruppen: { titel: string; eintraege: { href: string; text: string; anzahl?: number; schluessel: string }[] }[];
+  gruppen: { titel: string; eintraege: { href: string; text: string; anzahl?: number; schluessel: string; hinweis?: string }[] }[];
   aktiv: string;
   label: string;
   className?: string;
@@ -144,7 +144,11 @@ export function GruppenLeiste({
                     aria-current={ist ? "page" : undefined}
                     className={`flex min-h-12 items-center justify-between gap-2 px-4 font-semibold xl:min-h-0 xl:border-l-2 xl:px-3 xl:py-1 xl:text-sm ${ist ? "xl:border-tinte xl:bg-weiss xl:text-tinte" : "xl:border-transparent xl:text-grau xl:hover:text-tinte"}`}
                   >
-                    {e.text}
+                    <span className="min-w-0 py-2 xl:py-0">
+                      {e.text}
+                      {/* Nur in der Liste am Handy: In der schmalen Seitenleiste daneben stünde es nur im Weg. */}
+                      {e.hinweis ? <span className="block text-sm font-normal text-grau xl:hidden">{e.hinweis}</span> : null}
+                    </span>
                     {e.anzahl ? <span className="zahlen rounded-full bg-rot px-1.5 text-xs text-weiss">{e.anzahl}</span> : null}
                   </Link>
                 </li>

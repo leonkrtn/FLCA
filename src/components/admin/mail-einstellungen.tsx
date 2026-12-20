@@ -1,4 +1,4 @@
-import { Ausblenden, Formular, Senden } from "@/components/admin/formular";
+import { AutoFormular, Ausblenden, Formular, Senden } from "@/components/admin/formular";
 import { Abschnitt, Feld, Marke, Schalter, Textfeld } from "@/components/admin/ui";
 import { Editor } from "@/components/mail/editor";
 import {
@@ -58,7 +58,7 @@ export async function MailEinstellungen({ b }: { b: Benutzer }) {
       </Abschnitt>
 
       <Abschnitt titel="Absender und Adressen" id="adressen">
-        <Formular aktion={mailAdressenSpeichern} className="grid gap-4 sm:grid-cols-2">
+        <AutoFormular aktion={mailAdressenSpeichern} className="grid gap-4 sm:grid-cols-2">
           <Feld label="Name im Absender" name="absenderName" wert={mail.absenderName} placeholder={std.name} hilfe="Leer = Firmenname" />
           <div>
             <label className="block">
@@ -78,12 +78,11 @@ export async function MailEinstellungen({ b }: { b: Benutzer }) {
             hilfe={`Eine pro Zeile, nur der Teil vor dem @ (z. B. service, info, termine). Diese Mails kommen im Posteingang an. Alle anderen Adressen an @${domain}, die keiner Person gehören, landen unter „Sonstige“.`}
             className="sm:col-span-2"
           />
-          <div className="sm:col-span-2"><Senden vorab="Gespeichert">Speichern</Senden></div>
-        </Formular>
+        </AutoFormular>
       </Abschnitt>
 
       <Abschnitt titel="Zugriff und Push" id="zugriff" aktion={<span className="text-sm text-grau">Firmenpostfach mit Posteingang und „Sonstige“</span>}>
-        <Formular aktion={mailZugriffSpeichern} className="grid gap-4">
+        <AutoFormular aktion={mailZugriffSpeichern} className="grid gap-4">
           <div className="quer-scrollen">
             <table className="w-full text-left text-sm">
               <thead className="text-grau">
@@ -112,20 +111,18 @@ export async function MailEinstellungen({ b }: { b: Benutzer }) {
             </table>
           </div>
           <p className="text-sm text-grau">Eigene Mails kommen immer per Push, außer jemand schaltet es in seiner App unter „Mehr“ aus. Wem eine Mail zugewiesen wird, sieht diese Unterhaltung auch ohne Zugriff aufs Firmenpostfach.</p>
-          <div><Senden vorab="Gespeichert">Speichern</Senden></div>
-        </Formular>
+        </AutoFormular>
       </Abschnitt>
 
       <Abschnitt titel="Signatur" id="signatur" aktion={<span className="text-sm text-grau">Gilt für alle, Angaben je Person unten</span>}>
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <Formular aktion={mailSignaturSpeichern} className="grid content-start gap-4">
+          <AutoFormular aktion={mailSignaturSpeichern} className="grid content-start gap-4">
             <Feld label="Grußformel" name="gruss" wert={mail.signatur.gruss} />
             <Schalter label="Logo" name="logo" an={mail.signatur.logo} hilfe="Bild von der Website, nur wenn sie über https läuft" />
             <Schalter label="Öffnungszeiten" name="oeffnungszeiten" an={mail.signatur.oeffnungszeiten} />
             <Schalter label="Website" name="website" an={mail.signatur.website} />
             <Schalter label="Pflichtangaben" name="pflichtangaben" an={mail.signatur.pflichtangaben} hilfe="Rechtsform, Inhaber, Steuernummer bzw. USt-IdNr. klein darunter" />
-            <div><Senden vorab="Gespeichert">Speichern</Senden></div>
-          </Formular>
+          </AutoFormular>
           <div>
             <span className="label">Vorschau (für Sie)</span>
             {/* Eigenes HTML, vorher bereinigt */}
@@ -135,7 +132,7 @@ export async function MailEinstellungen({ b }: { b: Benutzer }) {
       </Abschnitt>
 
       <Abschnitt titel="Personen" id="personen" aktion={<span className="text-sm text-grau">Adresse, Jobbezeichnung und Telefon für die Signatur</span>}>
-        <Formular aktion={mailPersonenSpeichern} className="grid gap-4">
+        <AutoFormular aktion={mailPersonenSpeichern} className="grid gap-4">
           <div className="quer-scrollen">
             <table className="w-full min-w-[44rem] text-left text-sm">
               <thead className="text-grau">
@@ -173,8 +170,7 @@ export async function MailEinstellungen({ b }: { b: Benutzer }) {
             </table>
           </div>
           <p className="text-sm text-grau">Adresse leer lassen für vorname.nachname aus dem Namen.</p>
-          <div><Senden vorab="Gespeichert">Speichern</Senden></div>
-        </Formular>
+        </AutoFormular>
       </Abschnitt>
 
       <Abschnitt titel="Kategorien" id="kategorien" aktion={<span className="text-sm text-grau">Zum Ordnen im Postfach, mit Farbe</span>}>
@@ -182,12 +178,11 @@ export async function MailEinstellungen({ b }: { b: Benutzer }) {
           {(k ?? []).map((x) => (
             <Ausblenden key={x.id as string}>
               <li className="flex flex-wrap items-end gap-2">
-                <Formular aktion={kategorieSpeichern.bind(null, x.id as string)} className="flex flex-wrap items-end gap-2">
+                <AutoFormular aktion={kategorieSpeichern.bind(null, x.id as string)} className="flex flex-wrap items-end gap-2">
                   <span className="mb-3 size-4 shrink-0 rounded-full" style={{ background: KATEGORIE_FARBEN[x.farbe as string]?.hex ?? "#8a8a8a" }} />
                   <Feld label="Name" name="name" wert={x.name as string} />
                   <FarbWahl wert={x.farbe as string} />
-                  <Senden art="rahmen" vorab="Gespeichert">Speichern</Senden>
-                </Formular>
+                </AutoFormular>
                 <Formular aktion={kategorieLoeschen.bind(null, x.id as string)} ausblenden bestaetigen={`Kategorie „${x.name}“ löschen? Mails behalten ihren Inhalt.`}>
                   <Senden art="rahmen">Löschen</Senden>
                 </Formular>
@@ -207,11 +202,10 @@ export async function MailEinstellungen({ b }: { b: Benutzer }) {
           {mail.vorlagen.map((v) => (
             <Ausblenden key={v.id}>
               <div className="grid gap-2 border-b border-linie pb-6">
-                <Formular aktion={vorlageSpeichern.bind(null, v.id)} className="grid gap-3">
+                <AutoFormular aktion={vorlageSpeichern.bind(null, v.id)} className="grid gap-3">
                   <Feld label="Name" name="name" wert={v.name} />
                   <Editor name="html" wert={v.html} minHoehe="6rem" beschriftung={`Textbaustein ${v.name}`} />
-                  <div><Senden art="rahmen" vorab="Gespeichert">Speichern</Senden></div>
-                </Formular>
+                </AutoFormular>
                 <Formular aktion={vorlageLoeschen.bind(null, v.id)} ausblenden bestaetigen={`Textbaustein „${v.name}“ löschen?`}>
                   <Senden art="rahmen" klein>Löschen</Senden>
                 </Formular>

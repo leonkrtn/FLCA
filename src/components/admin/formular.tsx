@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, use, useActionState, useEffect, useOptimistic, useRef, useTransition } from "react";
+import { createContext, use, useActionState, useCallback, useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 import { Haken } from "@/components/icons";
 import { type Ergebnis, LEER } from "@/lib/forms";
@@ -84,6 +84,146 @@ export function Formular({
           Trotzdem speichern
         </button>
       ) : null}
+    </form>
+  );
+}
+
+/** Wie lange nach dem letzten Tastendruck gespeichert wird, wenn das Feld den Fokus behält. */
+const TIPPPAUSE_MS = 1500;
+
+type AutoStand = { art: "ruhe" | "speichert" | "gespeichert" | "fehler"; meldung?: string };
+
+/**
+ * Alle Felder als vom Nutzer geändert markieren. Der Browser übernimmt dann keine neuen Startwerte mehr
+ * (`defaultValue`, `defaultChecked`), die nach dem Speichern vom Server kommen. Nötig, weil
+ * die Aktionen Listen zusammenschieben und sortieren (leere Lohnarten, Formulararten, Treuestufen): Die Zeilen
+ * stehen über ihre Nummer im Formular, ein unberührtes Feld bekäme sonst den Wert der Zeile darunter, und das
+ * nächste Speichern schriebe genau das zurück.
+ */
+function festhalten(form: HTMLFormElement) {
+  for (const el of Array.from(form.elements)) {
+    if (el instanceof HTMLInputElement) {
+      if (el.type === "checkbox" || el.type === "radio") el.checked = el.checked;
+      else if (el.type !== "hidden" && el.type !== "file" && el.type !== "submit" && el.type !== "button") el.value = el.value;
+    } else if (el instanceof HTMLTextAreaElement) el.value = el.value;
+    // Auswahlfelder nicht: React setzt ihren `defaultValue` nach dem ersten Anzeigen ohnehin nicht neu.
+  }
+}
+
+/**
+ * Formular, das sich selbst speichert (Einstellungen): Schalter, Auswahl und Uhrzeit sofort, Textfelder beim
+ * Verlassen oder nach einer kurzen Tipppause. Es schickt immer das ganze Formular, die Aktion speichert wie bisher
+ * alles auf einmal. Die Aktion läuft nicht als `<form action>`: React setzte das Formular danach auf seine
+ * Startwerte zurück, mitten ins Weitertippen. Kommt während des Speicherns eine Änderung, wird danach noch einmal
+ * gespeichert; nie zwei Anfragen gleichzeitig. Wer die Seite verlässt, bevor alles beim Server ist, wird gewarnt,
+ * ein Wechsel innerhalb der App speichert vorher. Rückmeldung unten rechts, Fehler bleiben stehen.
+ */
+export function AutoFormular({ aktion, children, className = "" }: { aktion: Aktion; children: React.ReactNode; className?: string }) {
+  const ref = useRef<HTMLFormElement>(null);
+  const [stand, setStand] = useState<AutoStand>({ art: "ruhe" });
+  const uhr = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // `offen`: geändert, aber noch nicht abgeschickt. `laeuft`: Anfrage unterwegs. `nochmal`: währenddessen geändert.
+  const offen = useRef(false);
+  const laeuft = useRef(false);
+  const nochmal = useRef(false);
+  // Gebundene Aktionen (`kategorieSpeichern.bind(…)`) sind nach jedem Neuladen vom Server eine neue Funktion. Über
+  // die Referenz bleiben Speichern und Ereignisse dieselben; sonst speicherte das Aufräumen mitten im Tippen.
+  const aktionRef = useRef(aktion);
+  useEffect(() => {
+    aktionRef.current = aktion;
+  }, [aktion]);
+
+  const speichern = useCallback(
+    async function los(form: HTMLFormElement): Promise<void> {
+      clearTimeout(uhr.current);
+      if (laeuft.current) {
+        nochmal.current = true;
+        return;
+      }
+      laeuft.current = true;
+      offen.current = false;
+      festhalten(form);
+      setStand({ art: "speichert" });
+      let ergebnis: Ergebnis;
+      try {
+        ergebnis = await aktionRef.current(LEER, new FormData(form));
+      } catch {
+        ergebnis = { status: "fehler", meldung: "Keine Verbindung zum Server. Bitte die Änderung gleich noch einmal machen." };
+      }
+      laeuft.current = false;
+      if (nochmal.current) {
+        nochmal.current = false;
+        return los(form);
+      }
+      // Fehlgeschlagen zählt als noch offen: Wer jetzt die Seite schließt, wird gewarnt.
+      if (ergebnis.status === "fehler") offen.current = true;
+      setStand(ergebnis.status === "fehler" ? { art: "fehler", meldung: ergebnis.meldung } : { art: "gespeichert", meldung: ergebnis.warnung ? ergebnis.meldung : undefined });
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const form = ref.current;
+    if (!form) return;
+    const getippt = () => {
+      offen.current = true;
+      clearTimeout(uhr.current);
+      uhr.current = setTimeout(() => void speichern(form), TIPPPAUSE_MS);
+    };
+    // „change“ kommt bei Schaltern und Auswahl sofort, bei Textfeldern beim Verlassen des Felds.
+    const geaendert = () => void speichern(form);
+    const absenden = (e: SubmitEvent) => {
+      // Enter in einem Textfeld: speichern statt die Seite mit den Feldern in der Adresse neu zu laden
+      e.preventDefault();
+      void speichern(form);
+    };
+    const verlassen = (e: BeforeUnloadEvent) => {
+      if (offen.current || laeuft.current) e.preventDefault();
+    };
+    const versteckt = () => {
+      if (document.visibilityState === "hidden" && offen.current) void speichern(form);
+    };
+    form.addEventListener("input", getippt);
+    form.addEventListener("change", geaendert);
+    form.addEventListener("submit", absenden);
+    window.addEventListener("beforeunload", verlassen);
+    document.addEventListener("visibilitychange", versteckt);
+    return () => {
+      form.removeEventListener("input", getippt);
+      form.removeEventListener("change", geaendert);
+      form.removeEventListener("submit", absenden);
+      window.removeEventListener("beforeunload", verlassen);
+      document.removeEventListener("visibilitychange", versteckt);
+      // Wechsel in einen anderen Bereich, während die Tipppause läuft: jetzt noch speichern. Das Formular ist
+      // schon aus der Seite, seine Felder hängen aber noch daran.
+      if (offen.current) void speichern(form);
+    };
+  }, [speichern]);
+
+  useEffect(() => {
+    if (stand.art !== "gespeichert" || stand.meldung) return;
+    const t = setTimeout(() => setStand({ art: "ruhe" }), 2500);
+    return () => clearTimeout(t);
+  }, [stand]);
+
+  return (
+    <form ref={ref} className={className} noValidate>
+      {children}
+      <p role="status" aria-live="polite" className="pointer-events-none fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-40 max-w-[calc(100vw-2rem)]">
+        {stand.art === "ruhe" ? null : (
+          <span
+            className={`flex items-center gap-1.5 rounded-md bg-weiss px-3 py-2 text-sm font-semibold shadow-lg ${stand.art === "fehler" ? "text-rot" : stand.art === "speichert" ? "text-grau" : stand.meldung ? "text-warnung" : "text-ok"}`}
+          >
+            {stand.art === "speichert" ? "Speichert …" : null}
+            {stand.art === "gespeichert" ? (
+              <>
+                <Haken className="size-4" /> {stand.meldung ?? "Gespeichert"}
+              </>
+            ) : null}
+            {stand.art === "fehler" ? `Nicht gespeichert: ${stand.meldung ?? "unbekannter Fehler"}` : null}
+          </span>
+        )}
+      </p>
     </form>
   );
 }
