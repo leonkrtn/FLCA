@@ -1,3 +1,4 @@
+import { besucheText } from "@/lib/konto/regeln";
 import type { TreueStand } from "@/lib/treue/daten";
 import type { Stufe } from "@/lib/treue/regeln";
 
@@ -26,18 +27,18 @@ export function Stufen({ stand, anzahlungAktiv }: { stand: TreueStand; anzahlung
         <div className="h-full rounded-full bg-tinte" style={{ width: `${anteil}%` }} />
       </div>
       <p className="mt-2 text-sm">
-        <span className="zahlen font-semibold">{stand.besuche}</span> {stand.besuche === 1 ? "Besuch" : "Besuche"}
+        {besucheText(stand.besuche)}
         {stand.naechste ? ` · noch ${stand.naechste.fehlen} bis ${stand.naechste.stufe.name}` : " · höchste Stufe erreicht"}
       </p>
       <ol className="mt-5 grid gap-2">
         {stufen.map((s) => {
           const erreicht = stand.besuche >= s.ab;
           return (
-            <li key={s.ab} className={`flex items-baseline justify-between gap-4 rounded-md px-3 py-2 ${erreicht ? "bg-boden" : ""}`}>
+            <li key={s.ab} className={`grid gap-0.5 rounded-md px-3 py-2.5 sm:flex sm:items-baseline sm:justify-between sm:gap-4 ${erreicht ? "bg-boden" : ""}`}>
               <span className={erreicht ? "font-semibold" : "text-grau"}>
-                {s.name} <span className="text-sm font-normal text-grau">ab {s.ab} Besuchen</span>
+                {s.name} <span className="text-sm font-normal text-grau">ab {besucheText(s.ab, true)}</span>
               </span>
-              <span className={`text-right text-sm ${erreicht ? "" : "text-grau"}`}>{vorteile(s, anzahlungAktiv)}</span>
+              <span className={`text-sm sm:text-right ${erreicht ? "" : "text-grau"}`}>{vorteile(s, anzahlungAktiv)}</span>
             </li>
           );
         })}

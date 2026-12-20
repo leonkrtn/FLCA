@@ -1,65 +1,52 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DateiKnopf } from "@/components/mobil/datei-knopf";
-import { TerminAbsagen, TerminVerschieben } from "@/components/site/konto-aktionen";
+import { TerminKnoepfe } from "@/components/site/konto-aktionen";
+import { DatumKachel, Karte, Leer, ListenLink, Marke } from "@/components/site/konto-ui";
 import { einstellungen } from "@/lib/einstellungen";
-import { datumLangText, euro, zeit } from "@/lib/format";
+import { datum, euro, zeit } from "@/lib/format";
 import { kontoKvs, kontoTermine, kundenFormulare } from "@/lib/konto/daten";
+import { aenderbar, kommt, terminStand } from "@/lib/konto/regeln";
 import { kontoPflicht } from "@/lib/konto/sitzung";
 import { jetztMs } from "@/lib/zeit";
 
 export const metadata: Metadata = { title: "Termine" };
 
-const STAND: Record<string, string> = {
-  ungeplant: "Termin folgt",
-  angefragt: "Angefragt",
-  bestaetigt: "Bestätigt",
-  abgelehnt: "Nicht möglich",
-  storniert: "Abgesagt",
-  erledigt: "Erledigt",
-  nicht_erschienen: "Nicht erschienen",
-};
-
 export default async function KontoTermine() {
   const k = await kontoPflicht();
   const [e, termine, kvs] = await Promise.all([einstellungen(), kontoTermine(k.kunde.id), kontoKvs(k.kunde.id)]);
   const formulare = await kundenFormulare(termine.map((t) => t.id));
-  const jetzt = jetztMs();
-  const frist = e.buchung.stornoFristStd * 3600000;
-  const kommend = termine.filter((t) => ["angefragt", "bestaetigt", "ungeplant"].includes(t.status)).sort((a, b) => (a.beginn ?? "9").localeCompare(b.beginn ?? "9"));
+  const jetzt = new Date(jetztMs());
+  const kommend = termine.filter((t) => kommt(t, jetzt)).sort((a, b) => (a.beginn ?? "9").localeCompare(b.beginn ?? "9"));
   const frueher = termine.filter((t) => !kommend.includes(t));
 
   return (
     <div className="grid gap-10">
-      <section>
-        <h2 className="schmal mb-4 text-3xl">Kommend</h2>
+      <section className="grid gap-3">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 className="schmal text-3xl">Kommend</h2>
+          <Link href="/termin" className="knopf knopf-rot knopf-klein">
+            Termin anfragen
+          </Link>
+        </div>
         {kommend.length ? (
-          <ul className="grid gap-3">
+          <ul className="grid gap-3 lg:grid-cols-2">
             {kommend.map((t) => {
-              // Online ändern geht bis zur Frist vor der Abgabe, danach nur am Telefon
-              const aenderbar = t.beginn !== null && ["angefragt", "bestaetigt"].includes(t.status) && new Date(t.beginn).getTime() - jetzt >= frist;
+              const offenFuerAenderung = aenderbar(t, jetzt, e.buchung.stornoFristStd);
               return (
-                <li key={t.id} className="grid gap-4 rounded-lg bg-flaeche p-5">
-                  <div>
-                    <p className="text-sm text-grau">{STAND[t.status] ?? t.status}</p>
-                    <p className="text-lg font-semibold">{t.beginn ? `${datumLangText(t.beginn)}, ${zeit(t.beginn)} Uhr` : "Termin wird noch vereinbart"}</p>
-                    <p>
-                      {t.leistung_name}
-                      {t.fahrzeug ? <span className="text-grau"> · {t.fahrzeug.kennzeichen}</span> : null}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-start gap-3">
-                    <Link href={`/t/${t.token}`} className="knopf knopf-dunkel">
-                      Ansehen
-                    </Link>
-                    {aenderbar ? (
-                      <>
-                        <TerminVerschieben terminId={t.id} />
-                        <TerminAbsagen terminId={t.id} />
-                      </>
-                    ) : null}
-                  </div>
-                  {!aenderbar && t.beginn && ["angefragt", "bestaetigt"].includes(t.status) ? (
+                <li key={t.id} className="grid content-start gap-5 rounded-lg bg-flaeche p-5">
+                  <Link href={`/t/${t.token}`} className="flex items-center gap-4" aria-label={`Termin ${t.leistung_name} ansehen`}>
+                    <DatumKachel wert={t.beginn} />
+                    <div className="min-w-0">
+                      <Marke hell={t.status === "angefragt"}>{terminStand(t, jetzt)}</Marke>
+                      <p className="schmal mt-1 text-2xl">{t.beginn ? `${zeit(t.beginn)} Uhr` : "Wir melden uns"}</p>
+                      <p className="truncate">{t.leistung_name}</p>
+                      {t.fahrzeug ? <p className="text-sm text-grau">{t.fahrzeug.kennzeichen}</p> : null}
+                    </div>
+                    <span className="ml-auto shrink-0 self-start text-sm font-semibold text-grau">Ansehen</span>
+                  </Link>
+                  <TerminKnoepfe terminId={t.id} href={`/t/${t.token}`} aenderbar={offenFuerAenderung} />
+                  {!offenFuerAenderung && t.beginn && ["angefragt", "bestaetigt"].includes(t.status) ? (
                     <p className="text-sm text-grau">Weniger als {e.buchung.stornoFristStd} Stunden vorher ändern Sie den Termin bitte telefonisch.</p>
                   ) : null}
                 </li>
@@ -67,61 +54,58 @@ export default async function KontoTermine() {
             })}
           </ul>
         ) : (
-          <p className="text-grau">Kein Termin geplant.</p>
+          <Leer>Gerade ist kein Termin geplant.</Leer>
         )}
-        <Link href="/termin" className="knopf knopf-rot mt-5">
-          Termin anfragen
-        </Link>
       </section>
 
       {kvs.length ? (
-        <section>
-          <h2 className="schmal mb-4 text-3xl">Kostenvoranschläge</h2>
+        <Karte titel="Kostenvoranschläge">
           <ul className="grid gap-2">
             {kvs.map((x) => (
-              <li key={x.id} className="flex flex-wrap items-baseline justify-between gap-3 rounded-lg bg-flaeche px-5 py-4">
-                <Link href={`/k/${x.token}`} className="font-semibold hover:underline">
-                  {x.nummer}
-                </Link>
-                <span className="text-sm text-grau">{x.status === "offen" ? "wartet auf Ihre Antwort" : "angenommen"}</span>
-                <span className="zahlen font-semibold">{euro(Number(x.summe_brutto_cent))}</span>
+              <li key={x.id}>
+                <ListenLink
+                  href={`/k/${x.token}`}
+                  titel={x.nummer}
+                  unter={`${euro(Number(x.summe_brutto_cent))}${x.datum ? ` · vom ${datum(x.datum)}` : ""}`}
+                  rechts={x.status === "offen" ? <Marke hell>Antwort fehlt</Marke> : "angenommen"}
+                />
               </li>
             ))}
           </ul>
-        </section>
+        </Karte>
       ) : null}
 
       {frueher.length ? (
-        <section>
-          <h2 className="schmal mb-4 text-3xl">Frühere Termine</h2>
+        <Karte titel="Frühere Termine">
           <ul className="grid gap-2">
             {frueher.map((t) => {
               const eigene = formulare.filter((f) => f.termin_id === t.id);
               return (
-                <li key={t.id} className="rounded-lg bg-flaeche px-5 py-4">
-                  <div className="flex flex-wrap items-baseline justify-between gap-3">
-                    <Link href={`/t/${t.token}`} className="font-semibold hover:underline">
-                      {t.beginn ? datumLangText(t.beginn) : "ohne Termin"} · {t.leistung_name}
-                    </Link>
-                    <span className="text-sm text-grau">
-                      {STAND[t.status] ?? t.status}
-                      {t.fahrzeug ? ` · ${t.fahrzeug.kennzeichen}` : ""}
+                <li key={t.id} className="rounded-md bg-boden">
+                  <Link href={`/t/${t.token}`} className="flex min-h-14 items-center justify-between gap-4 px-4 py-3">
+                    <span className="min-w-0">
+                      <span className="block font-semibold">{t.leistung_name}</span>
+                      <span className="block text-sm text-grau">
+                        {t.beginn ? datum(t.beginn) : "ohne Termin"}
+                        {t.fahrzeug ? ` · ${t.fahrzeug.kennzeichen}` : ""}
+                      </span>
                     </span>
-                  </div>
+                    <span className="shrink-0 text-sm font-semibold text-grau">{terminStand(t, jetzt)}</span>
+                  </Link>
                   {eigene.length ? (
-                    <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                    <div className="flex flex-wrap gap-2 px-4 pb-3">
                       {eigene.map((f) => (
-                        <DateiKnopf key={f.id} art="datei" href={`/konto/formular/${f.id}`} className="underline">
+                        <DateiKnopf key={f.id} art="datei" href={`/konto/formular/${f.id}`} className="rounded-md bg-flaeche px-3 py-1.5 text-sm font-semibold">
                           {f.art}
                         </DateiKnopf>
                       ))}
-                    </p>
+                    </div>
                   ) : null}
                 </li>
               );
             })}
           </ul>
-        </section>
+        </Karte>
       ) : null}
     </div>
   );

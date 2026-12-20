@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Leer } from "@/components/site/konto-ui";
 import { RAEDER, rdksAus, rdksWarnungen, ZUSTAND_TEXT } from "@/lib/einlagerung/rdks";
 import { datum } from "@/lib/format";
 import { kontoEinlagerungen } from "@/lib/konto/daten";
@@ -12,7 +13,7 @@ const mm = (x: number | null) => (x === null ? "–" : `${String(x).replace(".",
 export default async function KontoEinlagerung() {
   const k = await kontoPflicht();
   const liste = await kontoEinlagerungen(k.kunde.id);
-  if (!liste.length) return <p className="text-grau">Bei uns sind keine Räder von Ihnen eingelagert.</p>;
+  if (!liste.length) return <Leer>Bei uns sind keine Räder von Ihnen eingelagert.</Leer>;
   return (
     <ul className="grid gap-4">
       {liste.map((e) => {

@@ -74,6 +74,12 @@ const alsDatum = (wert: string | Date) =>
 export function datum(wert: string | Date | null | undefined): string {
   return wert ? datumFormat.format(alsDatum(wert)) : "";
 }
+const teilFormat = new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: ZONE });
+/** Einzelteile für eine Datumskachel: { tag: "24", monat: "Dez.", wochentag: "Do.", jahr: "2026" } */
+export function datumTeile(wert: string | Date): { tag: string; monat: string; wochentag: string; jahr: string } {
+  const t = Object.fromEntries(teilFormat.formatToParts(alsDatum(wert)).map((x) => [x.type, x.value]));
+  return { tag: t.day ?? "", monat: t.month ?? "", wochentag: t.weekday ?? "", jahr: t.year ?? "" };
+}
 /** Dienstag, 1. Dezember */
 export function datumLangText(wert: string | Date): string {
   return datumLang.format(alsDatum(wert));
