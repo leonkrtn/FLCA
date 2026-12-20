@@ -18,6 +18,27 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-20 · Kundenkonto: Fahrzeugangaben ließen sich nicht ändern, Erstzulassung konnte die Seite umwerfen
+
+- **Stand:** behoben
+- **Wo:** `src/app/(site)/konto/(bereich)/fahrzeuge/page.tsx`, `src/components/site/konto-aktionen.tsx`,
+  `src/lib/aktionen/konto.ts`
+- **Was man sah:**
+  - (vom Betreiber gemeldet) Unter Fahrzeuge stand nur das Kennzeichen und der Hinweis auf den Fahrzeugschein.
+    Marke, Modell, HU oder Kilometer konnte der Kunde nicht eintragen oder korrigieren, nur „Rufen Sie uns an“.
+  - (beim Durchsehen) Eine Erstzulassung wie „05/2019“ oder „03.05.2019“ (so trägt das Büro sie ein) ging durch
+    `datum()`; `new Date("05/2019")` ist ungültig und `Intl.DateTimeFormat.format` wirft dann einen `RangeError`.
+- **Ursache:** Die Seite war nur zum Ansehen gebaut; es gab keine Aktion zum Ändern. Die Erstzulassung ist Freitext,
+  die Anzeige behandelte sie wie ein ISO-Datum.
+- **Behebung:** „Angaben ändern“ an jedem Fahrzeug (`FahrzeugAngaben`, Aktion `kontoFahrzeugSpeichern`): Kennzeichen,
+  Marke, Modell, Erstzulassung, nächste HU, Reifengröße, Kilometerstand. FIN, HSN, TSN und Motor bleiben beim Büro.
+  Ein Kennzeichen eines anderen Kunden wird abgelehnt (wie beim Anlegen), Ereignis `fahrzeug.geaendert`. Die
+  Erstzulassung wird nur als ISO-Datum umformatiert, sonst so gezeigt, wie sie eingetragen ist.
+- **Muster:** Freitextspalten (`text`) durch `datum()` oder ähnliche Formatierer schicken; Kundenseiten, die Daten nur zeigen,
+  obwohl der Kunde sie selbst am besten kennt.
+- **Weitere Stellen:** Sonst geht keine Erstzulassung oder HU durch `datum()` (Team-App zeigt sie roh, HU über
+  `huText`).
+
 ### 2026-12-20 · Kundenkonto: vergangene Termine standen unter „Kommend“ und ließen sich verschieben
 
 - **Stand:** behoben

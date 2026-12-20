@@ -8,15 +8,15 @@ import { mailTexte } from "../email/texte";
 import { mail } from "../email/vorlagen";
 import { ENV } from "../env";
 import { fehlerMelden } from "../fehler";
-import { fehlendeAngaben } from "../fahrzeug-daten";
+import { fehlendeAngaben, huMonat } from "../fahrzeug-daten";
 import { scheinAblegen, scheinImEingang } from "../fahrzeugschein";
-import { datumLangText, kennzeichen as kennzeichenFormat, zeit } from "../format";
+import { datumLangText, kennzeichen as kennzeichenFormat, zahlAusText, zeit } from "../format";
 import { type Ergebnis, istEmail, istTelefon, text, werteAus } from "../forms";
 import { aktuellesKonto, istKundenkonto, kontoPflicht, kontoVerknuepfen } from "../konto/sitzung";
 import { imLimit } from "../limit";
 import { mailer } from "../services/email";
 import { sicher } from "../sicher";
-import { db, dbRoh } from "../supabase/admin";
+import { db, DbFehler, dbRoh } from "../supabase/admin";
 import { sitzung } from "../supabase/server";
 import { kundeVerschieben, stornieren, TerminFehler } from "../termine";
 import { praemieEinloesen, TreueFehler } from "../treue/daten";
@@ -165,6 +165,54 @@ export async function kontoFahrzeugAnlegen(_v: Ergebnis, fd: FormData): Promise<
       await melden("fahrzeug.angelegt", { kunde_id: k.kunde.id, fahrzeug_id: id });
       revalidatePath("/konto/fahrzeuge");
       return { status: "ok", meldung: schein ? "Fahrzeug angelegt. Wir übernehmen die Angaben aus dem Fahrzeugschein." : "Fahrzeug angelegt." };
+    },
+    true,
+  );
+}
+
+/**
+ * Angaben eines eigenen Fahrzeugs ändern (Kennzeichen, Marke, Modell, Erstzulassung, HU, Reifen, Kilometer).
+ * FIN, HSN, TSN und Motorkennbuchstaben bleiben dem Büro vorbehalten: Sie kommen vom Fahrzeugschein, und nach
+ * ihnen werden Teile bestellt.
+ */
+export async function kontoFahrzeugSpeichern(fahrzeugId: string, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {
+  return sicher(
+    fd,
+    async (): Promise<Ergebnis> => {
+      const k = await kontoPflicht();
+      if ((await imLimit("konto")) !== "ok") return { status: "fehler", meldung: "Zu viele Versuche. Bitte später noch einmal.", werte: werteAus(fd) };
+      const { data: f } = await db().from("fahrzeuge").select("id").eq("id", fahrzeugId).eq("kunde_id", k.kunde.id).maybeSingle();
+      if (!f) return { status: "fehler", meldung: "Fahrzeug nicht gefunden." };
+      const kz = kennzeichenFormat(text(fd, "kennzeichen", 16));
+      if (!kz || !/\d/.test(kz)) return { status: "fehler", fehler: { kennzeichen: "Bitte das Kennzeichen angeben, z. B. OF-AB 123." }, werte: werteAus(fd) };
+      const huEingabe = text(fd, "hu_faellig", 10);
+      const hu = huMonat(huEingabe);
+      if (huEingabe && !hu) return { status: "fehler", fehler: { hu_faellig: "Bitte als Monat und Jahr angeben, z. B. 03/2027." }, werte: werteAus(fd) };
+      const kmEingabe = text(fd, "km_stand", 12);
+      const km = zahlAusText(kmEingabe.replace(/km/i, ""));
+      if (kmEingabe && (km === null || km < 0 || km > 3_000_000)) return { status: "fehler", fehler: { km_stand: "Bitte nur die Zahl angeben, z. B. 85000." }, werte: werteAus(fd) };
+      const marke = text(fd, "marke", 60);
+      const modell = text(fd, "modell", 60);
+      const { error } = await dbRoh()
+        .from("fahrzeuge")
+        .update({
+          kennzeichen: kz,
+          marke,
+          modell,
+          marke_modell: [marke, modell].filter(Boolean).join(" "),
+          erstzulassung: text(fd, "erstzulassung", 20),
+          hu_faellig: hu,
+          reifengroesse: text(fd, "reifengroesse", 40),
+          km_stand: km === null ? null : Math.round(km),
+        })
+        .eq("id", fahrzeugId)
+        .eq("kunde_id", k.kunde.id);
+      // Ein Kennzeichen eines anderen Kunden übernimmt das Konto nicht still (wie beim Anlegen): das klärt das Büro.
+      if (error?.code === "23505") return { status: "fehler", fehler: { kennzeichen: "Dieses Kennzeichen ist bei uns schon eingetragen. Bitte rufen Sie uns kurz an." }, werte: werteAus(fd) };
+      if (error) throw new DbFehler(error, { tabelle: "fahrzeuge" });
+      await melden("fahrzeug.geaendert", { kunde_id: k.kunde.id, fahrzeug_id: fahrzeugId });
+      revalidatePath("/konto/fahrzeuge");
+      return { status: "ok", meldung: "Gespeichert." };
     },
     true,
   );

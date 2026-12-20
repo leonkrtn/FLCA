@@ -8,6 +8,7 @@ import {
   abmelden,
   kontoDatenSpeichern,
   kontoFahrzeugAnlegen,
+  kontoFahrzeugSpeichern,
   kontoPraemieEinloesen,
   kontoScheinHochladen,
   kontoTerminAbsagen,
@@ -312,6 +313,124 @@ export function FahrzeugAnlegen() {
       <div className="knopfreihe">
         <button type="submit" disabled={laeuft} className="knopf knopf-rot">
           {laeuft ? "Wird gespeichert …" : "Fahrzeug speichern"}
+        </button>
+        <button
+          type="button"
+          onClick={() => setOffen(false)}
+          className="knopf knopf-rahmen"
+        >
+          Abbrechen
+        </button>
+      </div>
+      {zustand.status === "fehler" ? <Meldung e={zustand} /> : null}
+    </form>
+  );
+}
+
+export type FahrzeugWerte = {
+  kennzeichen: string;
+  marke: string;
+  modell: string;
+  erstzulassung: string;
+  hu_faellig: string;
+  reifengroesse: string;
+  km_stand: string;
+};
+
+/**
+ * Angaben am Fahrzeug: zeigt die Liste (vom Server gezeichnet, `children`) mit „Angaben ändern“ darunter und klappt
+ * an derselben Stelle das Formular auf. FIN, Schlüsselnummern und Motor stehen nicht darin, die trägt das Büro vom
+ * Fahrzeugschein ab.
+ */
+export function FahrzeugAngaben({
+  fahrzeugId,
+  werte,
+  children,
+}: {
+  fahrzeugId: string;
+  werte: FahrzeugWerte;
+  children: React.ReactNode;
+}) {
+  const [offen, setOffen] = useState(false);
+  const [zustand, aktion, laeuft] = useActionState(
+    async (v: Ergebnis, fd: FormData) => {
+      const e = await kontoFahrzeugSpeichern(fahrzeugId, v, fd);
+      if (e.status === "ok") setOffen(false);
+      return e;
+    },
+    LEER,
+  );
+  if (!offen) {
+    return (
+      <>
+        {children}
+        <div className="grid gap-2">
+          {zustand.status === "ok" ? <Meldung e={zustand} /> : null}
+          <button
+            type="button"
+            onClick={() => setOffen(true)}
+            className="knopf knopf-rahmen justify-self-start"
+          >
+            Angaben ändern
+          </button>
+        </div>
+      </>
+    );
+  }
+  const w = (k: keyof FahrzeugWerte) =>
+    zustand.status === "fehler" && zustand.werte
+      ? ((zustand.werte[k] as string | undefined) ?? "")
+      : werte[k];
+  const feld = (
+    k: keyof FahrzeugWerte,
+    label: string,
+    extra: React.InputHTMLAttributes<HTMLInputElement> = {},
+  ) => (
+    <div>
+      <label htmlFor={`${k}-${fahrzeugId}`} className="label">
+        {label}
+      </label>
+      <input
+        id={`${k}-${fahrzeugId}`}
+        name={k}
+        defaultValue={w(k)}
+        aria-invalid={zustand.fehler?.[k] ? true : undefined}
+        className="feld"
+        {...extra}
+      />
+      {zustand.fehler?.[k] ? (
+        <p className="mt-1 text-sm text-fehler">{zustand.fehler[k]}</p>
+      ) : null}
+    </div>
+  );
+  return (
+    <form action={aktion} className="grid gap-4" key={zustand.versuch}>
+      {feld("kennzeichen", "Kennzeichen", {
+        required: true,
+        autoCapitalize: "characters",
+        className: "feld uppercase",
+      })}
+      <div className="grid grid-cols-2 gap-3">
+        {feld("marke", "Marke", { placeholder: "z. B. VW" })}
+        {feld("modell", "Modell", { placeholder: "z. B. Golf 7" })}
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        {feld("erstzulassung", "Erstzulassung", { placeholder: "TT.MM.JJJJ" })}
+        {feld("hu_faellig", "Nächste HU", { placeholder: "MM/JJJJ" })}
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        {feld("reifengroesse", "Reifengröße", {
+          placeholder: "205/55 R16 91V",
+        })}
+        {feld("km_stand", "Kilometerstand", { inputMode: "numeric" })}
+      </div>
+      <p className="text-sm text-grau">
+        FIN, Schlüsselnummern und Motorkennbuchstaben übernehmen wir aus dem
+        Fahrzeugschein. Stimmt dort etwas nicht, rufen Sie uns kurz an.
+      </p>
+      <div className="knopfreihe">
+        <button type="submit" disabled={laeuft} className="knopf knopf-rot">
+          {laeuft ? "Wird gespeichert …" : "Speichern"}
         </button>
         <button
           type="button"
