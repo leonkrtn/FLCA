@@ -34,7 +34,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(ENV.siteUrl),
   title: { default: "FLC Automotive | Reifen & Kfz-Service in Dietzenbach", template: "%s | FLC Automotive" },
   description:
-    "Meisterbetrieb in Dietzenbach: Radwechsel ab 40 €, Reifenmontage, Ölwechsel und Reparatur zu Festpreisen. Termin online anfragen.",
+    // Ohne Preise: die stehen nur in der Preisliste, eine feste Zahl hier veraltet unbemerkt (§ 5 UWG)
+    "Meisterbetrieb in Dietzenbach: Reifenservice, Ölwechsel, Inspektion und Reparatur. Preise vorab auf der Website, Termin online anfragen.",
   openGraph: { type: "website", locale: "de_DE", siteName: "FLC Automotive" },
 };
 

@@ -222,7 +222,7 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
               </div>
               <Feld label="Anzahlung (Standard, €)" name="standardCent" wert={(e.anzahlung.standardCent / 100).toFixed(2).replace(".", ",")} inputMode="decimal" hilfe="je Leistung in der Preisliste abweichend" />
               <Feld label="Zahlungsfrist (Stunden)" name="zahlungsfristStd" wert={e.anzahlung.zahlungsfristStd} inputMode="numeric" hilfe="danach verfällt der Termin" />
-              <Feld label="Erstattung bei Absage bis (Std. vorher)" name="erstattungFristStd" wert={e.anzahlung.erstattungFristStd} inputMode="numeric" hilfe="später oder nicht erschienen: einbehalten" />
+              <Feld label="Erstattung bei Absage bis (Std. vorher)" name="erstattungFristStd" wert={e.anzahlung.erstattungFristStd} inputMode="numeric" hilfe="später oder nicht erschienen: einbehalten, aber nie in den 14 Tagen Widerrufsfrist nach der Zahlung und nie mehr als die Anzahlung" />
             </div>
           </Abschnitt>
         </AutoFormular>
@@ -414,9 +414,9 @@ const SELBST_GESPEICHERT = new Set<string>(["firma", "zeiten", "buchung", "kunde
 const FIRMA_KAESTEN = [
   ["Name und Anschrift", "Website, Impressum, Rechnungen und Mails", [["name", "Firmenname"], ["inhaber", "Inhaber"], ["strasse", "Straße"], ["plz", "PLZ"], ["ort", "Ort"]]],
   ["Kontakt", "Website, Rechnungen und Mails", [["telefon", "Telefon"], ["whatsapp", "WhatsApp-Nummer (nur Ziffern, mit 49)"], ["email", "E-Mail"], ["instagram", "Instagram-Name"]]],
-  ["Rechtliches und Steuern", "Impressum und Rechnungen", [["titel", "Berufsbezeichnung"], ["rechtsform", "Rechtsform"], ["kammer", "Zuständige Kammer"], ["steuernummer", "Steuernummer"], ["ustId", "USt-IdNr."]]],
+  ["Rechtliches und Steuern", "Impressum und Rechnungen", [["titel", "Gesetzliche Berufsbezeichnung, z. B. Kraftfahrzeugtechnikermeister"], ["rechtsform", "Rechtsform"], ["kammer", "Zuständige Kammer"], ["steuernummer", "Steuernummer"], ["ustId", "USt-IdNr."]]],
   ["Bankverbindung", "Rechnungen", [["iban", "IBAN"], ["bic", "BIC"], ["bank", "Bank"]]],
-  ["Google-Bewertungen", "Startseite und Bitte um Bewertung", [["googleBewertungLink", "Link zu den Google-Bewertungen"], ["googleNote", "Google-Note"], ["googleAnzahl", "Anzahl Google-Bewertungen"]]],
+  ["Google-Bewertungen", "Startseite (mit Stand des Tages, an dem Note oder Anzahl geändert wurden) und Bitte um Bewertung", [["googleBewertungLink", "Link zu den Google-Bewertungen"], ["googleNote", "Google-Note"], ["googleAnzahl", "Anzahl Google-Bewertungen"]]],
 ] as const satisfies readonly (readonly [string, string, readonly (readonly [keyof Einstellungen["firma"], string])[]])[];
 
 async function RechnungBereich() {

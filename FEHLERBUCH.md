@@ -18,6 +18,146 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-20 · Website: keine Widerrufsfunktion („Vertrag widerrufen“, § 356a BGB)
+
+- **Stand:** behoben; offen ist nur der Wortlaut des neuen Satzes in der Musterbelehrung (siehe Behebung)
+- **Wo:** neue Seite `src/app/(site)/vertrag-widerrufen/`, `src/lib/widerruf.ts`, `src/lib/widerruf-regeln.ts`,
+  `src/components/site/widerruf-formular.tsx`, Fuß der Website, `/t`, `/k`, `/z`, Konto → Mehr, Migration
+  `20261220100000_widerruf.sql`
+- **Was man sah:** (Prüfung aus Sicht eines Abmahnanwalts) Seit 19.06.2026 muss es bei Verträgen, die über eine
+  Online-Oberfläche geschlossen werden, eine gut sichtbare Funktion „Vertrag widerrufen“ geben, mit Name, Vertrag und
+  E-Mail, Bestätigungsschritt „Widerruf bestätigen“ und sofortiger Eingangsbestätigung mit Datum und Uhrzeit. Die
+  Website hatte nur die Belehrung; widerrufen ging nur per Mail oder Brief. Fehlt die Funktion, ist das abmahnfähig.
+- **Ursache:** Die Online-Beauftragung (Terminlink, KV-Link, Anzahlung) entstand vor der Gesetzesänderung, und die
+  Rechtstexte wurden danach nicht mehr gegen neue Pflichten geprüft.
+- **Behebung:** Seite `/vertrag-widerrufen` (Fuß jeder Seite, vorausgefüllt am Termin, am KV, an der Zahlung und in der
+  Zahlungsbestätigung). `widerrufErklaeren` hält den Widerruf in `widerrufe` fest, schickt sofort die
+  Eingangsbestätigung (Mailtext `widerruf_eingang`, Inhalt und Zeitpunkt setzt der Code), sagt einen noch nicht
+  begonnenen Termin ab (`stornieren` mit `widerruf: true`, ohne Stornofrist), erstattet in der Frist Gezahltes
+  (`nachWiderruf`) und meldet es dem Büro (`intern_widerruf`, Push, Ereignis `widerruf.eingegangen`). Ohne Tabelle
+  bleibt die Mail der Beleg. Belehrung (`widerrufAbschnitte`) nennt die Funktion; der Satz ist aus dem neuen
+  Gestaltungshinweis 3 sinngemäß übernommen, weil die amtliche Fassung (Anlage 1 zu Art. 246a EGBGB, BGBl. 2026 I
+  Nr. 28) beim Bau nicht abrufbar war: **mit dem amtlichen Wortlaut abgleichen.**
+- **Muster:** Ein neuer Weg, über den ein Kunde online zahlungspflichtig beauftragt oder bezahlt, ohne Link auf
+  `/vertrag-widerrufen` mit Vorausfüllung; Rechtstexte, die einmal geschrieben und bei Gesetzesänderungen nicht
+  nachgezogen werden.
+- **Weitere Stellen:** Terminlink (`auftrag-erteilen`), KV-Link (`kv-antwort`) und Bezahlseite verlinken jetzt.
+  Unterschrift am Kundenbildschirm ist kein Fernabsatz, dort bewusst ohne. Eine Liste der Widerrufe in der Verwaltung
+  gibt es nicht (Büro erfährt es über Mail, Push und Verlauf am Termin); `systemcheck()` prüft die Tabelle nicht.
+
+### 2026-12-20 · Anzahlung: Widerrufsfrist übergangen, bei voller Vorauszahlung alles einbehalten
+
+- **Stand:** behoben
+- **Wo:** `src/lib/zahlung/regeln.ts`, `src/lib/zahlung/daten.ts`, `src/app/(site)/z/[token]/`,
+  `src/components/site/bezahlen.tsx`, AGB § 10, Mailtexte `termin_anzahlung`, `zahlung_eingang`
+- **Was man sah:**
+  - Wer online anzahlt, schließt einen Fernabsatzvertrag und kann 14 Tage widerrufen. Sagte der Kunde in dieser Frist
+    kurzfristig ab, behielt der Takt die Anzahlung trotzdem als Ausfallgebühr.
+  - Bei „Gleich alles“ wurde bei später Absage oder Nichterscheinen der ganze Festpreis einbehalten. AGB § 10 und
+    § 309 Nr. 5 BGB erlauben höchstens die Pauschale (die Anzahlung), mit Nachweis eines geringeren Schadens.
+  - Die volle Vorauszahlung lief ohne ausdrückliches Verlangen, vor Ablauf der Frist zu beginnen (§ 356 Abs. 4 BGB),
+    und nach der Zahlung kam keine Bestätigung mit Belehrung (§ 312f Abs. 2 BGB).
+- **Ursache:** Die Ausfallregel rechnete nur „Stunden vor dem Termin“ und kannte weder den Zeitpunkt der Zahlung noch
+  die Zahlungsart. Die Bezahlseite galt als Zahlweg, nicht als Ort des Vertragsschlusses.
+- **Behebung:** `widerrufsfristLaeuft` und `erstattungBeiAbsage(…, bezahltAm)`: in der Frist immer erstatten.
+  `ausfallAufteilen`: einbehalten höchstens die Anzahlung, der Rest geht per Teilerstattung zurück (`betrag_cent` heißt
+  danach „liegt noch bei uns“). Häkchen „vorab“ bei voller Zahlung (Pflicht, im Verlauf vermerkt), Bestätigungsmail
+  `zahlung_eingang` mit AGB, Belehrung und Link zur Widerrufsfunktion. Texte auf `/z`, in AGB § 10 und in der
+  Anzahlungsmail entsprechend.
+- **Muster:** Gebühren oder Einbehalte, die nur auf den Termin schauen und nicht darauf, wann der Vertrag online
+  geschlossen wurde; „alles behalten“, wo die Regel einen Höchstbetrag nennt; `zahlungen.betrag_cent` als „gezahlt“
+  lesen.
+- **Weitere Stellen:** `nachNichtErschienen` nutzt dasselbe `einbehalten` (mitbehoben). Verrechnet wird beim
+  Rechnungsentwurf nur Stand `bezahlt`, der geänderte Sinn von `betrag_cent` bei `einbehalten` trifft dort nichts.
+  Sonst behält kein Ablauf Geld ein.
+
+### 2026-12-20 · Bewertungen ohne Hinweis zur Echtheitsprüfung, volle Namen, Zahl ohne Stand
+
+- **Stand:** behoben
+- **Wo:** `src/app/(site)/page.tsx`, `src/lib/inhalte.ts`, `src/lib/format.ts` (`kurzName`), Einstellungen → Firma
+  (`googleStand`)
+- **Was man sah:** Die Startseite zeigte ausgewählte Bewertungen mit vollem Namen und „4,9 bei 120 Bewertungen“, ohne
+  zu sagen, ob und wie geprüft wird, dass sie von echten Kunden stammen (§ 5b Abs. 3 UWG), und ohne Stand der Zahl.
+- **Ursache:** Bewertungen wurden als Gestaltungselement gebaut, nicht als Verbraucherinformation.
+- **Behebung:** Hinweis unter den Bewertungen (Quelle, ausgewählt, Namen gekürzt, keine Prüfung, Link zur Quelle),
+  Namen über `kurzName` („Ruan S.“), Stand der Google-Zahl setzt `firmaSpeichern` selbst, sobald Note oder Anzahl
+  geändert werden.
+- **Muster:** Bewertungen, Sterne oder Kundenzitate auf der Website ohne Hinweis, ob sie geprüft sind; Zahlen von
+  fremden Plattformen ohne Stand; volle Namen Dritter.
+- **Weitere Stellen:** Bewertungen stehen nur auf der Startseite (gesucht in `(site)` und `components/site`).
+
+### 2026-12-20 · Impressum: berufsrechtliche Angaben fehlten, Berufsbezeichnung umgangssprachlich
+
+- **Stand:** behoben (Datenbankwert über die Migration `widerruf`, nur wenn noch „Kfz-Meister“ eingetragen ist)
+- **Wo:** `src/app/(site)/impressum/page.tsx`, `src/lib/einstellungen.ts`, Einstellungen → Firma
+- **Was man sah:** Für einen zulassungspflichtigen Handwerksbetrieb verlangt § 5 Abs. 1 Nr. 5 DDG die gesetzliche
+  Berufsbezeichnung, den Staat der Verleihung und die berufsrechtlichen Regelungen mit Fundstelle. Das Impressum nannte
+  „Kfz-Meister“ mit Staat und Kammer, aber keine berufsrechtlichen Regelungen.
+- **Ursache:** Der Vorgabewert war die Alltagsbezeichnung; der Abschnitt zu den Regelungen fehlte ganz.
+- **Behebung:** Vorgabe „Kraftfahrzeugtechnikermeister“, Feld in den Einstellungen als „Gesetzliche
+  Berufsbezeichnung“ beschriftet, Impressum mit der Handwerksordnung und Link darauf.
+- **Muster:** Pflichtangaben, deren Inhalt aus freien Einstellungsfeldern kommt, ohne dass das Feld sagt, was rechtlich
+  hineingehört.
+- **Weitere Stellen:** Dieselbe Angabe steht im Fuß des Rechnungs-PDFs und in der automatischen Mailsignatur; dort passt
+  die gesetzliche Bezeichnung ebenso.
+
+### 2026-12-20 · AGB: Klauseln, die einer Inhaltskontrolle nicht standhalten
+
+- **Stand:** behoben in den Standardtexten; selbst eingetragene AGB in den Einstellungen bleiben unberührt
+- **Wo:** `src/lib/rechtstexte-standard.ts` (AGB, Stand Dezember 2026)
+- **Was man sah:**
+  - § 1 Abs. 3: AGB sollten auch für künftige Verträge gelten, ohne erneute Einbeziehung (gegenüber Verbrauchern
+    unwirksam).
+  - § 4 Abs. 3: Abschläge ohne Bezug auf schon erbrachte Leistung (§ 632a BGB).
+  - § 4 Abs. 4: der „Festpreis“ durfte sich erhöhen.
+  - § 5 Abs. 3: Altteile gingen ohne Wahl ins Eigentum der Werkstatt.
+  - § 6 Abs. 1: verbindliche Fertigstellungstermine nur schriftlich (Schriftformklausel).
+  - § 10: kostenlose Absage auch bei geleisteter Anzahlung zugesagt, Ausfallpauschale ohne Widerrufsrecht, ohne
+    Obergrenze und ohne Nachweis geringeren Schadens.
+- **Ursache:** Die AGB folgten einer Vorlage für Geschäftskunden und wurden mit der Online-Beauftragung nicht
+  angepasst.
+- **Behebung:** Klauseln umformuliert (Unternehmer-Beschränkung, Abschlag nach erbrachter Leistung, Festpreis bindend
+  und Mehrarbeit nur nach Zustimmung, Altteile auf Wunsch, Termine bindend nur bei Vereinbarung, § 10 mit
+  Widerrufsrecht und Obergrenze).
+- **Muster:** „Festpreis“ und „kann sich erhöhen“ im selben Text; Schriftform für Zusagen; Pauschalen ohne Obergrenze
+  und ohne Gegenbeweis; Regeln für künftige Verträge.
+- **Weitere Stellen:** `buchung.mehrkostenHinweis` (Preistafel, Buchung, Bestätigung, Zahlungslink) sagte dasselbe wie
+  § 4 Abs. 4 alt; neue Vorgabe und Migration für unveränderte Werte. Teilnahmebedingungen und Datenschutz enthalten
+  keine solchen Klauseln.
+
+### 2026-12-20 · Werbeaussagen: „Festpreise“ und „Radwechsel ab 40 €“ fest in den Metadaten
+
+- **Stand:** behoben
+- **Wo:** `src/app/layout.tsx` (Beschreibung für Suchmaschinen und Vorschauen)
+- **Was man sah:** Die Seitenbeschreibung warb mit „Reparatur zu Festpreisen“ (Reparaturen sind nach Aufwand) und mit
+  einem Preis, der unabhängig von der Preisliste fest im Code stand und bei einer Preisänderung irreführend wird.
+- **Ursache:** Text für Suchmaschinen einmal geschrieben und nie an die Preisliste gebunden.
+- **Behebung:** Beschreibung ohne Preis und ohne „Festpreis“.
+- **Muster:** Preise oder Zusagen als fester Text außerhalb der Preisliste (Metadaten, Bildtexte, Mailtexte).
+- **Weitere Stellen:** Keine weiteren festen Preise in `src` gefunden (Suche nach „ab … €“); Mailtexte nehmen Preise
+  aus Platzhaltern.
+
+### 2026-12-20 · Datenschutz: Zweck zu eng beschrieben, Fahrzeugschein mit Halterdaten, Angaben zu Supabase
+
+- **Stand:** behoben
+- **Wo:** `src/components/site/buchung.tsx`, `src/components/site/schein-upload.tsx`, Datenschutz in
+  `src/lib/rechtstexte-standard.ts`, Hinweis in `src/app/admin/(panel)/angebote/[id]/page.tsx`
+- **Was man sah:**
+  - Unter der Terminanfrage stand „nur für diesen Termin, den Auftrag und die Rechnung“, die Angaben landen aber
+    in der Kundenkartei.
+  - Für eine Reservierung wurde ein Fahrzeugschein mit Name und Anschrift des Halters verlangt, mehr als nötig.
+  - Zu Supabase fehlten Speicherort und Drittlandübermittlung.
+  - Durchgestrichene Angebotspreise erfüllen § 11 PAngV nur bei Dienstleistungen, die Verwaltung sagte das nicht.
+- **Ursache:** Texte beschrieben den gedachten Ablauf, nicht den tatsächlichen.
+- **Behebung:** Satz unter der Anfrage nennt Kundenverwaltung und Einwilligung für Werbung; Hinweis, dass Halterdaten
+  abgedeckt werden dürfen (auch in der Datenschutzerklärung); Supabase mit Rechenzentrum in Irland und
+  Standardvertragsklauseln; Abschnitt „Widerruf über die Website“; Hinweis beim Angebot, dass es nur für Leistungen
+  gilt.
+- **Muster:** Zusagen in Formularhinweisen („nur für …“), die enger sind als das, was der Code tut; Pflichtuploads ohne
+  Hinweis auf schwärzbare Felder.
+- **Weitere Stellen:** Andere Formularhinweise auf der Website (Kontakt, Konto, Karriere) sagen keinen engeren Zweck
+  zu. Streichpreise gibt es nur in `angebot.tsx` und `preistafel.tsx`, beide aus Angeboten.
+
 ### 2026-12-20 · Kundenkonto: Fahrzeugangaben ließen sich nicht ändern, Erstzulassung konnte die Seite umwerfen
 
 - **Stand:** behoben

@@ -101,7 +101,7 @@ export function einstellungenVerzeichnis({ e, whatsapp }: Quelle): SuchEintrag[]
   add("firma", [
     { titel: "Firmenname", abschnitt: "Name und Anschrift", ziel: "name", wert: e.firma.name, woerter: ["firma", "unternehmen", "betrieb", "werkstatt", "impressum"] },
     { titel: "Inhaber", abschnitt: "Name und Anschrift", ziel: "inhaber", wert: e.firma.inhaber, woerter: ["chef", "besitzer", "eigentümer", "geschäftsführer", "impressum"] },
-    { titel: "Berufsbezeichnung", abschnitt: "Rechtliches und Steuern", ziel: "titel", wert: e.firma.titel, woerter: ["beruf", "meistertitel", "meister", "impressum"] },
+    { titel: "Berufsbezeichnung", abschnitt: "Rechtliches und Steuern", ziel: "titel", wert: e.firma.titel, woerter: ["beruf", "meistertitel", "meister", "impressum", "kraftfahrzeugtechnikermeister", "gesetzliche berufsbezeichnung"] },
     { titel: "Rechtsform", abschnitt: "Rechtliches und Steuern", ziel: "rechtsform", wert: e.firma.rechtsform, woerter: ["gmbh", "einzelunternehmen", "firmenform", "impressum"] },
     { titel: "Zuständige Kammer", abschnitt: "Rechtliches und Steuern", ziel: "kammer", wert: e.firma.kammer, woerter: ["handwerkskammer", "hwk", "ihk", "impressum"] },
     { titel: "Straße", abschnitt: "Name und Anschrift", ziel: "strasse", wert: e.firma.strasse, woerter: [...adresse, "hausnummer"] },

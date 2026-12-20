@@ -521,7 +521,7 @@ export function Buchung({
                 <Link href="/agb" className="underline">
                   AGB
                 </Link>
-                . Wir verwenden Ihre Angaben nur für diesen Termin, den Auftrag und die Rechnung. Mehr dazu in der{" "}
+                . Ihre Angaben speichern wir in unserer Kundenverwaltung und verwenden sie für Termin, Auftrag und Rechnung; Werbung bekommen Sie nur mit Ihrer Einwilligung. Mehr dazu in der{" "}
                 <Link href="/datenschutz" className="underline">
                   Datenschutzerklärung
                 </Link>

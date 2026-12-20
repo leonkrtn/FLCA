@@ -18,6 +18,8 @@ export type MailVorlage =
   | "termin_erinnerung"
   | "termin_abholung"
   | "termin_anzahlung"
+  | "zahlung_eingang"
+  | "widerruf_eingang"
   | "fahrzeugschein_anfrage"
   | "konto_code"
   | "konto_mitarbeiter"
@@ -38,7 +40,8 @@ export type MailVorlage =
   | "intern_vorschlag_nein"
   | "intern_bewerbung"
   | "intern_krank"
-  | "intern_antrag";
+  | "intern_antrag"
+  | "intern_widerruf";
 
 /** Was sich je Mail anpassen lässt. Felder, die der Standard nicht hat, gibt es bei dieser Mail nicht. */
 export type MailText = { betreff: string; text?: string; schluss?: string };
@@ -63,6 +66,8 @@ export const MAIL_VORLAGEN: { schluessel: MailVorlage; titel: string; wann: stri
   { schluessel: "termin_erinnerung", titel: "Erinnerung am Vortag", wann: "Am Tag vor dem Termin", gruppe: "Termine" },
   { schluessel: "termin_abholung", titel: "Abholtermin", wann: "Auto ist fertig, Büro oder Inhaber schickt die Zeit zum Abholen (mit Kalenderdatei)", gruppe: "Termine" },
   { schluessel: "termin_anzahlung", titel: "Anzahlung", wann: "Steht in der Bestätigung eines Online-Termins, wenn eine Anzahlung verlangt ist (Einstellungen → Anzahlung)", gruppe: "Termine" },
+  { schluessel: "zahlung_eingang", titel: "Zahlung erhalten", wann: "Kunde hat online angezahlt oder vorab bezahlt (AGB und Widerrufsbelehrung hängt die App an)", gruppe: "Termine" },
+  { schluessel: "widerruf_eingang", titel: "Widerruf erhalten", wann: "Kunde widerruft über „Vertrag widerrufen“ auf der Website (Inhalt und Eingangszeit hängt die App an)", gruppe: "Termine" },
   { schluessel: "fahrzeugschein_anfrage", titel: "Bitte um den Fahrzeugschein", wann: "Büro klickt am Fahrzeug auf „Fahrzeugschein anfordern“", gruppe: "Termine" },
   { schluessel: "konto_code", titel: "Anmeldecode Kundenkonto", wann: "Kunde meldet sich im Kundenkonto an", gruppe: "Termine" },
   { schluessel: "konto_mitarbeiter", titel: "Kundenkonto mit Mitarbeiteradresse", wann: "Jemand fordert einen Kundenkonto-Code für eine Adresse aus dem Team an", gruppe: "Termine" },
@@ -84,6 +89,7 @@ export const MAIL_VORLAGEN: { schluessel: MailVorlage; titel: string; wann: stri
   { schluessel: "intern_bewerbung", titel: "Neue Bewerbung", wann: "Bewerbung über die Website", gruppe: "Hinweise ans Büro" },
   { schluessel: "intern_krank", titel: "Krankmeldung", wann: "Mitarbeiter meldet sich in der Team-App krank", gruppe: "Hinweise ans Büro" },
   { schluessel: "intern_antrag", titel: "Urlaubsantrag", wann: "Mitarbeiter beantragt Urlaub oder frei", gruppe: "Hinweise ans Büro" },
+  { schluessel: "intern_widerruf", titel: "Widerruf eingegangen", wann: "Kunde widerruft über die Website", gruppe: "Hinweise ans Büro" },
 ];
 
 export const MAIL_STANDARD: Record<MailVorlage, MailText> = {
@@ -139,8 +145,16 @@ export const MAIL_STANDARD: Record<MailVorlage, MailText> = {
   },
   termin_anzahlung: {
     betreff: "Ihr Termin: Abgabe am {datum} um {uhrzeit} Uhr",
-    text: "Damit der Termin fest für Sie reserviert bleibt, bitten wir um eine Anzahlung von {betrag} bis {zahlbar_bis}. Sie wird mit der Rechnung verrechnet. Sagen Sie bis {frist} Stunden vorher ab, bekommen Sie sie vollständig zurück; bei späterer Absage oder wenn Sie nicht kommen, behalten wir sie als Ausfallgebühr ein.",
+    text: "Damit der Termin fest für Sie reserviert bleibt, bitten wir um eine Anzahlung von {betrag} bis {zahlbar_bis}. Sie wird mit der Rechnung verrechnet. Sagen Sie bis {frist} Stunden vorher ab, bekommen Sie sie vollständig zurück, ebenso bei jeder Absage oder jedem Widerruf innerhalb von 14 Tagen nach der Zahlung. Sagen Sie danach kurzfristig ab oder kommen Sie nicht, behalten wir die Anzahlung als Ausfallgebühr ein.",
     schluss: "Kommt die Anzahlung nicht rechtzeitig, geben wir den Termin wieder frei.",
+  },
+  zahlung_eingang: {
+    betreff: "Zahlung erhalten: {leistung} am {datum}",
+    text: "Hallo {name},\n\nvielen Dank, Ihre Zahlung von {betrag} für {leistung} ({fahrzeug}) ist bei uns eingegangen. Wir verrechnen sie mit der Rechnung. Bitte bringen Sie Ihr Auto am {datum} um {uhrzeit} Uhr zu uns.",
+  },
+  widerruf_eingang: {
+    betreff: "Ihr Widerruf ist bei uns eingegangen",
+    text: "Hallo {name},\n\nvielen Dank, Ihr Widerruf ist bei uns eingegangen. Was Sie uns bereits gezahlt haben, erstatten wir Ihnen wie in der Widerrufsbelehrung beschrieben spätestens binnen 14 Tagen. Ist noch etwas zu klären, melden wir uns bei Ihnen.",
   },
   fahrzeugschein_anfrage: {
     betreff: "Ihr Fahrzeugschein {fuer_fahrzeug}",
@@ -210,6 +224,7 @@ export const MAIL_STANDARD: Record<MailVorlage, MailText> = {
   intern_bewerbung: { betreff: "Neue Bewerbung: {name} ({stelle})" },
   intern_krank: { betreff: "{person} ist krank gemeldet" },
   intern_antrag: { betreff: "{person} beantragt {art}" },
+  intern_widerruf: { betreff: "Widerruf von {name}" },
 };
 
 /** Platzhalter für die Hilfe in den Einstellungen. Welche bei einer Mail gefüllt sind, sagt `MAIL_PLATZHALTER_JE`. */
@@ -270,6 +285,8 @@ export const MAIL_PLATZHALTER_JE: Record<MailVorlage, string[]> = {
   termin_erinnerung: TERMIN,
   termin_abholung: [...TERMIN, "abholung"],
   termin_anzahlung: [...TERMIN, "betrag", "zahlbar_bis", "frist"],
+  zahlung_eingang: [...TERMIN, "betrag"],
+  widerruf_eingang: ["name", ...ALLGEMEIN],
   fahrzeugschein_anfrage: ["name", "fahrzeug", "fuer_fahrzeug", ...ALLGEMEIN],
   konto_code: ["code", ...ALLGEMEIN],
   konto_mitarbeiter: ALLGEMEIN,
@@ -291,6 +308,7 @@ export const MAIL_PLATZHALTER_JE: Record<MailVorlage, string[]> = {
   intern_bewerbung: ["name", "stelle", "firma"],
   intern_krank: ["person", "firma"],
   intern_antrag: ["person", "art", "firma"],
+  intern_widerruf: ["name", "firma"],
 };
 
 export const MAIL_FELDER: { feld: keyof MailText; titel: string; zeilen: number }[] = [

@@ -55,6 +55,7 @@ export const EREIGNIS_TYPEN = {
   "zahlung.angefordert": "Für einen bestätigten Termin wurde eine Anzahlung angefordert (anzahlung_cent)",
   "zahlung.eingegangen": "Eine Anzahlung oder Vorabzahlung ist eingegangen (art = anzahlung oder voll, betrag_cent)",
   "zahlung.erstattet": "Eine Anzahlung wurde erstattet",
+  "widerruf.eingegangen": "Ein Kunde hat über „Vertrag widerrufen“ auf der Website widerrufen (widerruf_id, termin_id, kunde_id, eingang_am)",
   "zahlung.einbehalten": "Eine Anzahlung wurde als Ausfallgebühr einbehalten",
   "treue.punkte": "Punkte wurden gutgeschrieben oder zurückgenommen (punkte, art)",
   "praemie.eingeloest": "Ein Kunde hat Punkte gegen eine Prämie eingelöst (name, punkte, code)",

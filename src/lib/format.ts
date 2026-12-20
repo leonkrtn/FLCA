@@ -141,3 +141,14 @@ export function absaetze(text: string): string[] {
 export function zeilen(text: string): string[] {
   return text.split("\n").map((z) => z.replace(/^[-•*]\s*/, "").trim()).filter(Boolean);
 }
+
+/**
+ * Name einer fremden Person für die Website gekürzt: „Ruan Sonnen“ → „Ruan S.“. Bewertungen stehen sonst mit vollem
+ * Namen auf einer Seite, die der Verfasser nie freigegeben hat (Datensparsamkeit). Schon gekürzte bleiben.
+ */
+export function kurzName(name: string): string {
+  const teile = name.trim().split(/\s+/).filter(Boolean);
+  if (teile.length < 2) return teile[0] ?? "";
+  const nachname = teile[teile.length - 1];
+  return `${teile.slice(0, -1).join(" ")} ${nachname.endsWith(".") ? nachname : `${nachname[0]}.`}`;
+}

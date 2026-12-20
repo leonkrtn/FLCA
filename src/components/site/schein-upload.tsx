@@ -38,7 +38,7 @@ export function ScheinUpload({ name = "schein", fehler, pflicht = true, id = "sc
       </p>
       <p className="mb-3 text-sm text-grau">
         Foto der Vorderseite (Zulassungsbescheinigung Teil I) oder PDF. Daraus übernehmen wir Fahrzeug-Ident-Nummer, Schlüsselnummern und Motorkennung, damit die richtigen
-        Teile bereitliegen. Das Foto löschen wir, sobald wir die Angaben übernommen haben.
+        Teile bereitliegen. Name und Anschrift des Halters brauchen wir dafür nicht, die dürfen Sie abdecken. Das Foto löschen wir, sobald wir die Angaben übernommen haben.
       </p>
       <div className="knopfreihe">
         <label className="knopf knopf-rahmen cursor-pointer">

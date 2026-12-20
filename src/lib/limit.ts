@@ -15,6 +15,8 @@ const VIERTELSTUNDE = 15 * 60;
 const limits = {
   termin: { maximal: 6, fenster: STUNDE },
   storno: { maximal: 10, fenster: STUNDE },
+  // Widerruf über die Website: großzügig, ein Widerruf darf nie am Limit scheitern, nur Massenversand nicht durch
+  widerruf: { maximal: 20, fenster: STUNDE },
   kostenvoranschlag: { maximal: 10, fenster: STUNDE },
   bewerbung: { maximal: 5, fenster: STUNDE },
   upload: { maximal: 10, fenster: STUNDE },

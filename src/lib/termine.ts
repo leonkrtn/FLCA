@@ -1031,11 +1031,14 @@ export async function ablehnen(id: string, grund: string, vonBenutzer: string): 
  * Sagt der Kunde einen Termin ab, an dem ein erteilter Auftrag hängt, entfällt nur die Zeit: Der Auftrag wartet
  * wieder ohne Termin und das Büro klärt den Rest (einen erteilten Auftrag zieht man nicht mit einem Klick zurück).
  */
-export async function stornieren(id: string, durch: { kunde: true } | { benutzer: string | null }, grund = ""): Promise<void> {
+export async function stornieren(id: string, durch: { kunde: true; widerruf?: boolean } | { benutzer: string | null }, grund = ""): Promise<void> {
   const termin = await terminLaden(id);
-  const erlaubt = "kunde" in durch ? ["angefragt", "bestaetigt"] : ["ungeplant", "angefragt", "bestaetigt"];
+  // Widerruf über die Widerrufsfunktion (src/lib/widerruf.ts): gilt jederzeit in der Frist, auch kurz vorher und
+  // für den ganzen Auftrag, nicht nur für die Zeit. Ob noch nichts angefangen hat, prüft `widerrufSagtAb` vorher.
+  const widerruf = "kunde" in durch && durch.widerruf === true;
+  const erlaubt = "kunde" in durch && !widerruf ? ["angefragt", "bestaetigt"] : ["ungeplant", "angefragt", "bestaetigt"];
   if (!termin || !erlaubt.includes(termin.status)) throw new TerminFehler("Dieser Termin kann nicht mehr abgesagt werden.");
-  if ("kunde" in durch) {
+  if ("kunde" in durch && !widerruf) {
     const { buchung } = await einstellungen();
     if (termin.status === "bestaetigt" && termin.beginn && new Date(termin.beginn).getTime() - Date.now() < buchung.stornoFristStd * 3600000) {
       throw new TerminFehler(`Absagen ist online nur bis ${buchung.stornoFristStd} Stunden vorher möglich. Bitte rufen Sie uns an.`);
@@ -1059,15 +1062,16 @@ export async function stornieren(id: string, durch: { kunde: true } | { benutzer
   await verlauf(
     "termin",
     id,
-    "kunde" in durch ? "Vom Kunden abgesagt" : `${ohneZeit ? "Auftrag abgesagt" : "Abgesagt"}${grund ? `: ${grund}` : ""}`,
+    widerruf ? "Vom Kunden widerrufen" : "kunde" in durch ? "Vom Kunden abgesagt" : `${ohneZeit ? "Auftrag abgesagt" : "Abgesagt"}${grund ? `: ${grund}` : ""}`,
     "kunde" in durch ? null : durch.benutzer,
   );
   after(async () => {
     await Promise.all([
       istGeplant(neu) ? kundenMail(neu, "storniert") : Promise.resolve(),
-      "kunde" in durch && istGeplant(neu) ? betriebBenachrichtigen(neu, "storniert") : Promise.resolve(),
+      // Beim Widerruf bekommt das Büro schon den eigenen Hinweis (intern_widerruf)
+      "kunde" in durch && !widerruf && istGeplant(neu) ? betriebBenachrichtigen(neu, "storniert") : Promise.resolve(),
       termin.status === "bestaetigt" && istGeplant(termin) ? personBenachrichtigen(termin.zugewiesen_an, termin, "entfaellt") : Promise.resolve(),
-      melden("termin.storniert", { ...ereignisDaten(neu), durch_kunde: "kunde" in durch }),
+      melden("termin.storniert", { ...ereignisDaten(neu), durch_kunde: "kunde" in durch, ...(widerruf ? { widerruf: true } : {}) }),
       // Anzahlung: erstatten oder einbehalten (AGB § 10 Abs. 3)
       weich(async () => (await import("./zahlung/daten")).nachAbsage(id, "kunde" in durch, termin.beginn), undefined, "Anzahlung nach Absage"),
     ]);

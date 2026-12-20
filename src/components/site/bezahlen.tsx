@@ -6,7 +6,7 @@ import { bezahlen } from "@/app/(site)/z/[token]/actions";
 import { euro } from "@/lib/format";
 import { LEER } from "@/lib/forms";
 
-/** Wahl Anzahlung oder voller Festpreis, AGB-Häkchen, dann weiter zur Bezahlseite. */
+/** Wahl Anzahlung oder voller Festpreis, AGB-Häkchen (beim vollen Betrag auch der Beginn vor Ablauf der Widerrufsfrist), dann weiter zur Bezahlseite. */
 export function Bezahlen({ token, anzahlungCent, vollCent }: { token: string; anzahlungCent: number; vollCent: number | null }) {
   const [art, setArt] = useState<"anzahlung" | "voll">("anzahlung");
   const [zustand, aktion, laeuft] = useActionState(bezahlen.bind(null, token), LEER);
@@ -45,6 +45,20 @@ export function Bezahlen({ token, anzahlungCent, vollCent }: { token: string; an
         </span>
       </label>
       {zustand.fehler?.agb ? <p className="text-fehler">{zustand.fehler.agb}</p> : null}
+      {/* Wer gleich alles zahlt, beauftragt im Fernabsatz: Beginn vor Ablauf der Widerrufsfrist ausdrücklich verlangen (§ 356 Abs. 4 BGB) */}
+      {art === "voll" && vollCent && vollCent > anzahlungCent ? (
+        <label className="flex gap-3">
+          <input type="checkbox" name="vorab" required className="mt-1" />
+          <span>
+            Ich verlange ausdrücklich, dass Sie vor Ablauf der Widerrufsfrist mit den Arbeiten beginnen. Mir ist bekannt, dass mein Widerrufsrecht erlischt, sobald der Auftrag vollständig ausgeführt ist, und dass ich bei einem Widerruf die bis dahin erbrachten Arbeiten anteilig bezahle (
+            <Link href="/widerruf" className="underline" target="_blank">
+              Widerrufsbelehrung
+            </Link>
+            ).
+          </span>
+        </label>
+      ) : null}
+      {zustand.fehler?.vorab ? <p className="text-fehler">{zustand.fehler.vorab}</p> : null}
       <button type="submit" disabled={laeuft} className="knopf knopf-rot justify-self-start">
         {laeuft ? "Einen Moment …" : `${euro(betrag)} zahlungspflichtig bezahlen`}
       </button>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anzahlungBetrag, erstattungBeiAbsage, nachTerminende, vollBetrag } from "./regeln";
+import { anzahlungBetrag, ausfallAufteilen, erstattungBeiAbsage, nachTerminende, vollBetrag, widerrufsfristLaeuft } from "./regeln";
 
 const radwechsel = { id: "rw", preis_cent: 4000, preis_ab: false };
 const reparatur = { id: "rep", preis_cent: 9000, preis_ab: true };
@@ -36,7 +36,27 @@ describe("Absage und Ende", () => {
   const jetzt = new Date("2026-12-10T10:00:00Z");
   it("Erstattung bis 24 Stunden vorher", () => {
     expect(erstattungBeiAbsage("2026-12-11T10:00:00Z", jetzt, 24)).toBe(true);
-    expect(erstattungBeiAbsage("2026-12-11T09:59:00Z", jetzt, 24)).toBe(false);
+    expect(erstattungBeiAbsage("2026-12-11T09:59:00Z", jetzt, 24, "2026-11-20T10:00:00Z")).toBe(false);
+  });
+
+  it("in der Widerrufsfrist immer Erstattung, auch kurz vor dem Termin", () => {
+    // Bezahlt am 1.12., Absage am 10.12. eine Stunde vor der Abgabe: Widerruf, also volles Geld zurück
+    expect(erstattungBeiAbsage("2026-12-10T11:00:00Z", jetzt, 24, "2026-12-01T10:00:00Z")).toBe(true);
+    // Ohne bekannten Zahlungszeitpunkt zugunsten des Kunden
+    expect(erstattungBeiAbsage("2026-12-10T11:00:00Z", jetzt, 24)).toBe(true);
+  });
+
+  it("Widerrufsfrist endet mit Ablauf des 14. Tages nach der Zahlung (Berlin)", () => {
+    // Bezahlt 26.11. abends (Berlin), Frist bis einschließlich 10.12.
+    expect(widerrufsfristLaeuft("2026-11-26T22:30:00Z", new Date("2026-12-10T22:59:00Z"))).toBe(true);
+    expect(widerrufsfristLaeuft("2026-11-26T22:30:00Z", new Date("2026-12-10T23:01:00Z"))).toBe(false);
+    expect(widerrufsfristLaeuft(null, jetzt)).toBe(true);
+  });
+
+  it("Ausfallgebühr höchstens in Höhe der Anzahlung", () => {
+    expect(ausfallAufteilen(2000, 2000)).toEqual({ einbehalten: 2000, zurueck: 0 });
+    expect(ausfallAufteilen(18900, 2000)).toEqual({ einbehalten: 2000, zurueck: 16900 });
+    expect(ausfallAufteilen(1500, 2000)).toEqual({ einbehalten: 1500, zurueck: 0 });
   });
 
   it("nicht erschienen behält ein, Ablehnung erstattet", () => {

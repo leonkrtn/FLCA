@@ -19,6 +19,8 @@ export default async function KontoMehr() {
     ["/konto/einlagerung", "Einlagerung", "Ihre Räder bei uns, mit Profiltiefe und Fotos"],
     ...(e.treue.aktiv ? ([["/konto/praemien", "Prämien", "Punkte einlösen, Ihre Stufe"]] as [string, string, string][]) : []),
     ["/konto/daten", "Meine Daten", k.kunde.email || k.email],
+    // Widerrufsfunktion (§ 356a BGB) auch dort, wo Kunden ihre Verträge sehen
+    ["/vertrag-widerrufen", "Vertrag widerrufen", "Online geschlossenen Vertrag in 14 Tagen widerrufen"],
   ];
   return (
     <div className="grid gap-6 md:grid-cols-2">

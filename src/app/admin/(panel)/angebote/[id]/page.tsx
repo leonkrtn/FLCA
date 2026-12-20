@@ -90,6 +90,12 @@ export default async function AngebotSeite({ params }: { params: Promise<{ id: s
         </Abschnitt>
 
         <Abschnitt titel="Gilt für" className="lg:col-span-2">
+          {/* Die Website zeigt den alten Preis durchgestrichen. Bei Waren verlangt § 11 PAngV daneben den niedrigsten
+              Preis der letzten 30 Tage; das kann die Preistafel nicht, also nur Dienstleistungen. */}
+          <p className="mb-4 max-w-prose text-sm text-grau">
+            Nur für Dienstleistungen. Für Waren zum Kauf (z. B. Reifen) müsste neben dem durchgestrichenen Preis der niedrigste Preis der letzten 30 Tage stehen (§ 11 PAngV); solche
+            Angebote bitte nicht hier anlegen.
+          </p>
           <fieldset className="mb-6">
             <legend className="label">Ganze Kategorien (nur Leistungen, keine Teile)</legend>
             <div className="flex flex-wrap gap-x-8">
