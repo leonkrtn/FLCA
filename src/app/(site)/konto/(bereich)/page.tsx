@@ -1,15 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DateiKnopf } from "@/components/mobil/datei-knopf";
+import { DatumKachel, Karte, ListenLink, Marke } from "@/components/site/konto-ui";
 import { Stufen } from "@/components/site/stufen";
 import { einstellungen } from "@/lib/einstellungen";
-import { datumLangText, euro, zeit } from "@/lib/format";
+import { datumTeile, euro, telHref, zeit } from "@/lib/format";
 import { kontoFahrzeuge, kontoKvs, kontoRechnungen, kontoTermine } from "@/lib/konto/daten";
+import { besucheText, kommt, terminStand } from "@/lib/konto/regeln";
 import { kontoPflicht } from "@/lib/konto/sitzung";
 import { treueStand } from "@/lib/treue/daten";
 import { jetztMs } from "@/lib/zeit";
 
 export const metadata: Metadata = { title: "Übersicht" };
+
+/** „Do. 24. Dez.“ */
+function kurz(wert: string): string {
+  const t = datumTeile(wert);
+  return `${t.wochentag} ${t.tag}. ${t.monat}`;
+}
 
 export default async function KontoUebersicht() {
   const k = await kontoPflicht();
@@ -21,93 +29,109 @@ export default async function KontoUebersicht() {
     kontoFahrzeuge(k.kunde.id),
     treueStand(k.kunde.id),
   ]);
-  const jetzt = jetztMs();
-  const kommend = termine
-    .filter((t) => ["angefragt", "bestaetigt", "ungeplant"].includes(t.status) && (!t.beginn || new Date(t.beginn).getTime() > jetzt - 12 * 3600000))
-    .sort((a, b) => (a.beginn ?? "9").localeCompare(b.beginn ?? "9"));
+  const jetzt = new Date(jetztMs());
+  const kommend = termine.filter((t) => kommt(t, jetzt)).sort((a, b) => (a.beginn ?? "9").localeCompare(b.beginn ?? "9"));
+  const [naechster, ...danach] = kommend;
   const offeneKvs = kvs.filter((x) => x.status === "offen");
   const offen = rechnungen.filter((r) => r.offen > 0);
-  const fehlen = fahrzeuge.filter((f) => f.fehlt.length);
+  const fehlen = fahrzeuge.filter((f) => f.fehlt.length && !f.schein_pfad);
+  const zuTun = offeneKvs.length + offen.length + fehlen.length;
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      <section className="rounded-lg bg-flaeche p-5 md:p-6">
-        <h2 className="schmal mb-3 text-2xl">Nächste Termine</h2>
-        {kommend.length ? (
-          <ul className="grid gap-3">
-            {kommend.slice(0, 3).map((t) => (
+    <div className="grid gap-4 md:grid-cols-3">
+      <Karte titel={naechster ? "Nächster Termin" : "Termine"} mehr={kommend.length ? { href: "/konto/termine", text: "Alle" } : undefined} className="md:col-span-2">
+        {naechster ? (
+          <Link href={`/t/${naechster.token}`} className="flex items-center gap-4 rounded-md transition-opacity hover:opacity-90 md:gap-6">
+            <DatumKachel wert={naechster.beginn} gross />
+            <span className="min-w-0">
+              <span className="mb-1.5 block">
+                <Marke hell={naechster.status === "angefragt"}>{terminStand(naechster, jetzt)}</Marke>
+              </span>
+              <span className="schmal block text-3xl md:text-4xl">{naechster.beginn ? `${zeit(naechster.beginn)} Uhr` : "Wir melden uns"}</span>
+              <span className="block truncate">{naechster.leistung_name}</span>
+              {naechster.fahrzeug ? <span className="block text-sm text-grau">{naechster.fahrzeug.kennzeichen}</span> : null}
+            </span>
+          </Link>
+        ) : (
+          <p className="text-grau">Gerade ist kein Termin geplant.</p>
+        )}
+        {danach.length ? (
+          <ul className="mt-5 grid gap-2">
+            {danach.slice(0, 2).map((t) => (
               <li key={t.id}>
-                <Link href={`/t/${t.token}`} className="block hover:underline">
-                  <span className="font-semibold">{t.beginn ? `${datumLangText(t.beginn)}, ${zeit(t.beginn)} Uhr` : "Termin folgt"}</span>
-                  <span className="block text-sm text-grau">
-                    {t.leistung_name}
-                    {t.fahrzeug ? ` · ${t.fahrzeug.kennzeichen}` : ""}
-                    {t.status === "angefragt" ? " · angefragt" : ""}
-                  </span>
-                </Link>
+                <ListenLink
+                  href={`/t/${t.token}`}
+                  titel={t.beginn ? `${kurz(t.beginn)}, ${zeit(t.beginn)} Uhr` : "Termin folgt"}
+                  unter={`${t.leistung_name}${t.fahrzeug ? ` · ${t.fahrzeug.kennzeichen}` : ""}`}
+                  rechts={terminStand(t, jetzt)}
+                />
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="text-grau">Kein Termin geplant.</p>
-        )}
-        <Link href="/termin" className="knopf knopf-rot mt-5">
-          Termin anfragen
-        </Link>
-      </section>
+        ) : null}
+        <div className="knopfreihe knopfreihe-frei mt-6">
+          <Link href="/termin" className="knopf knopf-rot">
+            Termin anfragen
+          </Link>
+          <a href={telHref(e.firma.telefon)} className="knopf knopf-rahmen">
+            Anrufen
+          </a>
+        </div>
+      </Karte>
 
       {stand ? (
-        <section className="rounded-lg bg-flaeche p-5 md:p-6">
-          <h2 className="schmal mb-1 text-2xl">Punkte</h2>
-          <p className="zahlen schmal text-5xl">{stand.punkte.stand.toLocaleString("de-DE")}</p>
+        <Karte titel="Punkte" mehr={{ href: "/konto/praemien", text: "Prämien" }}>
+          <p className="zahlen schmal text-6xl leading-none">{stand.punkte.stand.toLocaleString("de-DE")}</p>
           {stand.punkte.baldVerfallend ? (
-            <p className="mt-1 text-sm text-grau">
-              {stand.punkte.baldVerfallend.toLocaleString("de-DE")} Punkte verfallen am {stand.punkte.baldAm ? datumLangText(stand.punkte.baldAm) : "bald"}.
-            </p>
+            <p className="mt-2 text-sm text-grau">{stand.punkte.baldVerfallend.toLocaleString("de-DE")} davon verfallen bald.</p>
           ) : null}
-          <p className="mt-3">
-            {stand.stufe?.name ?? "Neukunde"}
-            {stand.naechste ? <span className="text-grau"> · noch {stand.naechste.fehlen} {stand.naechste.fehlen === 1 ? "Besuch" : "Besuche"} bis {stand.naechste.stufe.name}</span> : null}
-          </p>
-          <Link href="/konto/praemien" className="knopf knopf-rahmen mt-5">
-            Prämien ansehen
-          </Link>
-        </section>
+          <div className="mt-5 flex items-center gap-2">
+            <Marke>{stand.stufe?.name ?? "Neukunde"}</Marke>
+            <span className="text-sm text-grau">{besucheText(stand.besuche)}</span>
+          </div>
+          {stand.naechste ? (
+            <>
+              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-boden" aria-hidden>
+                <div className="h-full rounded-full bg-tinte" style={{ width: `${Math.min(100, Math.round((stand.besuche / Math.max(1, stand.naechste.stufe.ab)) * 100))}%` }} />
+              </div>
+              <p className="mt-2 text-sm text-grau">
+                Noch {besucheText(stand.naechste.fehlen)} bis {stand.naechste.stufe.name}
+              </p>
+            </>
+          ) : null}
+        </Karte>
       ) : null}
 
-      {offeneKvs.length || offen.length || fehlen.length ? (
-        <section className="rounded-lg bg-flaeche p-5 md:col-span-2 md:p-6">
-          <h2 className="schmal mb-3 text-2xl">Offen</h2>
-          <ul className="grid gap-3">
+      {zuTun ? (
+        <Karte titel="Wartet auf Sie" className="md:col-span-3">
+          <ul className="grid gap-2 md:grid-cols-2">
             {offeneKvs.map((x) => (
               <li key={x.id}>
-                <Link href={`/k/${x.token}`} className="hover:underline">
-                  Kostenvoranschlag {x.nummer} über {euro(Number(x.summe_brutto_cent))}
-                </Link>
-                <span className="text-sm text-grau"> · wartet auf Ihre Antwort</span>
+                <ListenLink href={`/k/${x.token}`} titel={`Kostenvoranschlag ${x.nummer}`} unter={euro(Number(x.summe_brutto_cent))} rechts="Ansehen" />
               </li>
             ))}
             {offen.map((r) => (
               <li key={r.id}>
-                <DateiKnopf art="datei" href={`/r/${r.token}`} className="hover:underline">
-                  Rechnung {r.nummer}
+                <DateiKnopf art="datei" href={`/r/${r.token}`} className="flex min-h-14 w-full items-center justify-between gap-4 rounded-md bg-boden px-4 py-3 text-left">
+                  <span className="min-w-0">
+                    <span className="block font-semibold">Rechnung {r.nummer}</span>
+                    <span className="block text-sm text-grau">offen {euro(r.offen)}</span>
+                  </span>
+                  <span className="shrink-0 text-sm font-semibold text-grau">PDF</span>
                 </DateiKnopf>
-                <span className="text-sm text-grau"> · offen {euro(r.offen)}</span>
               </li>
             ))}
             {fehlen.map((f) => (
               <li key={f.id}>
-                <Link href="/konto/fahrzeuge" className="hover:underline">
-                  {f.kennzeichen}: Fahrzeugschein fehlt noch
-                </Link>
+                <ListenLink href="/konto/fahrzeuge" titel={`Fahrzeugschein für ${f.kennzeichen}`} unter="Damit wir die richtigen Teile bestellen" rechts="Hochladen" />
               </li>
             ))}
           </ul>
-        </section>
+        </Karte>
       ) : null}
 
       {stand ? (
-        <div className="md:col-span-2">
+        <div className="md:col-span-3">
           <Stufen stand={stand} anzahlungAktiv={e.anzahlung.aktiv} />
         </div>
       ) : null}

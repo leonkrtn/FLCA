@@ -18,6 +18,40 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-20 · Kundenkonto: vergangene Termine standen unter „Kommend“ und ließen sich verschieben
+
+- **Stand:** behoben
+- **Wo:** `src/app/(site)/konto/(bereich)/termine/page.tsx`, Übersicht `/konto`
+- **Was man sah:** Ein bestätigter Termin von vorgestern (Auto noch in der Werkstatt) stand als kommend da.
+- **Ursache:** „Kommend“ hieß nur Stand `angefragt`/`bestaetigt`/`ungeplant`, ohne Blick aufs Datum. Bestätigte
+  Termine bleiben in diesem Stand, bis die Werkstatt sie erledigt.
+- **Behebung:** `kommt()`, `aenderbar()` und `terminStand()` in `src/lib/konto/regeln.ts` (getestet): kommend nur
+  ab heute (Berlin), vergangen und bestätigt heißt „In Arbeit“, vergangen und angefragt „Nicht bestätigt“.
+- **Muster:** Listen „kommend“ oder „offen“ nur nach Stand, nicht nach Datum.
+- **Weitere Stellen:** Die Listen in der Verwaltung (`auftraege`, Kundenakte, Mitarbeiter) zeigen Offenes absichtlich
+  auch rückwirkend; die Team-Abwesenheit filtert schon nach Datum.
+
+### 2026-12-20 · Kundenkonto am Handy: Reiter abgeschnitten, Knöpfe umgebrochen, zwei feste Leisten übereinander
+
+- **Stand:** behoben
+- **Wo:** `src/components/site/konto-nav.tsx`, `konto-aktionen.tsx`, `mobil-leiste.tsx`, `stufen.tsx`, Kontoseiten
+- **Was man sah:**
+  - Die sieben Reiter liefen am Telefon über den Rand.
+  - „Absagen“ rutschte allein in die nächste Zeile, und das offene Verschieben stand neben dem Absagen-Knopf.
+  - Die „Termin anfragen“-Leiste der Website lag im Konto unten über dem Inhalt.
+  - Die Stufenliste brach unschön um („ab 1 Besuchen“).
+  - Bei Prämien stand nur „noch nicht genug Punkte“, ohne Zahl.
+  - Trennstriche (`border-t`) auf Fahrzeug- und Datenseite, fest verdrahtetes Weiß bei den Zeit-Knöpfen.
+  - Ein nackter Abmelden-Knopf in einem schlichten Formular.
+- **Ursache:** Die Seiten waren für den Rechner gebaut und am Telefon nie angesehen worden.
+- **Behebung:**
+  - Am Telefon eine Leiste unten (Übersicht, Termine, Autos, Prämien, Mehr) und die neue Seite `/konto/mehr`.
+  - Die Website-Leiste ist im Konto aus.
+  - An einem kommenden Termin nur zwei Knöpfe, der Termin selbst ist der Link zum Ansehen.
+  - Flächen statt Strichen, fehlende Punkte als Zahl, `Absenden` für Abmelden.
+- **Muster:** Mehr als zwei Knöpfe in einer `.knopfreihe` am Telefon; Reiterleisten mit mehr als vier Einträgen.
+- **Weitere Stellen:** Termin- und KV-Seite (`/t`, `/k`) haben höchstens zwei Knöpfe je Reihe, dort passt es.
+
 ### 2026-12-19 · Kundenkonto: Code aus der Mail hatte 8 Stellen, die Seite wollte 6
 
 - **Stand:** behoben

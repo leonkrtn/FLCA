@@ -13,7 +13,7 @@ export default async function KontoDaten({ searchParams }: { searchParams: Promi
       {neu ? <p className="max-w-xl text-lg">Willkommen. Bitte ergänzen Sie kurz Ihre Angaben, dann geht es weiter.</p> : null}
       <DatenFormular daten={{ name, telefon, strasse, plz, ort }} email={k.kunde.email || k.email} neu={Boolean(neu)} />
       {neu ? null : (
-        <section className="grid max-w-xl gap-3 border-t border-linie pt-6">
+        <section className="grid max-w-xl gap-3 rounded-lg bg-flaeche p-5">
           <AbmeldenKnopf />
           <p className="text-sm text-grau">
             Konto löschen? Schreiben Sie uns eine kurze Mail. Rechnungen müssen wir gesetzlich aufbewahren, alles andere löschen wir. Mehr in der{" "}
