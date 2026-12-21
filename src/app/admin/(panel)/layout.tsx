@@ -100,6 +100,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       kinder: [
         { href: "/admin/rechnungen", text: "Ausgang", recht: "rechnungen" },
         { href: "/admin/eingangsrechnungen", text: "Eingang", recht: "rechnungen", anzahl: eingang },
+        { href: "/admin/kennzahlen", text: "Kennzahlen", recht: "rechnungen" },
       ],
     },
     {
