@@ -17,6 +17,7 @@ import { besteFreiePerson, freieSlotsMitPersonen, konflikte, type PersonSlot, ty
 import { arbeitsende, type Belegung, freieSlots, type Slot } from "./slots";
 import { db, DbFehler, dbRoh, pruefe } from "./supabase/admin";
 import { berlin, berlinDatum, berlinUhrzeit, minuten, plusTage, uhrzeit as uhrzeitAus, wochentag } from "./zeit";
+import { tagWort } from "./kundenmails/regeln";
 import { markeModellTrennen } from "./rechnung/aehnlich";
 import type { AuftragFelder } from "./auftrag-regeln";
 import { angebotsPreiseFesthalten } from "./angebote/daten";
@@ -447,7 +448,7 @@ function terminFakten(t: GeplanterTermin, firma: Einstellungen["firma"]): [strin
   ];
 }
 
-/** Absatz zur Anzahlung in der Bestätigung, Texte aus Einstellungen → Mailtexte („Anzahlung“). */
+/** Absatz zur Anzahlung in der Bestätigung, Texte aus Einstellungen → Automatische Mails („Anzahlung“). */
 function anzahlungBausteine(e: Einstellungen, t: GeplanterTermin, z: { token: string; anzahlung_cent: number; faellig_bis: string | null }): Baustein[] {
   const m = mailTexte(e, "termin_anzahlung", {
     name: t.kunde?.name ?? "",
@@ -475,9 +476,11 @@ async function kundenMail(
 ) {
   if (!t.kunde?.email) return;
   const e = await einstellungen();
+  // Abschaltbar unter Einstellungen → Automatische Mails; der Rest gehört zum Ablauf und geht immer raus.
+  if ((art === "eingang" || art === "eingang_eng") && !e.automatik.eingang.aktiv) return;
   const { firma, buchung } = e;
   const link = terminLink(t);
-  // Texte aus Einstellungen → Mailtexte, Termin und Fahrzeug stehen im Fließtext. Links und der Grund einer
+  // Texte aus Einstellungen → Automatische Mails, Termin und Fahrzeug stehen im Fließtext. Links und der Grund einer
   // Absage kommen immer dazu.
   const m = mailTexte(e, `termin_${art}`, {
     name: t.kunde.name,
@@ -490,6 +493,7 @@ async function kundenMail(
     frei_bis: t.halten_bis ? `bis ${datumLangText(t.halten_bis)}, ${zeit(t.halten_bis)} Uhr,` : "",
     frist: String(buchung.stornoFristStd),
     abholung: t.abholung_am ? `am ${datumLangText(t.abholung_am)} ab ${zeit(t.abholung_am)} Uhr` : "",
+    tag: tagWort(berlinDatum(), berlinDatum(new Date(t.beginn)), datumLangText(t.beginn)),
   });
   const absatz = (text: string | null | undefined) => (text?.trim() ? [{ art: "absatz" as const, text: text.trim() }] : []);
   const bausteine: Baustein[] = {
@@ -1624,7 +1628,7 @@ export async function abholungSenden(id: string, datum: string, uhrzeit: string,
   return { gesendet: Boolean(g.kunde?.email) };
 }
 
-/** Erinnerung 24 Stunden vorher (aus dem Takt aufgerufen). */
+/** Erinnerung vor dem Termin (aus dem Takt aufgerufen, Vorlauf unter Einstellungen → Automatische Mails). */
 export async function erinnerungSenden(t: GeplanterTermin): Promise<void> {
   await kundenMail(t, "erinnerung");
   await db().from("termine").update({ erinnerung_am: new Date().toISOString() }).eq("id", t.id);

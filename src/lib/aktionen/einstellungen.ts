@@ -15,6 +15,7 @@ import { zaehlen } from "../systemcheck/regeln";
 import { berlinDatum } from "../zeit";
 import { eingabeFehler, gleich, type Nummernkreis, nummerText } from "../rechnung/nummernkreis";
 import { MAIL_FELDER, MAIL_STANDARD, MAIL_VORLAGEN, type MailTexteEinstellung } from "../email/texte";
+import { GRENZEN } from "../kundenmails/regeln";
 import { WHATSAPP_STANDARD, WHATSAPP_VORLAGEN } from "../whatsapp";
 
 const alles = () => revalidatePath("/", "layout");
@@ -228,6 +229,11 @@ export async function whatsappSpeichern(_v: Ergebnis, fd: FormData): Promise<Erg
  * Texte der automatischen Mails. Gespeichert wird nur, was vom Standard abweicht: Ein leeres oder unverändertes
  * Feld folgt so auch späteren Verbesserungen am Standardtext.
  */
+/**
+ * Einstellungen → Automatische Mails: ein Formular für Schalter, Zeitpunkt und Text jeder Mail. Schalter und
+ * Zeitpunkte stehen in `automatik`, die DATEV-Angaben dort pflegt Buchhaltung (`datevSpeichern`); jedes Formular
+ * speichert nur seinen Teil und übernimmt den anderen, wie er gespeichert ist.
+ */
 export async function mailTexteSpeichern(_v: Ergebnis, fd: FormData): Promise<Ergebnis> {
   return sicher(fd, async () => {
     await benutzerMitRecht("einstellungen");
@@ -246,34 +252,27 @@ export async function mailTexteSpeichern(_v: Ergebnis, fd: FormData): Promise<Er
         if (sauber && sauber !== standard[feld]) (neu.vorlagen[schluessel] ??= {})[feld] = sauber;
       }
     }
+    const { automatik } = await einstellungen();
+    const md = (n: string, std: string) => (/^\d{2}-\d{2}$/.test(text(fd, n, 5)) ? text(fd, n, 5) : std);
+    const [eMin, eMax] = GRENZEN.erinnerungStunden;
+    const [hMin, hMax] = GRENZEN.huTage;
+    const [sMin, sMax] = GRENZEN.serviceMonate;
+    await einstellungenSpeichern("automatik", {
+      ...automatik,
+      eingang: { aktiv: ja(fd, "eingang") },
+      erinnerung: { aktiv: ja(fd, "erinnerung"), stundenVorher: zahlIn(fd, "stundenVorher", eMin, eMax, 24) },
+      bewertung: { aktiv: ja(fd, "bewertung"), stundenNach: zahlIn(fd, "stundenNach", 1, 72, 3) },
+      saison: { aktiv: ja(fd, "saison"), fruehjahr: md("fruehjahr", "03-15"), herbst: md("herbst", "10-01") },
+      hu: { aktiv: ja(fd, "hu"), tageVorher: zahlIn(fd, "tageVorher", hMin, hMax, 28) },
+      inspektion: { aktiv: ja(fd, "inspektion"), monateNach: zahlIn(fd, "monateNach", sMin, sMax, 12) },
+    });
     await einstellungenSpeichern("mailTexte", neu);
     alles();
     return { status: "ok", meldung: "Gespeichert." };
   });
 }
 
-/**
- * Automatik und Buchhaltung (DATEV) stehen in derselben Einstellung `automatik`, aber in zwei Formularen. Jedes
- * speichert nur seinen Teil und übernimmt den anderen, wie er gespeichert ist; sonst setzte das eine Formular
- * die Felder des anderen leer zurück.
- */
-export async function automatikSpeichern(_v: Ergebnis, fd: FormData): Promise<Ergebnis> {
-  return sicher(fd, async () => {
-    await benutzerMitRecht("einstellungen");
-    const { automatik } = await einstellungen();
-    const md = (n: string, std: string) => (/^\d{2}-\d{2}$/.test(text(fd, n, 5)) ? text(fd, n, 5) : std);
-    await einstellungenSpeichern("automatik", {
-      ...automatik,
-      erinnerung: { aktiv: ja(fd, "erinnerung") },
-      bewertung: { aktiv: ja(fd, "bewertung"), stundenNach: zahlIn(fd, "stundenNach", 1, 72, 3) },
-      saison: { aktiv: ja(fd, "saison"), fruehjahr: md("fruehjahr", "03-15"), herbst: md("herbst", "10-01") },
-    });
-    alles();
-    return { status: "ok", meldung: "Gespeichert." };
-  });
-}
-
-/** Einstellungen → Buchhaltung: DATEV-Monatsversand an den Steuerberater (siehe `automatikSpeichern`). */
+/** Einstellungen → Buchhaltung: DATEV-Monatsversand an den Steuerberater (siehe `mailTexteSpeichern`). */
 export async function datevSpeichern(_v: Ergebnis, fd: FormData): Promise<Ergebnis> {
   return sicher(fd, async () => {
     await benutzerMitRecht("einstellungen");

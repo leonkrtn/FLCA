@@ -4,10 +4,11 @@ import { einstellungen } from "./einstellungen";
 import { ENV, KONFIGURIERT } from "./env";
 import { abmeldeLink } from "./einwilligung";
 import { zustellen } from "./ereignisse";
-import { fuerFahrzeug, mailTexte } from "./email/texte";
+import { fahrzeugAngabe, fuerFahrzeug, mailTexte } from "./email/texte";
 import { mail } from "./email/vorlagen";
 import { monatsexport } from "./rechnung/datev";
-import { zeit } from "./format";
+import { monatText, zeit } from "./format";
+import { erinnerungsFenster, huMonateFaellig, serviceErinnerungen, serviceZeitraum, type Besuch } from "./kundenmails/regeln";
 import { mailer } from "./services/email";
 import { pushSenden } from "./services/push";
 import { db } from "./supabase/admin";
@@ -64,6 +65,30 @@ type Bericht = Record<string, number | string>;
  * Ein Takt (jede Minute aus Supabase pg_cron, einmal täglich zusätzlich aus Vercel Cron). Jede
  * Aufgabe ist idempotent und für sich abgesichert: Scheitert eine, laufen die anderen weiter.
  */
+type KundeFuerWerbung = { id: string; name: string; email: string; erinnerung_mail_ok_am: string | null; in_kartei?: boolean | null };
+
+/** Werbliche Mail (Erinnerung) nur mit Adresse, Einwilligung und nur an Kunden der Kartei. */
+function werbungErlaubt(k: KundeFuerWerbung | null | undefined): k is KundeFuerWerbung {
+  return Boolean(k?.email && k.erinnerung_mail_ok_am && k.in_kartei !== false);
+}
+
+/** Link zur Terminanfrage, mit der ersten passenden Leistung, die online anfragbar ist (sonst ohne Vorauswahl). */
+async function terminLinkFuer(slugs: string[]): Promise<string> {
+  const { data } = await db().from("leistungen").select("slug").in("slug", slugs).eq("aktiv", true).eq("online_anfragbar", true);
+  const slug = slugs.find((s) => (data ?? []).some((l) => l.slug === s));
+  return `${ENV.siteUrl}/termin${slug ? `?leistung=${slug}` : ""}`;
+}
+
+/** Erinnerung an einen Kunden: Text, Link zur Terminanfrage, Schlusssatz, mit Abmeldelink. */
+async function werbungSenden(kunde: KundeFuerWerbung, m: { betreff: string; text: string; schluss: string }, linkText: string, url: string): Promise<void> {
+  const e = await einstellungen();
+  const inhalt = await mail(e.firma, {
+    abmelden: abmeldeLink(kunde.id),
+    bausteine: [{ art: "absatz", text: m.text }, { art: "link", text: linkText, url }, ...(m.schluss ? [{ art: "absatz" as const, text: m.schluss }] : [])],
+  });
+  await mailer().senden({ an: kunde.email, betreff: m.betreff, antwortAn: e.firma.email, ...inhalt });
+}
+
 /** Kunden (aus dieser Liste), die Erinnerungen und Bewertungsbitten erlaubt haben. */
 async function mitEinwilligung(ids: (string | null | undefined)[]): Promise<Set<string>> {
   const liste = [...new Set(ids.filter((x): x is string => Boolean(x)))];
@@ -87,13 +112,15 @@ export async function takt(): Promise<Bericht> {
 
   await schritt("erinnerungen", async () => {
     if (!e.automatik.erinnerung.aktiv) return 0;
+    // Etwas Spielraum um den eingestellten Vorlauf: Ein später bestätigter Termin bekommt die Erinnerung noch.
+    const { abStd, bisStd } = erinnerungsFenster(e.automatik.erinnerung.stundenVorher);
     const { data } = await db()
       .from("termine")
       .select(TERMIN_FELDER)
       .eq("status", "bestaetigt")
       .is("erinnerung_am", null)
-      .gte("beginn", new Date(jetzt + 20 * 3600000).toISOString())
-      .lte("beginn", new Date(jetzt + 26 * 3600000).toISOString());
+      .gte("beginn", new Date(jetzt + abStd * 3600000).toISOString())
+      .lte("beginn", new Date(jetzt + bisStd * 3600000).toISOString());
     // Nach Zeitraum gefragt: Jeder Treffer hat eine Zeit.
     for (const t of (data ?? []) as GeplanterTermin[]) {
       if (await einmalig("erinnerung", t.id)) await erinnerungSenden(t);
@@ -196,6 +223,76 @@ export async function takt(): Promise<Bericht> {
           ],
         });
         await mailer().senden({ an: z.kunde.email, betreff: m.betreff, antwortAn: e.firma.email, ...inhalt });
+        gesendet++;
+      }
+      return gesendet;
+    });
+
+    // HU: vor dem Monat, in dem sie fällig ist (am Fahrzeug eingetragen). Werbung, also nur mit Einwilligung.
+    await schritt("hu", async () => {
+      const h = e.automatik.hu;
+      if (!h.aktiv) return 0;
+      const monate = huMonateFaellig(heute, h.tageVorher);
+      if (!monate.length) return 0;
+      const { data } = await db()
+        .from("fahrzeuge")
+        .select("id, kennzeichen, marke_modell, hu_faellig, kunde:kunden(id, name, email, erinnerung_mail_ok_am, in_kartei)")
+        .in("hu_faellig", monate);
+      const fahrzeuge = ((data ?? []) as unknown as { id: string; kennzeichen: string; marke_modell: string; hu_faellig: string; kunde: KundeFuerWerbung | null }[]).filter((f) => werbungErlaubt(f.kunde));
+      if (!fahrzeuge.length) return 0;
+      // Hat das Fahrzeug schon einen Termin vor sich, braucht es keine Erinnerung.
+      const { data: geplant } = await db()
+        .from("termine")
+        .select("fahrzeug_id")
+        .in("fahrzeug_id", fahrzeuge.map((f) => f.id))
+        .or(`status.eq.ungeplant,and(status.in.(angefragt,bestaetigt),beginn.gte.${new Date(jetzt).toISOString()})`);
+      const mitTermin = new Set((geplant ?? []).map((t) => t.fahrzeug_id as string));
+      const link = await terminLinkFuer(["hu-vorbereitung"]);
+      let gesendet = 0;
+      for (const f of fahrzeuge) {
+        if (mitTermin.has(f.id) || !(await einmalig("hu", `${f.id}:${f.hu_faellig}`))) continue;
+        const m = mailTexte(e, "hu", { name: f.kunde!.name, fahrzeug: fahrzeugAngabe(f), fuer_fahrzeug: fuerFahrzeug(f), hu_monat: monatText(`${f.hu_faellig}-01`) });
+        await werbungSenden(f.kunde!, m, "Sie können sich gleich [einen freien Termin aussuchen].", link);
+        gesendet++;
+      }
+      return gesendet;
+    });
+
+    // Service: eine Weile nach dem letzten erledigten Termin des Fahrzeugs, wenn beim Kunden nichts ansteht. Ob
+    // wirklich etwas fällig ist, wissen wir nicht (kein Wartungsplan, kein km-Stand), deshalb sagt die Mail „kann sein“.
+    await schritt("service", async () => {
+      const s = e.automatik.inspektion;
+      if (!s.aktiv) return 0;
+      const z = serviceZeitraum(heute, s.monateNach);
+      const { data } = await db()
+        .from("termine")
+        .select("kunde_id, kunde:kunden(id, name, email, erinnerung_mail_ok_am, in_kartei)")
+        .eq("status", "erledigt")
+        .not("kunde_id", "is", null)
+        .gte("beginn", berlin(z.von).toISOString())
+        .lt("beginn", berlin(plusTage(z.bis, 1)).toISOString());
+      const kunden = new Map<string, KundeFuerWerbung>();
+      for (const t of (data ?? []) as unknown as { kunde: KundeFuerWerbung | null }[]) if (t.kunde && werbungErlaubt(t.kunde)) kunden.set(t.kunde.id, t.kunde);
+      if (!kunden.size) return 0;
+      // Alle Termine dieser Kunden: War danach noch einer da oder steht einer an, ist es nicht die Zeit.
+      const { data: alle } = await db()
+        .from("termine")
+        .select("id, kunde_id, fahrzeug_id, status, beginn, fahrzeug:fahrzeuge(kennzeichen, marke_modell)")
+        .in("kunde_id", [...kunden.keys()]);
+      const zeilen = (alle ?? []) as unknown as (Omit<Besuch, "tag"> & { beginn: string | null; fahrzeug: { kennzeichen: string; marke_modell: string } | null })[];
+      const faellig = serviceErinnerungen(
+        zeilen.map((t) => ({ ...t, tag: t.beginn ? berlinDatum(new Date(t.beginn)) : null })),
+        heute,
+        s.monateNach,
+      );
+      const link = await terminLinkFuer(["inspektion", "oelwechsel"]);
+      let gesendet = 0;
+      for (const b of faellig) {
+        const kunde = kunden.get(b.kunde_id);
+        if (!kunde || !(await einmalig("service", `${b.fahrzeug_id ?? b.kunde_id}:${b.id}`))) continue;
+        const fz = zeilen.find((t) => t.id === b.id)?.fahrzeug ?? null;
+        const m = mailTexte(e, "inspektion", { name: kunde.name, fahrzeug: fahrzeugAngabe(fz), fuer_fahrzeug: fuerFahrzeug(fz), letzter_besuch: `im ${monatText(b.tag!)}` });
+        await werbungSenden(kunde, m, "Wenn es so weit ist, können Sie sich [hier einen freien Termin aussuchen].", link);
         gesendet++;
       }
       return gesendet;

@@ -18,6 +18,21 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-21 · README: drei Migrationen fehlten in der Einrichtungsliste
+
+- **Stand:** behoben
+- **Wo:** `README.md`, Abschnitt Einrichtung → Supabase
+- **Was man sah:** (bei der Durchsicht nach Verbesserungen) u. a. `20261219100000_kundenkonto.sql` und
+  `20261220100000_widerruf.sql` lagen im Ordner, standen aber nicht in der Liste, die der Betreiber nacheinander
+  ausführt. Wer nach der README einrichtet, lässt sie aus; Kundenkonto, HU-Monat am Fahrzeug und das Festhalten von
+  Widerrufen fehlen dann.
+- **Ursache:** Neue Migrationen wurden mit dem Code eingecheckt, die Liste in der README nicht mitgezogen.
+- **Behebung:** Beide mit Zweck und Folgen ohne sie in die Liste aufgenommen.
+- **Muster:** Eine neue Datei in `supabase/migrations/` ohne Zeile in der README. Prüfen: `ls supabase/migrations`
+  gegen die Liste.
+- **Weitere Stellen:** alle übrigen Migrationen verglichen (die Mail-Migrationen stehen unter Resend): Auch
+  `20261121170000_firmendaten_rechnung.sql` fehlte, mitbehoben. Jetzt vollständig.
+
 ### 2026-12-20 · Website: keine Widerrufsfunktion („Vertrag widerrufen“, § 356a BGB)
 
 - **Stand:** behoben; offen ist nur der Wortlaut des neuen Satzes in der Musterbelehrung (siehe Behebung)

@@ -17,8 +17,8 @@ import type { Bereich as Recht } from "./rollen";
  */
 export const GRUPPEN = [
   ["Betrieb", [["firma", "Firma"], ["zeiten", "Öffnungszeiten"], ["module", "Module"], ["recht", "Rechtstexte"]]],
-  ["Termine", [["buchung", "Terminvergabe"], ["kundenkonto", "Kundenkonto und Treue"], ["formulare", "Formulare am Auftrag"], ["automatik", "Automatik"]]],
-  ["Kommunikation", [["mail", "E-Mail"], ["mailtexte", "Mailtexte"], ["whatsapp", "WhatsApp-Texte"], ["benachrichtigung", "Benachrichtigungen"]]],
+  ["Termine", [["buchung", "Terminvergabe"], ["kundenkonto", "Kundenkonto und Treue"], ["formulare", "Formulare am Auftrag"]]],
+  ["Kommunikation", [["mailtexte", "Automatische Mails"], ["mail", "E-Mail"], ["whatsapp", "WhatsApp-Texte"], ["benachrichtigung", "Benachrichtigungen"]]],
   ["Belege", [["rechnung", "Rechnungen"], ["buchhaltung", "Buchhaltung"], ["preise", "Gemerkte Preise"]]],
   ["System", [["schnittstellen", "Schnittstellen"], ["uebernahme", "Datenübernahme"], ["archiv", "Archiv"], ["konten", "Deaktivierte Konten"], ["nutzung", "App-Nutzung"], ["fehler", "Fehler"]]],
 ] as const;
@@ -41,9 +41,8 @@ export const BEREICH_INHALT: Record<Bereich, string> = {
   buchung: "Online-Anfragen, Plätze, Vorlauf, Absagefrist",
   kundenkonto: "Kundenkonto, Treuepunkte, Stufen, Anzahlung",
   formulare: "Arten wie Achsvermessung oder Fehlerspeicher",
-  automatik: "Terminerinnerung, Bewertungsbitte, Reifen-Saison",
   mail: "Absender, Firmenpostfach, Signatur, Textbausteine",
-  mailtexte: "Texte der automatischen Mails an Kunden",
+  mailtexte: "Was Kunden von selbst bekommen: an/aus, wann, Text",
   whatsapp: "Vorlagen für den WhatsApp-Knopf",
   benachrichtigung: "Wer neue Anfragen per Mail bekommt",
   rechnung: "Nummernkreis, Zahlungsziel, Stundensätze, Texte",
@@ -195,13 +194,21 @@ export function einstellungenVerzeichnis({ e, whatsapp }: Quelle): SuchEintrag[]
   ]);
 
   const datev = ["datev", "steuerberater", "buchhaltung", "export", "monatsabschluss"];
-  add("automatik", [
-    { titel: "Erinnerung 24 Stunden vor dem Termin", ziel: "erinnerung", schalter: true, hilfe: "Mail an den Kunden mit Anfahrt und Absagelink", woerter: ["erinnerung", "terminerinnerung", "reminder", "mail", "vorher", "automatisch"] },
-    { titel: "Nach dem Termin um eine Google-Bewertung bitten", ziel: "bewertung", schalter: true, woerter: ["bewertung", "google", "rezension", "review", "sterne", "mail", "automatisch"] },
-    { titel: "Stunden nach dem Termin", abschnitt: "Google-Bewertung", ziel: "stundenNach", wert: zahl(e.automatik.bewertung.stundenNach), woerter: ["bewertung", "verzögerung", "später", "stunden"] },
-    { titel: "Reifen-Saison-Mail an Kunden mit eingelagerten Rädern", ziel: "saison", schalter: true, woerter: ["reifen", "reifenwechsel", "radwechsel", "räder", "winterreifen", "sommerreifen", "einlagerung", "saison", "mail"] },
-    { titel: "Frühjahr (MM-TT)", abschnitt: "Reifen-Saison-Mail", ziel: "fruehjahr", wert: e.automatik.saison.fruehjahr, woerter: ["sommerreifen", "saison", "datum", "reifen"] },
-    { titel: "Herbst (MM-TT)", abschnitt: "Reifen-Saison-Mail", ziel: "herbst", wert: e.automatik.saison.herbst, woerter: ["winterreifen", "saison", "datum", "reifen"] },
+  const kundenmail = ["mail", "automatisch", "kunde", "erinnerung", "abschalten", "ausschalten"];
+  add("mailtexte", [
+    { titel: "Anfrage erhalten (gleich nach der Online-Anfrage)", ziel: "eingang", schalter: true, woerter: [...kundenmail, "eingangsbestätigung", "anfrage", "bestätigung", "terminanfrage"] },
+    { titel: "Erinnerung vor dem Termin", ziel: "erinnerung", schalter: true, hilfe: "Mail an den Kunden mit Anfahrt und Absagelink", woerter: [...kundenmail, "terminerinnerung", "reminder", "vorher", "vortag", "24 stunden"] },
+    { titel: "Stunden vor dem Termin", abschnitt: "Erinnerung vor dem Termin", ziel: "stundenVorher", wert: zahl(e.automatik.erinnerung.stundenVorher), woerter: ["erinnerung", "vorlauf", "stunden", "vorher", "zeitpunkt"] },
+    { titel: "Bitte um eine Google-Bewertung", ziel: "bewertung", schalter: true, woerter: [...kundenmail, "bewertung", "google", "rezension", "review", "sterne"] },
+    { titel: "Stunden nach dem Termin", abschnitt: "Google-Bewertung", ziel: "stundenNach", wert: zahl(e.automatik.bewertung.stundenNach), woerter: ["bewertung", "verzögerung", "später", "stunden", "zeitpunkt"] },
+    { titel: "Radwechsel zur Saison", ziel: "saison", schalter: true, woerter: [...kundenmail, "reifen", "reifenwechsel", "radwechsel", "räder", "winterreifen", "sommerreifen", "einlagerung", "saison"] },
+    { titel: "Frühjahr (MM-TT)", abschnitt: "Radwechsel zur Saison", ziel: "fruehjahr", wert: e.automatik.saison.fruehjahr, woerter: ["sommerreifen", "saison", "datum", "reifen"] },
+    { titel: "Herbst (MM-TT)", abschnitt: "Radwechsel zur Saison", ziel: "herbst", wert: e.automatik.saison.herbst, woerter: ["winterreifen", "saison", "datum", "reifen"] },
+    { titel: "HU steht an", ziel: "hu", schalter: true, woerter: [...kundenmail, "hu", "hauptuntersuchung", "tüv", "dekra", "au", "prüfung", "plakette"] },
+    { titel: "Tage vor dem HU-Monat", abschnitt: "HU steht an", ziel: "tageVorher", wert: zahl(e.automatik.hu.tageVorher), woerter: ["hu", "tüv", "vorlauf", "tage", "wochen", "zeitpunkt"] },
+    { titel: "Service vielleicht fällig", ziel: "inspektion", schalter: true, woerter: [...kundenmail, "inspektion", "service", "ölwechsel", "wartung", "jahr", "letzter besuch"] },
+    { titel: "Monate nach dem letzten Besuch", abschnitt: "Service vielleicht fällig", ziel: "monateNach", wert: zahl(e.automatik.inspektion.monateNach), woerter: ["inspektion", "service", "ölwechsel", "monate", "zeitpunkt"] },
+    { titel: "Läuft die Zeitsteuerung?", ziel: "#automatik-eingang", woerter: ["takt", "zeitsteuerung", "cron", "automatik", "läuft"] },
   ]);
 
   add("buchhaltung", [

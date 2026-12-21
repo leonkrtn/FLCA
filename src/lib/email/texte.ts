@@ -1,5 +1,5 @@
 /**
- * Texte der automatischen Mails (Einstellungen → Mailtexte). Ohne Abhängigkeiten, damit Standardtexte und
+ * Texte der automatischen Mails (Einstellungen → Automatische Mails). Ohne Abhängigkeiten, damit Standardtexte und
  * Füllen getestet sind. Die Mails gehen als schlichte Textmail raus, wie von Hand geschrieben: Termin, Betrag,
  * Nummer und Fahrzeug stehen über Platzhalter im Fließtext. Links, Anhänge und Pflichtangaben (Widerruf, AGB,
  * Abmelden, E-Rechnung) setzt die App selbst, damit sie nie fehlen.
@@ -32,6 +32,8 @@ export type MailVorlage =
   | "rechnung_storno"
   | "bewertung"
   | "radwechsel"
+  | "hu"
+  | "inspektion"
   | "bewerbung"
   | "datev"
   | "intern_anfrage"
@@ -52,44 +54,59 @@ export type MailTexteEinstellung = { vorlagen: Partial<Record<MailVorlage, Parti
 
 export const MAIL_GRUPPEN = ["Termine", "Werkstattauftrag", "Belege", "Erinnerungen", "Karriere", "Steuerberater", "Hinweise ans Büro"] as const;
 
+/**
+ * Wie eine Mail ausgelöst wird (Einstellungen → Automatische Mails):
+ * - `automatisch`: geht von selbst raus, abschaltbar über den Schalter in `automatik` (siehe `schalter`)
+ * - `ablauf`: geht raus, wenn im Büro etwas passiert (bestätigen, verschieben, absagen); der Kunde muss es wissen
+ * - `pflicht`: gesetzlich oder für die Anmeldung nötig, immer
+ * - `knopf`: nur, wenn jemand auf Senden klickt
+ * - `intern`: an Büro, Bewerber oder Steuerberater, nicht an Kunden
+ */
+export type MailAusloeser = "automatisch" | "ablauf" | "pflicht" | "knopf" | "intern";
+
+/** Schalter in `Einstellungen.automatik` für Mails, die von selbst rausgehen. */
+export type MailSchalter = "eingang" | "erinnerung" | "bewertung" | "saison" | "hu" | "inspektion";
+
 /** Reihenfolge, Name und Anlass je Mail, für die Einstellungen. */
-export const MAIL_VORLAGEN: { schluessel: MailVorlage; titel: string; wann: string; gruppe: (typeof MAIL_GRUPPEN)[number] }[] = [
-  { schluessel: "termin_eingang", titel: "Anfrage erhalten", wann: "Kunde fragt online einen Termin an, Wunschzeit frei", gruppe: "Termine" },
-  { schluessel: "termin_eingang_eng", titel: "Anfrage erhalten, Zeit knapp", wann: "Kunde fragt online an, Wunschzeit ist schon belegt", gruppe: "Termine" },
-  { schluessel: "termin_gegenvorschlag", titel: "Gegenvorschlag", wann: "Büro schlägt eine andere Zeit vor", gruppe: "Termine" },
-  { schluessel: "termin_bestaetigt", titel: "Termin bestätigt", wann: "Anfrage angenommen oder Auftrag eingeplant (mit Kalenderdatei)", gruppe: "Termine" },
-  { schluessel: "termin_verschoben", titel: "Termin verschoben", wann: "Bestätigter Termin bekommt eine neue Zeit", gruppe: "Termine" },
-  { schluessel: "termin_abgelehnt", titel: "Anfrage abgelehnt", wann: "Büro lehnt eine Anfrage ab", gruppe: "Termine" },
-  { schluessel: "termin_zeit_abgelehnt", titel: "Zeit abgelehnt, Auftrag bleibt", wann: "Zeit für einen erteilten Auftrag klappt nicht", gruppe: "Termine" },
-  { schluessel: "termin_zeit_abgesagt", titel: "Termin abgesagt, Auftrag bleibt", wann: "Nur der Termin wird abgesagt, der Auftrag bleibt", gruppe: "Termine" },
-  { schluessel: "termin_storniert", titel: "Termin abgesagt", wann: "Termin wird abgesagt", gruppe: "Termine" },
-  { schluessel: "termin_erinnerung", titel: "Erinnerung am Vortag", wann: "Am Tag vor dem Termin", gruppe: "Termine" },
-  { schluessel: "termin_abholung", titel: "Abholtermin", wann: "Auto ist fertig, Büro oder Inhaber schickt die Zeit zum Abholen (mit Kalenderdatei)", gruppe: "Termine" },
-  { schluessel: "termin_anzahlung", titel: "Anzahlung", wann: "Steht in der Bestätigung eines Online-Termins, wenn eine Anzahlung verlangt ist (Einstellungen → Anzahlung)", gruppe: "Termine" },
-  { schluessel: "zahlung_eingang", titel: "Zahlung erhalten", wann: "Kunde hat online angezahlt oder vorab bezahlt (AGB und Widerrufsbelehrung hängt die App an)", gruppe: "Termine" },
-  { schluessel: "widerruf_eingang", titel: "Widerruf erhalten", wann: "Kunde widerruft über „Vertrag widerrufen“ auf der Website (Inhalt und Eingangszeit hängt die App an)", gruppe: "Termine" },
-  { schluessel: "fahrzeugschein_anfrage", titel: "Bitte um den Fahrzeugschein", wann: "Büro klickt am Fahrzeug auf „Fahrzeugschein anfordern“", gruppe: "Termine" },
-  { schluessel: "konto_code", titel: "Anmeldecode Kundenkonto", wann: "Kunde meldet sich im Kundenkonto an", gruppe: "Termine" },
-  { schluessel: "konto_mitarbeiter", titel: "Kundenkonto mit Mitarbeiteradresse", wann: "Jemand fordert einen Kundenkonto-Code für eine Adresse aus dem Team an", gruppe: "Termine" },
-  { schluessel: "auftrag_freigabe", titel: "Auftrag zur Freigabe", wann: "Werkstattauftrag an den Kunden, noch nicht erteilt", gruppe: "Werkstattauftrag" },
-  { schluessel: "auftrag_kopie", titel: "Auftrag (Kopie)", wann: "Erteilter Werkstattauftrag wird erneut gesendet", gruppe: "Werkstattauftrag" },
-  { schluessel: "auftrag_bestaetigung", titel: "Auftragsbestätigung", wann: "Kunde hat den Auftrag erteilt", gruppe: "Werkstattauftrag" },
-  { schluessel: "kostenvoranschlag", titel: "Kostenvoranschlag", wann: "Kostenvoranschlag wird gesendet", gruppe: "Belege" },
-  { schluessel: "rechnung", titel: "Rechnung", wann: "Rechnung wird gesendet", gruppe: "Belege" },
-  { schluessel: "rechnung_korrektur", titel: "Berichtigte Rechnung", wann: "Korrektur einer Rechnung wird gesendet", gruppe: "Belege" },
-  { schluessel: "rechnung_storno", titel: "Stornorechnung", wann: "Stornorechnung wird gesendet", gruppe: "Belege" },
-  { schluessel: "bewertung", titel: "Bitte um Bewertung", wann: "Nach einem erledigten Termin, nur mit Einwilligung (Einstellungen → Automatik)", gruppe: "Erinnerungen" },
-  { schluessel: "radwechsel", titel: "Radwechsel", wann: "Zu Saisonbeginn an Kunden mit eingelagerten Rädern, nur mit Einwilligung", gruppe: "Erinnerungen" },
-  { schluessel: "bewerbung", titel: "Bewerbung erhalten", wann: "An Bewerber nach dem Absenden", gruppe: "Karriere" },
-  { schluessel: "datev", titel: "Monatsversand", wann: "Am Monatsanfang an den Steuerberater (Einstellungen → Buchhaltung)", gruppe: "Steuerberater" },
-  { schluessel: "intern_anfrage", titel: "Neue Anfrage", wann: "Kunde fragt einen Termin an", gruppe: "Hinweise ans Büro" },
-  { schluessel: "intern_absage", titel: "Kunde hat abgesagt", wann: "Kunde sagt über seinen Link ab", gruppe: "Hinweise ans Büro" },
-  { schluessel: "intern_vorschlag_ja", titel: "Vorschlag angenommen", wann: "Kunde nimmt den Gegenvorschlag an", gruppe: "Hinweise ans Büro" },
-  { schluessel: "intern_vorschlag_nein", titel: "Vorschlag abgelehnt", wann: "Kunde lehnt den Gegenvorschlag ab", gruppe: "Hinweise ans Büro" },
-  { schluessel: "intern_bewerbung", titel: "Neue Bewerbung", wann: "Bewerbung über die Website", gruppe: "Hinweise ans Büro" },
-  { schluessel: "intern_krank", titel: "Krankmeldung", wann: "Mitarbeiter meldet sich in der Team-App krank", gruppe: "Hinweise ans Büro" },
-  { schluessel: "intern_antrag", titel: "Urlaubsantrag", wann: "Mitarbeiter beantragt Urlaub oder frei", gruppe: "Hinweise ans Büro" },
-  { schluessel: "intern_widerruf", titel: "Widerruf eingegangen", wann: "Kunde widerruft über die Website", gruppe: "Hinweise ans Büro" },
+export const MAIL_VORLAGEN: { schluessel: MailVorlage; titel: string; wann: string; gruppe: (typeof MAIL_GRUPPEN)[number]; wie: MailAusloeser; schalter?: MailSchalter }[] = [
+  { schluessel: "termin_eingang", titel: "Anfrage erhalten", wann: "Kunde fragt online einen Termin an, Wunschzeit frei", gruppe: "Termine", wie: "automatisch", schalter: "eingang" },
+  { schluessel: "termin_eingang_eng", titel: "Anfrage erhalten, Zeit knapp", wann: "Kunde fragt online an, Wunschzeit ist schon belegt", gruppe: "Termine", wie: "automatisch", schalter: "eingang" },
+  { schluessel: "termin_gegenvorschlag", titel: "Gegenvorschlag", wann: "Büro schlägt eine andere Zeit vor", gruppe: "Termine", wie: "ablauf" },
+  { schluessel: "termin_bestaetigt", titel: "Termin bestätigt", wann: "Anfrage angenommen oder Auftrag eingeplant (mit Kalenderdatei)", gruppe: "Termine", wie: "ablauf" },
+  { schluessel: "termin_verschoben", titel: "Termin verschoben", wann: "Bestätigter Termin bekommt eine neue Zeit", gruppe: "Termine", wie: "ablauf" },
+  { schluessel: "termin_abgelehnt", titel: "Anfrage abgelehnt", wann: "Büro lehnt eine Anfrage ab", gruppe: "Termine", wie: "ablauf" },
+  { schluessel: "termin_zeit_abgelehnt", titel: "Zeit abgelehnt, Auftrag bleibt", wann: "Zeit für einen erteilten Auftrag klappt nicht", gruppe: "Termine", wie: "ablauf" },
+  { schluessel: "termin_zeit_abgesagt", titel: "Termin abgesagt, Auftrag bleibt", wann: "Nur der Termin wird abgesagt, der Auftrag bleibt", gruppe: "Termine", wie: "ablauf" },
+  { schluessel: "termin_storniert", titel: "Termin abgesagt", wann: "Termin wird abgesagt", gruppe: "Termine", wie: "ablauf" },
+  { schluessel: "termin_erinnerung", titel: "Erinnerung am Vortag", wann: "Am Tag vor dem Termin", gruppe: "Termine", wie: "automatisch", schalter: "erinnerung" },
+  { schluessel: "termin_abholung", titel: "Abholtermin", wann: "Auto ist fertig, Büro oder Inhaber schickt die Zeit zum Abholen (mit Kalenderdatei)", gruppe: "Termine", wie: "knopf" },
+  { schluessel: "termin_anzahlung", titel: "Anzahlung", wann: "Steht in der Bestätigung eines Online-Termins, wenn eine Anzahlung verlangt ist (Einstellungen → Anzahlung)", gruppe: "Termine", wie: "ablauf" },
+  { schluessel: "zahlung_eingang", titel: "Zahlung erhalten", wann: "Kunde hat online angezahlt oder vorab bezahlt (AGB und Widerrufsbelehrung hängt die App an)", gruppe: "Termine", wie: "pflicht" },
+  { schluessel: "widerruf_eingang", titel: "Widerruf erhalten", wann: "Kunde widerruft über „Vertrag widerrufen“ auf der Website (Inhalt und Eingangszeit hängt die App an)", gruppe: "Termine", wie: "pflicht" },
+  { schluessel: "fahrzeugschein_anfrage", titel: "Bitte um den Fahrzeugschein", wann: "Büro klickt am Fahrzeug auf „Fahrzeugschein anfordern“", gruppe: "Termine", wie: "knopf" },
+  { schluessel: "konto_code", titel: "Anmeldecode Kundenkonto", wann: "Kunde meldet sich im Kundenkonto an", gruppe: "Termine", wie: "pflicht" },
+  { schluessel: "konto_mitarbeiter", titel: "Kundenkonto mit Mitarbeiteradresse", wann: "Jemand fordert einen Kundenkonto-Code für eine Adresse aus dem Team an", gruppe: "Termine", wie: "pflicht" },
+  { schluessel: "auftrag_freigabe", titel: "Auftrag zur Freigabe", wann: "Werkstattauftrag an den Kunden, noch nicht erteilt", gruppe: "Werkstattauftrag", wie: "knopf" },
+  { schluessel: "auftrag_kopie", titel: "Auftrag (Kopie)", wann: "Erteilter Werkstattauftrag wird erneut gesendet", gruppe: "Werkstattauftrag", wie: "knopf" },
+  { schluessel: "auftrag_bestaetigung", titel: "Auftragsbestätigung", wann: "Kunde hat den Auftrag erteilt", gruppe: "Werkstattauftrag", wie: "pflicht" },
+  { schluessel: "kostenvoranschlag", titel: "Kostenvoranschlag", wann: "Kostenvoranschlag wird gesendet", gruppe: "Belege", wie: "knopf" },
+  { schluessel: "rechnung", titel: "Rechnung", wann: "Rechnung wird gesendet", gruppe: "Belege", wie: "knopf" },
+  { schluessel: "rechnung_korrektur", titel: "Berichtigte Rechnung", wann: "Korrektur einer Rechnung wird gesendet", gruppe: "Belege", wie: "knopf" },
+  { schluessel: "rechnung_storno", titel: "Stornorechnung", wann: "Stornorechnung wird gesendet", gruppe: "Belege", wie: "knopf" },
+  { schluessel: "bewertung", titel: "Bitte um Bewertung", wann: "Nach einem erledigten Termin, einmal im Jahr, nur mit Einwilligung", gruppe: "Erinnerungen", wie: "automatisch", schalter: "bewertung" },
+  { schluessel: "radwechsel", titel: "Radwechsel", wann: "Zu Saisonbeginn an Kunden mit eingelagerten Rädern, nur mit Einwilligung", gruppe: "Erinnerungen", wie: "automatisch", schalter: "saison" },
+  { schluessel: "hu", titel: "HU steht an", wann: "Vor dem Monat, in dem die Hauptuntersuchung fällig ist (am Fahrzeug eingetragen), nur mit Einwilligung", gruppe: "Erinnerungen", wie: "automatisch", schalter: "hu" },
+  { schluessel: "inspektion", titel: "Service vielleicht fällig", wann: "Eine Weile nach dem letzten erledigten Termin des Fahrzeugs, wenn nichts Neues geplant ist, nur mit Einwilligung", gruppe: "Erinnerungen", wie: "automatisch", schalter: "inspektion" },
+  { schluessel: "bewerbung", titel: "Bewerbung erhalten", wann: "An Bewerber nach dem Absenden", gruppe: "Karriere", wie: "intern" },
+  { schluessel: "datev", titel: "Monatsversand", wann: "Am Monatsanfang an den Steuerberater (Einstellungen → Buchhaltung)", gruppe: "Steuerberater", wie: "intern" },
+  { schluessel: "intern_anfrage", titel: "Neue Anfrage", wann: "Kunde fragt einen Termin an", gruppe: "Hinweise ans Büro", wie: "intern" },
+  { schluessel: "intern_absage", titel: "Kunde hat abgesagt", wann: "Kunde sagt über seinen Link ab", gruppe: "Hinweise ans Büro", wie: "intern" },
+  { schluessel: "intern_vorschlag_ja", titel: "Vorschlag angenommen", wann: "Kunde nimmt den Gegenvorschlag an", gruppe: "Hinweise ans Büro", wie: "intern" },
+  { schluessel: "intern_vorschlag_nein", titel: "Vorschlag abgelehnt", wann: "Kunde lehnt den Gegenvorschlag ab", gruppe: "Hinweise ans Büro", wie: "intern" },
+  { schluessel: "intern_bewerbung", titel: "Neue Bewerbung", wann: "Bewerbung über die Website", gruppe: "Hinweise ans Büro", wie: "intern" },
+  { schluessel: "intern_krank", titel: "Krankmeldung", wann: "Mitarbeiter meldet sich in der Team-App krank", gruppe: "Hinweise ans Büro", wie: "intern" },
+  { schluessel: "intern_antrag", titel: "Urlaubsantrag", wann: "Mitarbeiter beantragt Urlaub oder frei", gruppe: "Hinweise ans Büro", wie: "intern" },
+  { schluessel: "intern_widerruf", titel: "Widerruf eingegangen", wann: "Kunde widerruft über die Website", gruppe: "Hinweise ans Büro", wie: "intern" },
 ];
 
 export const MAIL_STANDARD: Record<MailVorlage, MailText> = {
@@ -135,8 +152,8 @@ export const MAIL_STANDARD: Record<MailVorlage, MailText> = {
     text: "Hallo {name},\n\nIhr Termin am {datum} um {uhrzeit} Uhr für {leistung} ist abgesagt.",
   },
   termin_erinnerung: {
-    betreff: "Erinnerung: Abgabe Ihres Autos morgen um {uhrzeit} Uhr",
-    text: "Hallo {name},\n\nwir möchten Sie kurz an Ihren Termin erinnern: Morgen, {datum}, um {uhrzeit} Uhr bringen Sie Ihr Auto für {leistung} zu uns.\n\nSie finden uns in der {adresse}. {anfahrt}",
+    betreff: "Erinnerung: Abgabe Ihres Autos {tag} um {uhrzeit} Uhr",
+    text: "Hallo {name},\n\nwir möchten Sie kurz an Ihren Termin erinnern: Am {datum} um {uhrzeit} Uhr bringen Sie Ihr Auto für {leistung} zu uns.\n\nSie finden uns in der {adresse}. {anfahrt}",
   },
   termin_abholung: {
     betreff: "Ihr Auto ist fertig: Abholung {abholung}",
@@ -209,6 +226,16 @@ export const MAIL_STANDARD: Record<MailVorlage, MailText> = {
     betreff: "Zeit für die {reifen}",
     text: "Hallo {name},\n\nbald ist es wieder Zeit für die {reifen}. Ihre {raeder} {fuer_fahrzeug} liegen bei uns bereit.",
   },
+  hu: {
+    betreff: "Im {hu_monat} steht die HU an",
+    text: "Hallo {name},\n\nbei Ihrem Fahrzeug ({fahrzeug}) ist laut unseren Unterlagen im {hu_monat} die Hauptuntersuchung fällig. Damit es bei der Prüfung keine Überraschung gibt, schauen wir uns Ihr Auto gerne vorher an und bringen es in Ordnung.",
+    schluss: "Oder rufen Sie uns einfach an: {telefon}",
+  },
+  inspektion: {
+    betreff: "Ist bei Ihrem Auto bald ein Service fällig?",
+    text: "Hallo {name},\n\nIhr letzter Besuch bei uns war {letzter_besuch}. Es kann sein, dass bei Ihrem Fahrzeug ({fahrzeug}) bald eine Inspektion oder ein Ölwechsel fällig ist. Genau steht es im Serviceheft oder in der Anzeige im Auto.",
+    schluss: "War Ihr Auto inzwischen schon zum Service, ist diese Mail einfach erledigt.",
+  },
   bewerbung: {
     betreff: "Ihre Bewerbung bei {firma}",
     text: "Hallo {name},\n\nvielen Dank für Ihre Bewerbung als {stelle}. Wir haben sie erhalten und melden uns in den nächsten Tagen telefonisch bei Ihnen.",
@@ -256,6 +283,9 @@ export const MAIL_PLATZHALTER: [string, string][] = [
   ["storniert", "Satz, welche Rechnung storniert wird"],
   ["reifen", "Winterreifen oder Sommerreifen"],
   ["raeder", "Winterräder oder Sommerräder"],
+  ["hu_monat", "Monat der Hauptuntersuchung, z. B. „März 2027“"],
+  ["letzter_besuch", "Wann der letzte erledigte Termin war, z. B. „im Dezember 2025“"],
+  ["tag", "„heute“, „morgen“, „übermorgen“ oder „am Montag, 1. Dezember“, vom Versand aus gesehen"],
   ["stelle", "Stelle der Bewerbung"],
   ["monat", "Monat des Versands an den Steuerberater"],
   ["anzahl", "Anzahl der Rechnungen im Monat"],
@@ -282,7 +312,7 @@ export const MAIL_PLATZHALTER_JE: Record<MailVorlage, string[]> = {
   termin_zeit_abgelehnt: TERMIN,
   termin_zeit_abgesagt: TERMIN,
   termin_storniert: TERMIN,
-  termin_erinnerung: TERMIN,
+  termin_erinnerung: [...TERMIN, "tag"],
   termin_abholung: [...TERMIN, "abholung"],
   termin_anzahlung: [...TERMIN, "betrag", "zahlbar_bis", "frist"],
   zahlung_eingang: [...TERMIN, "betrag"],
@@ -299,6 +329,8 @@ export const MAIL_PLATZHALTER_JE: Record<MailVorlage, string[]> = {
   rechnung_storno: [...BELEG, "storniert"],
   bewertung: ["name", "leistung", ...ALLGEMEIN],
   radwechsel: ["name", "reifen", "raeder", "fuer_fahrzeug", ...ALLGEMEIN],
+  hu: ["name", "fahrzeug", "fuer_fahrzeug", "hu_monat", ...ALLGEMEIN],
+  inspektion: ["name", "fahrzeug", "fuer_fahrzeug", "letzter_besuch", ...ALLGEMEIN],
   bewerbung: ["name", "stelle", ...ALLGEMEIN],
   datev: ["monat", "anzahl", ...ALLGEMEIN],
   intern_anfrage: ["leistung", "belegt", "name", "datum", "uhrzeit", "firma"],

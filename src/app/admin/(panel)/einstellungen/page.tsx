@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AutoFormular, Ausblenden, Formular, Senden } from "@/components/admin/formular";
+import { AutomatischeMails } from "@/components/admin/automatische-mails";
 import { Datenuebernahme } from "@/components/admin/datenuebernahme";
 import { EinstellungenSuche } from "@/components/admin/einstellungen-suche";
 import { alleFrueherenRechnungen } from "@/lib/altbestand/daten";
@@ -9,12 +10,10 @@ import { MailEinstellungen } from "@/components/admin/mail-einstellungen";
 import { NummernkreisFormular } from "@/components/admin/nummernkreis";
 import { NutzungBereich } from "@/components/admin/nutzung";
 import { SystemcheckBereich } from "@/components/admin/systemcheck";
-import { TaktStatus } from "@/components/admin/takt-status";
 import { Abschnitt, Auswahl, Feld, GruppenLeiste, Kopf, Leer, Marke, Schalter, Tabelle, Textfeld } from "@/components/admin/ui";
 import {
   apiSchluesselAnlegen,
   apiSchluesselWiderrufen,
-  automatikSpeichern,
   benachrichtigungSpeichern,
   buchungSpeichern,
   datevSpeichern,
@@ -22,7 +21,6 @@ import {
   kundenkontoSpeichern,
   fehlerErledigt,
   firmaSpeichern,
-  mailTexteSpeichern,
   moduleSpeichern,
   rechnungEinstellungen,
   rechtstexteSpeichern,
@@ -46,7 +44,6 @@ import { loeschHindernisse } from "@/lib/mitarbeiter";
 import { personAktivieren, personLoeschen } from "@/lib/aktionen/team";
 import { db, DbFehler, dbRoh } from "@/lib/supabase/admin";
 import { berlinDatum } from "@/lib/zeit";
-import { MAIL_FELDER, MAIL_GRUPPEN, MAIL_PLATZHALTER, MAIL_PLATZHALTER_JE, MAIL_STANDARD, MAIL_VORLAGEN } from "@/lib/email/texte";
 import { WHATSAPP_PLATZHALTER, WHATSAPP_STANDARD, WHATSAPP_VORLAGEN } from "@/lib/whatsapp";
 
 export const metadata = { title: "Einstellungen" };
@@ -62,7 +59,9 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
   // Am Handy wie die Einstellungen am iPhone: ohne gewählten Bereich nur die Liste, mit Bereich nur sein Inhalt
   // und „← Einstellungen“. Ab xl stehen Liste und Inhalt nebeneinander, ohne Wahl mit dem ersten Bereich.
   const gewaehlt = Boolean(sp.bereich);
-  const bereich = alles ? (sp.bereich ?? "firma") : konten && sp.bereich === "konten" ? "konten" : "preise";
+  // „automatik“ ist in „Automatische Mails“ aufgegangen; alte Links (Push, Mails, Lesezeichen) landen dort.
+  const gefragt = sp.bereich === "automatik" ? "mailtexte" : sp.bereich;
+  const bereich = alles ? (gefragt ?? "firma") : konten && gefragt === "konten" ? "konten" : "preise";
   const [e, offeneFehler] = await Promise.all([einstellungen(), alles ? offeneFehlerAnzahl() : 0]);
   const sieht = (k: string) => alles || k === "preise" || (k === "konten" && konten);
   const gruppen = GRUPPEN.map(([titel, bereiche]) => ({
@@ -247,26 +246,6 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
 
       {bereich === "rechnung" ? <RechnungBereich /> : null}
 
-      {bereich === "automatik" ? (
-        <Abschnitt titel="Automatik">
-          <div className="mb-6">
-            <TaktStatus />
-          </div>
-          <AutoFormular aktion={automatikSpeichern} className="grid gap-6">
-            <Schalter label="Erinnerung 24 Stunden vor dem Termin" name="erinnerung" an={e.automatik.erinnerung.aktiv} hilfe="Mail an den Kunden mit Anfahrt und Absagelink" />
-            <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_12rem]">
-              <Schalter label="Nach dem Termin um eine Google-Bewertung bitten" name="bewertung" an={e.automatik.bewertung.aktiv} hilfe="Einmal pro Kunde und Jahr, nur nach „Erledigt“ und nur an Kunden mit Einwilligung in Erinnerungen (Kundenbildschirm oder Kundenakte). Link aus Firma → Google-Bewertungen." />
-              <Feld label="Stunden nach dem Termin" name="stundenNach" wert={e.automatik.bewertung.stundenNach} inputMode="numeric" />
-            </div>
-            <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_8rem_8rem]">
-              <Schalter label="Reifen-Saison-Mail an Kunden mit eingelagerten Rädern" name="saison" an={e.automatik.saison.aktiv} hilfe="Mit Link zur Terminanfrage für den Radwechsel, nur an Kunden mit Einwilligung in Erinnerungen" />
-              <Feld label="Frühjahr (MM-TT)" name="fruehjahr" wert={e.automatik.saison.fruehjahr} />
-              <Feld label="Herbst (MM-TT)" name="herbst" wert={e.automatik.saison.herbst} />
-            </div>
-          </AutoFormular>
-        </Abschnitt>
-      ) : null}
-
       {bereich === "buchhaltung" ? (
         <Abschnitt titel="DATEV" aktion={<span className="text-sm text-grau">Monatsversand an den Steuerberater</span>}>
           <AutoFormular aktion={datevSpeichern} className="grid gap-3 sm:grid-cols-3">
@@ -293,61 +272,7 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
 
       {bereich === "mail" ? <MailEinstellungen b={b} /> : null}
 
-      {bereich === "mailtexte" ? (
-        <AutoFormular aktion={mailTexteSpeichern} className="grid max-w-3xl">
-          <Abschnitt titel="Mailtexte" aktion={<span className="text-sm text-grau">Alle Mails, die die App von sich aus verschickt.</span>}>
-            <p className="mb-4 text-sm text-grau">
-              Die Mails gehen als schlichte Textmail raus, wie von Hand geschrieben. Termin, Betrag, Nummer und Fahrzeug stehen über die Wörter in geschweiften Klammern im Text, die App füllt sie beim Senden; fehlt ein Wert, fällt das Wort weg. Links, Anhänge und Pflichtangaben (Widerruf, AGB, Abmelden, E-Rechnung) setzt die App selbst dazu. Ein leeres Feld setzt den Standardtext zurück.
-            </p>
-            <p className="text-sm text-grau">
-              Gruß und Signatur kommen aus{" "}
-              <Link href="/admin/einstellungen?bereich=mail#signatur" className="underline">
-                Einstellungen → E-Mail → Signatur
-              </Link>
-              , unterschrieben wird mit dem Namen des Inhabers. Hinweise ans Büro gehen ohne Signatur.
-            </p>
-          </Abschnitt>
-          {MAIL_GRUPPEN.map((gruppe) => (
-            <Abschnitt key={gruppe} titel={gruppe}>
-              <div className="grid">
-                {MAIL_VORLAGEN.filter((v) => v.gruppe === gruppe).map((v) => {
-                  const standard = MAIL_STANDARD[v.schluessel];
-                  const eigen = e.mailTexte.vorlagen[v.schluessel] ?? {};
-                  return (
-                    <details key={v.schluessel} id={`mail-${v.schluessel}`} className="border-b border-linie py-3 last:border-b-0">
-                      <summary className="cursor-pointer">
-                        <span className="font-semibold">{v.titel}</span>
-                        {MAIL_FELDER.some((f) => standard[f.feld] !== undefined && eigen[f.feld]) ? <span className="ml-2 text-sm text-grau">angepasst</span> : null}
-                        <span className="block text-sm text-grau">{v.wann}</span>
-                      </summary>
-                      <div className="mt-3 grid gap-3">
-                        {MAIL_FELDER.filter((f) => standard[f.feld] !== undefined).map((f) =>
-                          f.zeilen === 1 ? (
-                            <Feld key={f.feld} label={f.titel} name={`${v.schluessel}.${f.feld}`} wert={eigen[f.feld] || standard[f.feld]} />
-                          ) : (
-                            <Textfeld key={f.feld} label={f.titel} name={`${v.schluessel}.${f.feld}`} wert={eigen[f.feld] || standard[f.feld]} zeilen={f.zeilen} />
-                          ),
-                        )}
-                        <p className="text-sm text-grau">Platzhalter: {MAIL_PLATZHALTER_JE[v.schluessel].map((k) => `{${k}}`).join(", ")}</p>
-                      </div>
-                    </details>
-                  );
-                })}
-              </div>
-            </Abschnitt>
-          ))}
-          <Abschnitt titel="Platzhalter">
-            <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[9rem_minmax(0,1fr)]">
-              {MAIL_PLATZHALTER.map(([k, t]) => (
-                <div key={k} className="contents">
-                  <dt className="font-semibold">{`{${k}}`}</dt>
-                  <dd className="text-grau">{t}</dd>
-                </div>
-              ))}
-            </dl>
-          </Abschnitt>
-        </AutoFormular>
-      ) : null}
+      {bereich === "mailtexte" ? <AutomatischeMails e={e} /> : null}
 
       {bereich === "whatsapp" ? (
         <Abschnitt titel="WhatsApp-Texte" aktion={<span className="text-sm text-grau">Werkstatt-App: Termin, Kostenvoranschlag, Rechnung.</span>}>
@@ -408,7 +333,7 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
 }
 
 /** Bereiche, deren Formulare sich selbst speichern (`AutoFormular`); dort steht ein Hinweis über dem Inhalt. */
-const SELBST_GESPEICHERT = new Set<string>(["firma", "zeiten", "buchung", "kundenkonto", "formulare", "rechnung", "automatik", "buchhaltung", "benachrichtigung", "mail", "mailtexte", "whatsapp", "module", "recht", "nutzung"]);
+const SELBST_GESPEICHERT = new Set<string>(["firma", "zeiten", "buchung", "kundenkonto", "formulare", "rechnung", "buchhaltung", "benachrichtigung", "mail", "mailtexte", "whatsapp", "module", "recht", "nutzung"]);
 
 /** Firmendaten in Kästen: [Titel, wo die Angaben erscheinen, Felder]. Alle in einem Formular (`firmaSpeichern` liest alle). */
 const FIRMA_KAESTEN = [

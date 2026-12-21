@@ -123,10 +123,20 @@ export type Einstellungen = {
     /** Empfänger für „Neue Anfrage“, „Neue Bewerbung“; leer = Firmen-E-Mail */
     emails: string[];
   };
+  /**
+   * Automatische Mails an Kunden (Einstellungen → Automatische Mails) und DATEV-Versand (Buchhaltung). Werbliche
+   * Mails (Bewertung, Saison, HU, Service) gehen nur an Kunden mit Einwilligung in Erinnerungen.
+   */
   automatik: {
-    erinnerung: { aktiv: boolean };
+    /** „Anfrage erhalten“ gleich nach einer Online-Anfrage */
+    eingang: { aktiv: boolean };
+    erinnerung: { aktiv: boolean; stundenVorher: number };
     bewertung: { aktiv: boolean; stundenNach: number };
     saison: { aktiv: boolean; fruehjahr: string; herbst: string };
+    /** So viele Tage vor dem 1. des HU-Monats (am Fahrzeug `hu_faellig`) */
+    hu: { aktiv: boolean; tageVorher: number };
+    /** So viele Monate nach dem letzten erledigten Termin des Fahrzeugs („es kann sein, dass …“) */
+    inspektion: { aktiv: boolean; monateNach: number };
     datev: {
       aktiv: boolean;
       email: string;
@@ -191,7 +201,7 @@ export type Einstellungen = {
   };
   /** Vorausgefüllte WhatsApp-Nachrichten der Werkstatt-App, je Anlass ein Text mit Platzhaltern. */
   whatsapp: Record<WhatsappVorlage, string>;
-  /** Texte der automatischen Mails (Einstellungen → Mailtexte); nur Abweichungen vom Standard */
+  /** Texte der automatischen Mails (Einstellungen → Automatische Mails); nur Abweichungen vom Standard */
   mailTexte: MailTexteEinstellung;
   /** Postfächer in der Anwendung (Einstellungen → E-Mail). Die Domain kommt aus MAIL_FROM (bei Resend verifiziert). */
   mail: {
@@ -309,9 +319,12 @@ export const STANDARD: Einstellungen = {
   standort: { nurVorOrt: false, ausNurVorOrt: false, lat: null, lng: null, radiusM: 150 },
   benachrichtigung: { emails: [] },
   automatik: {
-    erinnerung: { aktiv: true },
+    eingang: { aktiv: true },
+    erinnerung: { aktiv: true, stundenVorher: 24 },
     bewertung: { aktiv: true, stundenNach: 3 },
     saison: { aktiv: true, fruehjahr: "03-15", herbst: "10-01" },
+    hu: { aktiv: true, tageVorher: 28 },
+    inspektion: { aktiv: true, monateNach: 12 },
     datev: {
       aktiv: false,
       email: "",
