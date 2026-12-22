@@ -18,6 +18,21 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-22 · Zeiten: „Saldo gesamt“ stimmt nicht, sobald man in einen früheren Monat blättert
+
+- **Stand** offen
+- **Wo** `zeitkonto` (`src/lib/mitarbeiter.ts`), angezeigt in der Team-App unter „Zeiten“ und auf der Personenseite
+  unter „Zeiterfassung“.
+- **Was man sah** Im laufenden Monat Saldo gesamt +0:55 h, einen Monat zurückgeblättert −51:00 h, obwohl sich an den
+  Zeiten nichts geändert hat.
+- **Ursache** Die Stempelzeiten werden nur bis zum Ende des angezeigten Monats geladen (`lt("beginn", monatsende)`), das
+  Soll für „gesamt“ läuft aber immer bis gestern. In früheren Monaten fehlt deshalb alles Gestempelte danach.
+- **Behebung** noch keine. Vorschlag: bis zum späteren von Monatsende und heute laden, wie es `planPersonen` direkt
+  darüber schon macht.
+- **Muster** Zwei Werte werden verrechnet, sind aber für verschiedene Zeiträume geladen.
+- **Weitere Stellen** geprüft, dort laden und rechnen beide Seiten über denselben Zeitraum: `monatszeiten`,
+  `urlaubKonten`, Übersicht (Auslastung heute) und die Service-Erinnerung im Takt.
+
 ### 2026-12-22 · Kundenkonto legte leere Kunden in der Kartei an
 
 - **Stand** behoben
