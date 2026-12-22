@@ -35,7 +35,7 @@ export function KundeLoeschen({ kundeId, name, folgen }: { kundeId: string; name
 
   return (
     <>
-      <button type="button" onClick={() => dialog.current?.showModal()} className="knopf knopf-rahmen knopf-klein">Löschen</button>
+      <button type="button" onClick={() => dialog.current?.showModal()} className="knopf knopf-rahmen knopf-klein app:text-fehler">Löschen</button>
       <dialog ref={dialog} aria-labelledby="kunde-loeschen-titel" className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg bg-flaeche p-0 text-tinte shadow-xl backdrop:bg-tinte/40">
         <form action={ausfuehren} className="grid gap-4 p-5">
           <h2 id="kunde-loeschen-titel" className="text-lg font-semibold">{name} löschen?</h2>

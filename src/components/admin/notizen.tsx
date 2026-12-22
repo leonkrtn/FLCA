@@ -129,8 +129,9 @@ export function NotizZeile({ n, href, jetzt }: { n: Notiz; href: string; jetzt: 
 export function NotizKnoepfe({ n, gross = false, ausblenden = false }: { n: Notiz; gross?: boolean; ausblenden?: boolean }) {
   const klein = !gross;
   return (
-    <div className={`flex flex-wrap gap-2 ${gross ? "[&>form]:flex-1" : ""}`}>
-      <Formular aktion={notizErledigt.bind(null, n.id, !n.erledigt_am)} ausblenden={ausblenden}>
+    <div className={gross ? "knopfreihe" : "flex flex-wrap gap-2"}>
+      {/* Groß (Handy-Apps): „Erledigt“ über die volle Breite, die beiden Verschieben-Knöpfe darunter */}
+      <Formular aktion={notizErledigt.bind(null, n.id, !n.erledigt_am)} ausblenden={ausblenden} className={gross ? "basis-full" : ""}>
         <Senden art={n.erledigt_am ? "rahmen" : "dunkel"} klein={klein} className={gross ? "w-full" : ""} vorab={n.erledigt_am ? "Wieder offen" : "Erledigt"}>
           {n.erledigt_am ? "Wieder öffnen" : "Erledigt"}
         </Senden>

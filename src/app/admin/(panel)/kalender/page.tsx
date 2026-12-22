@@ -1,6 +1,8 @@
 import Link from "@/components/ort-link";
+import { Blaettern } from "@/components/admin/blaettern";
 import { HeuteInsBild } from "@/components/admin/heute-ins-bild";
 import { KalenderTag, type TagSpalte, type TagTermin } from "@/components/admin/kalender-tag";
+import { ReiterWahl } from "@/components/admin/reiter-wahl";
 import { Kopf } from "@/components/admin/ui";
 import { benutzerMitRecht } from "@/lib/auth";
 import { einstellungen, type Fenster } from "@/lib/einstellungen";
@@ -91,24 +93,18 @@ export default async function KalenderSeite({ searchParams }: { searchParams: Pr
     : ansicht.art === "woche" ? { ...ansicht, datum: plusTage(montag, 7 * n) }
     : { ...ansicht, datum: plusMonate(bezug, n) };
   const heuteAnsicht: KalenderAnsicht = ansicht.art === "tag" ? { art: "tag", datum: heute } : ansicht.art === "woche" ? { ...ansicht, datum: wochenbeginn(heute) } : { ...ansicht, datum: `${heute.slice(0, 7)}-01` };
-  const zurueckText = { tag: ["← Vortag", "Nächster →"], woche: ["← Vorher", "Nächste →"], monat: ["← Vormonat", "Nächster →"] }[ansicht.art];
+  const zurueckText = { tag: ["Vortag", "Nächster"], woche: ["Vorher", "Nächste"], monat: ["Vormonat", "Nächster"] }[ansicht.art];
   const termin = (id: string) => mitKal(`/admin/termine/${id}`, ansicht);
   const neuerTermin = (datum: string, uhr?: string) => mitKal(`/admin/termine/neu?datum=${datum}${uhr ? `&uhrzeit=${uhr}` : ""}`, ansicht);
 
   const ansichtLinks = (
-    <>
-      <nav aria-label="Ansicht" className="flex overflow-hidden rounded-md border border-linie bg-weiss text-sm font-semibold">
-        {umschalten.map(([a, text]) => (
-          <Link key={a.art} href={kalenderHref(a)} aria-current={a.art === ansicht.art ? "page" : undefined} className={`px-3 py-1.5 ${a.art === ansicht.art ? "bg-tinte text-weiss" : "hover:bg-boden"}`}>
-            {text}
-          </Link>
-        ))}
-      </nav>
-      <Link href={kalenderHref(blaettern(-1))} className="knopf knopf-rahmen knopf-klein">{zurueckText[0]}</Link>
-      <Link href={kalenderHref(heuteAnsicht)} className="knopf knopf-rahmen knopf-klein">Heute</Link>
-      <Link href={kalenderHref(blaettern(1))} className="knopf knopf-rahmen knopf-klein">{zurueckText[1]}</Link>
-      <Link href={neuerTermin(tagAnsicht ? bezug : fokus)} className="knopf knopf-dunkel knopf-klein">Termin eintragen</Link>
-    </>
+    <Blaettern
+      ansichten={umschalten.map(([a, text]) => ({ href: kalenderHref(a), text, aktiv: a.art === ansicht.art }))}
+      zurueck={{ href: kalenderHref(blaettern(-1)), text: zurueckText[0] }}
+      heute={{ href: kalenderHref(heuteAnsicht), text: "Heute" }}
+      weiter={{ href: kalenderHref(blaettern(1)), text: zurueckText[1] }}
+      aktion={{ href: neuerTermin(tagAnsicht ? bezug : fokus), text: "Termin eintragen" }}
+    />
   );
   // Merkt sich die Ansicht für „Kalender“ im Menü (je Tab, nur heute)
   const merken = <KalenderMerken href={kalenderHref(ansicht)} />;
@@ -196,22 +192,34 @@ export default async function KalenderSeite({ searchParams }: { searchParams: Pr
   const filterLink = (p?: string) => kalenderHref({ ...ansicht, person: p });
   const imFilter = personen.filter((p) => p.nimmtAuftraege || liste.some((t) => t.zugewiesen_an === p.id));
   const filterLeiste = imFilter.length ? (
-    <nav aria-label="Nach Mitarbeiter filtern" className="mb-3 flex flex-wrap gap-2 text-sm">
-      <Link href={filterLink()} aria-current={!filter ? "page" : undefined} className={`${!filter ? "bg-tinte text-weiss" : "bg-weiss"} rounded px-3 py-1.5 font-semibold`}>
-        Alle
-      </Link>
-      {imFilter.map((p) => (
-        <Link key={p.id} href={filterLink(p.id)} aria-current={filter === p.id ? "page" : undefined} className={`flex items-center gap-2 rounded px-3 py-1.5 font-semibold ${filter === p.id ? "bg-tinte text-weiss" : "bg-weiss"}`}>
-          <span className="inline-block size-3 rounded-sm" style={{ background: farbeVonPerson(p.id) }} />
-          {p.name}
+    <>
+      <ReiterWahl
+        label="Nach Mitarbeiter filtern"
+        className="mb-3 hidden app:max-md:block"
+        aktiv={filterLink(filter)}
+        eintraege={[
+          { href: filterLink(), text: "Alle Mitarbeiter" },
+          ...imFilter.map((p) => ({ href: filterLink(p.id), text: p.name })),
+          ...(aktiv ? [{ href: filterLink(OHNE), text: "Ohne Mitarbeiter" }] : []),
+        ]}
+      />
+      <nav aria-label="Nach Mitarbeiter filtern" className="mb-3 flex flex-wrap gap-2 text-sm app:max-md:hidden">
+        <Link href={filterLink()} aria-current={!filter ? "page" : undefined} className={`${!filter ? "bg-tinte text-weiss" : "bg-weiss"} rounded px-3 py-1.5 font-semibold`}>
+          Alle
         </Link>
-      ))}
-      {aktiv ? (
-        <Link href={filterLink(OHNE)} aria-current={filter === OHNE ? "page" : undefined} className={`rounded px-3 py-1.5 font-semibold ${filter === OHNE ? "bg-tinte text-weiss" : "bg-weiss"}`}>
-          Ohne Mitarbeiter
-        </Link>
-      ) : null}
-    </nav>
+        {imFilter.map((p) => (
+          <Link key={p.id} href={filterLink(p.id)} aria-current={filter === p.id ? "page" : undefined} className={`flex items-center gap-2 rounded px-3 py-1.5 font-semibold ${filter === p.id ? "bg-tinte text-weiss" : "bg-weiss"}`}>
+            <span className="inline-block size-3 rounded-sm" style={{ background: farbeVonPerson(p.id) }} />
+            {p.name}
+          </Link>
+        ))}
+        {aktiv ? (
+          <Link href={filterLink(OHNE)} aria-current={filter === OHNE ? "page" : undefined} className={`rounded px-3 py-1.5 font-semibold ${filter === OHNE ? "bg-tinte text-weiss" : "bg-weiss"}`}>
+            Ohne Mitarbeiter
+          </Link>
+        ) : null}
+      </nav>
+    </>
   ) : null;
   const farbe: Record<Art, string> = {
     bestaetigt: "text-tinte",

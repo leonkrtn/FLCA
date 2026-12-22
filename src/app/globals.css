@@ -241,6 +241,63 @@
       flex: 0 1 auto;
     }
   }
+  /* In den Handy-Apps am Telefon ein sauberes Raster: je zwei Knöpfe genau halb so breit. Passt eine Beschriftung
+     nicht in die Hälfte, bekommt der Knopf die ganze Zeile (fit-content), statt umzubrechen. */
+  @media (width < 40rem) {
+    .handy-app .knopfreihe > :not(.contents),
+    .handy-app .knopfreihe > .contents > * {
+      flex: 1 1 calc(50% - 0.25rem);
+      min-width: fit-content;
+    }
+    .handy-app .knopfreihe > form:not(.contents) {
+      display: grid;
+    }
+    /* Meldung eines durchgereichten Formulars: eigene Zeile unter den Knöpfen */
+    .handy-app .knopfreihe > .contents > p {
+      flex-basis: 100%;
+      min-width: 0;
+    }
+  }
+
+  /* Knopfzeile unter dem App-Kopf (<Aktionen>): eine Zeile, volle Breite, alle gleich hoch */
+  .aktionszeile {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .aktionszeile > * {
+    flex: 1 1 auto;
+  }
+  .aktionszeile > form {
+    display: grid;
+  }
+  .aktionszeile > .knopf,
+  .aktionszeile > form > .knopf {
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+    font-size: var(--text-sm);
+  }
+  .aktionszeile > .aktionen-mehr {
+    flex: 0 0 2.75rem;
+    padding-inline: 0;
+  }
+  /* Auf dem iPad nicht über den ganzen Bildschirm gezogen */
+  @media (width >= 48rem) {
+    .aktionszeile > * {
+      flex: 0 0 auto;
+    }
+  }
+  /* Blatt mit den weiteren Aktionen: dieselben Knöpfe als Zeilen. Knöpfe in einem Dialog darin (Kunde löschen) nicht. */
+  .aktionsblatt .knopf:not(dialog *) {
+    width: 100%;
+    min-height: 3.5rem;
+    justify-content: flex-start;
+    padding-inline: 1.25rem;
+    border: 0;
+    border-bottom: 1px solid var(--color-linie);
+    border-radius: 0;
+    font-size: 1rem;
+    text-align: left;
+  }
 
   .feld {
     display: block;

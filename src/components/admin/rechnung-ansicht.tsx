@@ -38,8 +38,9 @@ export function RechnungAnsicht({
   return (
     <div className="grid gap-6">
       <div className="knopfreihe knopfreihe-frei">
-        <DateiKnopf art="datei" href={pdfHref} className="knopf knopf-dunkel">PDF öffnen</DateiKnopf>
-        <DateiKnopf art="datei" href={`/admin/rechnungen/${r.id}/xml`} className="knopf knopf-rahmen">{xrechnung ? "XRechnung (XML)" : "E-Rechnung (XML)"}</DateiKnopf>
+        <DateiKnopf art="datei" href={pdfHref} className="knopf knopf-dunkel app:max-sm:basis-full">PDF öffnen</DateiKnopf>
+        {/* In der App steht die XML unten bei „E-Rechnung“: Unterwegs braucht sie kaum jemand, und hier zählt der Platz */}
+        <DateiKnopf art="datei" href={`/admin/rechnungen/${r.id}/xml`} className="knopf knopf-rahmen app:hidden">{xrechnung ? "XRechnung (XML)" : "E-Rechnung (XML)"}</DateiKnopf>
         {r.status === "gestellt" && r.storno_zu ? (
           // Offen ist ein Storno nur, wenn auf das Original gezahlt wurde: Dann geht Geld zurück an den Kunden.
           <Formular aktion={bezahltAktion.bind(null, r.id)} className="contents">
@@ -66,7 +67,10 @@ export function RechnungAnsicht({
         <dt className="text-grau">Empfänger</dt>
         <dd>{[r.empfaenger.firma, r.empfaenger.name].filter(Boolean).join(", ")}</dd>
         <dt className="text-grau">E-Rechnung</dt>
-        <dd>{xrechnung ? `XRechnung 3.0, Leitweg-ID ${r.empfaenger.leitweg_id}` : "ZUGFeRD / Factur-X (EN 16931), im PDF eingebettet"}</dd>
+        <dd>
+          {xrechnung ? `XRechnung 3.0, Leitweg-ID ${r.empfaenger.leitweg_id}` : "ZUGFeRD / Factur-X (EN 16931), im PDF eingebettet"}
+          <DateiKnopf art="datei" href={`/admin/rechnungen/${r.id}/xml`} className="hidden w-fit py-2 font-semibold underline app:block">XML-Datei öffnen</DateiKnopf>
+        </dd>
         <dt className="text-grau">Rechnungsdatum</dt>
         <dd>{datum(r.rechnungsdatum)}</dd>
         <dt className="text-grau">Fällig</dt>
