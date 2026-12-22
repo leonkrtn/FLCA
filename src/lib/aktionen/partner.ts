@@ -6,6 +6,7 @@ import { benutzerMitRecht } from "../auth";
 import { melden } from "../ereignisse";
 import { type Ergebnis, istEmail, ja, text } from "../forms";
 import { PARTNER_ROLLEN } from "../geraete/regeln";
+import { amOrt } from "../ort";
 import { sicher } from "../sicher";
 import { db } from "../supabase/admin";
 
@@ -48,7 +49,7 @@ export async function partnerAnlegen(_v: Ergebnis, fd: FormData): Promise<Ergebn
     ziel = zurueck.startsWith("/admin/") ? zurueck : `/admin/partner/${data!.id}`;
     return { status: "ok" };
   });
-  if (ziel) redirect(ziel);
+  if (ziel) redirect(await amOrt(ziel));
   return e;
 }
 
@@ -79,7 +80,7 @@ export async function partnerLoeschen(id: string, _v: Ergebnis, fd: FormData): P
     ziel = "/admin/partner";
     return { status: "ok" };
   });
-  if (ziel) redirect(ziel);
+  if (ziel) redirect(await amOrt(ziel));
   return e;
 }
 

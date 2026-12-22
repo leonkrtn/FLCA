@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { Marke } from "@/components/admin/ui";
 import { Karte, MobilKopf } from "@/components/mobil/teile";
 import { HerkunftMerken } from "@/components/mobil/zurueck";
@@ -63,7 +63,7 @@ export default async function Team() {
           <Karte key={p.id}>
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="truncate font-semibold">{p.name}</p>
+                <Link href={`/app/mitarbeiter/${p.id}`} className="block truncate font-semibold" data-nutzung="Person öffnen">{p.name}</Link>
                 <p className="mt-0.5"><Marke ton={p.stand.ton}><span className="zahlen">{p.stand.text}</span></Marke></p>
                 {p.auftrag ? (
                   <Link href={`/app/termine/${p.auftrag.id}`} className="mt-1 block truncate text-sm underline" data-nutzung="Laufender Auftrag">arbeitet an {p.auftrag.text}</Link>
@@ -71,13 +71,13 @@ export default async function Team() {
                   <p className="mt-1 text-sm text-grau">{p.termine === 1 ? "1 Termin heute" : `${p.termine} Termine heute`}</p>
                 ) : null}
                 {/* Korrigieren geht nur in der Zeiterfassung der Person */}
-                {p.vermerk ? <Link href={`/admin/mitarbeiter/${p.id}?bereich=zeiterfassung`} className="mt-1 block text-sm underline" data-nutzung="Vermerk am Zeiteintrag">{p.vermerk}</Link> : null}
+                {p.vermerk ? <Link href={`/app/mitarbeiter/${p.id}?bereich=zeiterfassung`} className="mt-1 block text-sm underline" data-nutzung="Vermerk am Zeiteintrag">{p.vermerk}</Link> : null}
               </div>
               {p.telefon ? <a href={telHref(p.telefon)} className="knopf knopf-rahmen knopf-klein shrink-0" data-nutzung="Mitarbeiter anrufen" aria-label={`${p.name} anrufen`}>Anrufen</a> : null}
             </div>
           </Karte>
         ))}
-        {!personen.length ? <p className="px-2 py-4 text-grau">Noch niemand mit Arbeitszeiten. Eintragen geht in der Verwaltung unter Mitarbeiter.</p> : null}
+        {!personen.length ? <p className="px-2 py-4 text-grau">Noch niemand mit Arbeitszeiten. Eintragen geht unter „Alle Mitarbeiter“.</p> : null}
 
         {termine.length ? (
           <>
@@ -111,7 +111,7 @@ export default async function Team() {
             </Karte>
           </>
         ) : null}
-        <Link href="/admin/mitarbeiter" className="px-2 py-3 text-sm text-grau underline">Arbeitszeiten und Personen in der Verwaltung</Link>
+        <Link href="/app/mitarbeiter" className="knopf knopf-rahmen mt-2 w-full">Alle Mitarbeiter, Arbeitszeiten, Urlaub</Link>
       </div>
     </>
   );

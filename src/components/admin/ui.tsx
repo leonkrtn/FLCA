@@ -1,31 +1,7 @@
 import { AuswahlFeld } from "@/components/auswahl-feld";
-import Link from "next/link";
+import Link from "@/components/ort-link";
 
-/**
- * Seitenkopf im Admin: Titel links, Aktionen rechts. Der Titel steht immer in einer Zeile mit fester
- * Höhe (zu lange Titel werden gekürzt) und so hoch wie ein Knopf daneben, damit der Inhalt darunter auf jeder Seite an derselben Stelle beginnt.
- */
-export function Kopf({ titel, unter, children, zurueck }: { titel: string; unter?: React.ReactNode; children?: React.ReactNode; zurueck?: { href: string; text: string } }) {
-  return (
-    <div className="mb-6 md:mb-8">
-      {zurueck ? (
-        <Link href={zurueck.href} className="mb-3 inline-block text-sm text-grau hover:text-tinte">
-          ← {zurueck.text}
-        </Link>
-      ) : null}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        {/* Mindestbreite: Wird es eng (Handy), rücken die Knöpfe in die nächste Zeile, statt den Titel abzuschneiden. */}
-        <h1 className="schmal flex h-12 min-w-[min(100%,16rem)] flex-1 items-center">
-          <span className="truncate text-3xl leading-none md:text-4xl" title={titel}>
-            {titel}
-          </span>
-        </h1>
-        {children ? <div className="flex flex-wrap gap-2">{children}</div> : null}
-      </div>
-      {unter ? <div className="mt-1 text-grau">{unter}</div> : null}
-    </div>
-  );
-}
+export { Kopf } from "./kopf";
 
 /**
  * Kasten mit Überschrift. Die Kopfzeile ist immer gleich hoch, auch mit einem kleinen Knopf rechts.
@@ -244,10 +220,15 @@ export function Schalter({ label, name, an, hilfe, zeile = false }: { label: str
   );
 }
 
-/** Tabelle: Zahlenspalten rechtsbündig mit gleich breiten Ziffern (Klasse „zahl“ an th und td). */
-export function Tabelle({ kopf, children }: { kopf: (string | { text: string; zahl?: boolean })[]; children: React.ReactNode }) {
+/**
+ * Tabelle: Zahlenspalten rechtsbündig mit gleich breiten Ziffern (Klasse „zahl“ an th und td). `liste`: In der
+ * Werkstatt-App steht am Handy jede Zeile als Eintrag untereinander statt seitlich zu schieben (globals.css), der erste
+ * Link öffnet die ganze Zeile. Dort fehlt der Tabellenkopf; was ohne ihn unklar wäre, bekommt mit `vor` ein Wort davor.
+ */
+export function Tabelle({ kopf, liste, children }: { kopf: (string | { text: string; zahl?: boolean; vor?: string })[]; liste?: boolean; children: React.ReactNode }) {
+  const vor = Object.fromEntries(kopf.flatMap((k, i) => (typeof k === "object" && k.vor ? [[`--vor-${i + 1}`, `"${k.vor} "`]] : []))) as React.CSSProperties;
   return (
-    <div className="-mx-4 quer-scrollen md:mx-0">
+    <div className={`-mx-4 quer-scrollen md:mx-0 ${liste ? "zeilenliste" : ""}`} style={liste ? vor : undefined}>
       <table className="w-full min-w-[640px] border-collapse text-sm">
         <thead>
           <tr className="border-b-2 border-tinte text-left">

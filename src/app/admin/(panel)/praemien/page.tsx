@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { OffenePraemie } from "@/components/admin/einloesung-knoepfe";
 import { Formular, Senden } from "@/components/admin/formular";
 import { Abschnitt, Auswahl, Feld, Kopf, Leer, Schalter } from "@/components/admin/ui";

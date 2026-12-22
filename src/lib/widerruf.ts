@@ -129,6 +129,6 @@ async function bueroBenachrichtigen(eingabe: { name: string; vertrag: string; em
   const an = e.benachrichtigung.emails.length ? e.benachrichtigung.emails : [e.firma.email];
   await Promise.all([
     mailer().senden({ an, betreff, text, antwortAn: eingabe.email }),
-    pushSenden({ rollen: ["inhaber", "buero"] }, { titel: betreff, text: eingabe.vertrag, url: termin ? `/app/termine/${termin.id}` : "/admin", tag: `widerruf-${termin?.id ?? eingang}` }),
+    pushSenden({ rollen: ["inhaber", "buero"] }, { titel: betreff, text: eingabe.vertrag, url: termin ? `/app/termine/${termin.id}` : "/app", tag: `widerruf-${termin?.id ?? eingang}` }),
   ]);
 }

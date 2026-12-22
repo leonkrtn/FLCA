@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import type { Fenster } from "@/lib/einstellungen";
 import { berlinUhrzeit, minuten } from "@/lib/zeit";
 

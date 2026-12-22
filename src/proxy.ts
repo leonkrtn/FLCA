@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
+import { appPfad, istHandy } from "./lib/app-pfad";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
@@ -44,6 +45,17 @@ export async function proxy(request: NextRequest) {
     login.pathname = konto ? "/konto/anmelden" : "/login";
     login.search = `?weiter=${encodeURIComponent(pfad + request.nextUrl.search)}`;
     return NextResponse.redirect(login);
+  }
+  // Am Handy gibt es statt der Verwaltung die Werkstatt-App: Links aus Mails, alte Lesezeichen und der Start nach dem
+  // Login landen dort auf derselben Seite. PDFs, Exporte und Server Actions unter /admin laufen weiter wie bisher.
+  if (request.method === "GET" && pfad.startsWith("/admin") && istHandy(request.headers.get("user-agent"))) {
+    const app = appPfad(pfad + request.nextUrl.search);
+    if (app) {
+      const umleitung = NextResponse.redirect(new URL(app, request.url));
+      // Eine gerade erneuerte Anmeldung darf mit der Umleitung nicht verloren gehen
+      for (const cookie of response.cookies.getAll()) umleitung.cookies.set(cookie);
+      return umleitung;
+    }
   }
   return response;
 }

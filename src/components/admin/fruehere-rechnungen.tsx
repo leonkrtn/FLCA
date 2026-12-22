@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import type { FruehereRechnung } from "@/lib/altbestand/daten";
 import type { MitFassungen } from "@/lib/altbestand/fassungen";
 import { datum, euro } from "@/lib/format";

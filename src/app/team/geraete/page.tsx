@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { notFound } from "next/navigation";
 import { GeraetKarte, PflegeKarte } from "@/components/geraete/mobil";
 import { Scanner } from "@/components/geraete/scanner";

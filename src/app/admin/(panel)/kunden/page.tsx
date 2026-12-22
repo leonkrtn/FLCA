@@ -1,5 +1,5 @@
 import { PRO_SEITE, seiteVon, Seitennavigation } from "@/components/admin/seitennavigation";
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { Formular, Senden } from "@/components/admin/formular";
 import { Abschnitt, Feld, Kopf, Leer, Tabelle } from "@/components/admin/ui";
 import { kundeSpeichern } from "@/lib/aktionen/kunden";
@@ -39,7 +39,7 @@ export default async function KundenListe({ searchParams }: { searchParams: Prom
       </form>
       {kunden.length ? (
         <div className="bg-weiss p-4 md:p-6">
-          <Tabelle kopf={["Name", "Fahrzeuge", "Telefon", "Ort", "Seit", { text: "Nr.", zahl: true }]}>
+          <Tabelle liste kopf={["Name", "Fahrzeuge", "Telefon", "Ort", { text: "Seit", vor: "seit" }, { text: "Nr.", zahl: true, vor: "Nr." }]}>
             {kunden.map((k) => (
               <tr key={k.id} className="hover:bg-papier">
                 <td>

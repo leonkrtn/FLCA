@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { Kopf, Leer, Marke, Reiter, Tabelle } from "@/components/admin/ui";
 import { AUFTRAG_STAND_TEXT, AUFTRAG_STAND_TON, auftragStand } from "@/lib/auftrag-regeln";
 import { benutzerMitRecht } from "@/lib/auth";
@@ -77,7 +77,7 @@ export default async function AuftragListe({ searchParams }: { searchParams: Pro
       </form>
       {auftraege.length ? (
         <div className="bg-weiss p-4 md:p-6">
-          <Tabelle kopf={["Auftrag", "Termin", "Kunde", "Kennzeichen", "Leistung", "Stand", "Termin-Status", { text: "Summe", zahl: true }]}>
+          <Tabelle liste kopf={["Auftrag", "Termin", "Kunde", "Kennzeichen", "Leistung", "Stand", "Termin-Status", { text: "Summe", zahl: true }]}>
             {auftraege.map((t) => {
               const stand = auftragStand(t);
               return (

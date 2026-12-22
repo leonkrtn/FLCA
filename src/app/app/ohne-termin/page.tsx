@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { Karte, MobilKopf } from "@/components/mobil/teile";
 import { HerkunftMerken } from "@/components/mobil/zurueck";
 import { benutzerMitRecht } from "@/lib/auth";

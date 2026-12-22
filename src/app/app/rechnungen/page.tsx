@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { Marke } from "@/components/admin/ui";
 import { Karte, MobilKopf, MobilReiter } from "@/components/mobil/teile";
 import { HerkunftMerken } from "@/components/mobil/zurueck";
@@ -99,9 +99,10 @@ export default async function AppRechnungen() {
           </div>
         </>
       ) : null}
-      <p className="px-4 py-6 text-center text-sm">
-        <Link href="/app/suche" className="underline">Bezahlte oder ältere Rechnung suchen</Link>
-      </p>
+      <div className="knopfreihe p-4">
+        <Link href="/app/rechnungen/alle?status=alle" className="knopf knopf-rahmen">Alle Rechnungen</Link>
+        <Link href="/app/rechnungen/alle?status=gestellt" className="knopf knopf-rahmen">Mehrere bearbeiten, Export</Link>
+      </div>
     </>
   );
 }

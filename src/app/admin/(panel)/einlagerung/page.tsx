@@ -1,5 +1,5 @@
 import { PRO_SEITE, seiteVon, Seitennavigation } from "@/components/admin/seitennavigation";
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { EinlagerungFelder } from "@/components/admin/einlagerung-felder";
 import { EinlagerungFotoFeld } from "@/components/admin/einlagerung-fotos";
 import { Formular, Senden } from "@/components/admin/formular";
@@ -52,7 +52,7 @@ export default async function Einlagerung({ searchParams }: { searchParams: Prom
       </form>
       {liste.length ? (
         <div className="bg-weiss p-4 md:p-6">
-          <Tabelle kopf={["Platz", "Kennzeichen", "Kunde", "Räder", "Größe", { text: "min. Profil", zahl: true }, "Seit"]}>
+          <Tabelle liste kopf={[{ text: "Platz", vor: "Platz" }, "Kennzeichen", "Kunde", "Räder", "Größe", { text: "min. Profil", zahl: true, vor: "min." }, { text: "Seit", vor: "seit" }]}>
             {liste.map((e) => {
               const p = min(e.profil_vl as number, e.profil_vr as number, e.profil_hl as number, e.profil_hr as number);
               return (

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { notFound } from "next/navigation";
 import { Abschliessen, Checkliste, KommentarFormular, PunkteErgaenzen } from "@/components/ablauf";
 import { Karte, MobilKopf } from "@/components/mobil/teile";

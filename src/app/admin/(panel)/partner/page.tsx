@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { Formular, Senden } from "@/components/admin/formular";
 import { Abschnitt, Kopf, Leer, Marke, Tabelle } from "@/components/admin/ui";
 import { PartnerFelder } from "@/components/geraete/partner-felder";
@@ -81,7 +81,7 @@ export default async function PartnerListe({ searchParams }: { searchParams: Pro
             ))}
           </ul>
           <div className="hidden bg-weiss p-4 md:block md:p-6">
-            <Tabelle kopf={["Firma", "Rolle", "Telefon", "E-Mail", "Ort"]}>
+            <Tabelle liste kopf={["Firma", "Rolle", "Telefon", "E-Mail", "Ort"]}>
               {liste.map((p) => (
                 <tr key={p.id} className="hover:bg-papier">
                   <td>

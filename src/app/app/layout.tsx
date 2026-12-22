@@ -28,9 +28,16 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#ecebe7", viewportFit: "cover" };
 
+const AUS_MEHR = [
+  "ablaufplaene", "angebote", "auftraege", "eingangsrechnungen", "einlagerung", "einstellungen", "fahrzeugdaten", "fahrzeuge", "geraete", "karriere", "kennzahlen",
+  "kunden", "kundenbildschirm", "mail", "notizen", "partner", "praemien", "preisliste", "schulung", "website",
+];
+
 /**
- * Handy-App für Inhaber und Büro: nur das, was unterwegs zählt (heute, Anfragen, Team, Rechnungen, über das „+“ Termin,
- * Kostenvoranschlag, Rechnung oder Kunde anlegen oder per Sprache Notiz, Termin, Rechnung oder Kostenvoranschlag). Alles andere steht im großen Admin am Rechner.
+ * Handy-App für Inhaber und Büro mit allem, was die Verwaltung kann, damit am Handy niemand dorthin wechseln muss. Unten
+ * das Tägliche (heute, Anfragen, Team, Rechnungen, über das „+“ anlegen oder sprechen), alles andere unter „Mehr“ in
+ * denselben Gruppen wie am Rechner. Lange Listen, Formulare und Einstellungen sind dieselben Seiten wie unter /admin
+ * ((verwaltung), Adressen in src/lib/app-pfad.ts); was man unterwegs am häufigsten braucht, hat eigene Seiten.
  */
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const b = await benutzerMitRecht("termine");
@@ -44,7 +51,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ]);
   return (
     <div className="handy-app min-h-dvh bg-grund pb-[calc(4.5rem+env(safe-area-inset-bottom))]" data-leiste="dunkel">
-      <div className="mx-auto max-w-xl">{children}</div>
+      <div className="mx-auto max-w-xl has-[.app-breit]:max-w-[1264px]">{children}</div>
       <PushAbgleich />
       <Auffrischen />
       {e.nutzung.aktiv ? <NutzungErfassen /> : null}
@@ -52,14 +59,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <TabLeiste
         dunkel
         tabs={[
-          // „Ohne Termin“, „Aus der Werkstatt“ und die Suche öffnet man aus „Heute“, dort bleibt der Tab markiert
-          { href: "/app", text: "Heute", icon: <Kalender />, auch: ["/app/ohne-termin", "/app/offen", "/app/suche"] },
+          // „Ohne Termin“, „Aus der Werkstatt“, Suche, Kalender und „Meine Arbeit“ öffnet man aus „Heute“, dort bleibt der Tab markiert
+          { href: "/app", text: "Heute", icon: <Kalender />, auch: ["/app/ohne-termin", "/app/offen", "/app/suche", "/app/kalender", "/app/termine", "/app/ich"] },
           { href: "/app/anfragen", text: "Anfragen", icon: <Liste />, anzahl: count ?? 0 },
           // Zähler: Anträge und Termine ohne Mitarbeiter, also was auf eine Entscheidung wartet
-          ...(team ? [{ href: "/app/team", text: "Team", icon: <Leute />, anzahl: team.antraege + team.ohneMitarbeiter }] : []),
+          ...(team ? [{ href: "/app/team", text: "Team", icon: <Leute />, auch: ["/app/mitarbeiter"], anzahl: team.antraege + team.ohneMitarbeiter }] : []),
           { href: "/app/rechnungen", text: "Rechnungen", icon: <Dokument />, auch: ["/app/kostenvoranschlaege"] },
-          // Notizen, Mail und Geräte öffnet man aus „Mehr“, dort bleibt der Tab markiert; der Zähler zeigt ungelesene Mails
-          { href: "/app/mehr", text: "Mehr", icon: <Mehr />, auch: ["/app/notizen", "/app/mail", "/app/geraete", "/app/ablaufplaene"], anzahl: post.gesamt },
+          // Alle übrigen Bereiche öffnet man aus „Mehr“, dort bleibt der Tab markiert; der Zähler zeigt ungelesene Mails
+          { href: "/app/mehr", text: "Mehr", icon: <Mehr />, auch: AUS_MEHR.map((x) => `/app/${x}`), anzahl: post.gesamt },
           // Ganz rechts, unter dem Daumen (Wunsch des Betreibers)
           {
             href: "/app/neu",

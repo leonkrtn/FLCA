@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { useState } from "react";
 import { dauerText, suchen } from "@/lib/schulung/inhalt";
 

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { benutzerMitRecht } from "../auth";
 import { verlauf } from "../ereignisse";
 import { type Ergebnis, ja, text, zahl } from "../forms";
+import { amOrt } from "../ort";
 import { sicher } from "../sicher";
 import { db } from "../supabase/admin";
 
@@ -34,7 +35,7 @@ export async function stelleSpeichern(id: string | null, _v: Ergebnis, fd: FormD
     revalidatePath("/", "page");
     return { status: "ok", meldung: "Gespeichert. Die Website zeigt die Änderung in wenigen Minuten." };
   });
-  if (ziel) redirect(ziel);
+  if (ziel) redirect(await amOrt(ziel));
   return e;
 }
 

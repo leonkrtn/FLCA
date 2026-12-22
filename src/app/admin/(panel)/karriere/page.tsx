@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { Abschnitt, Kopf, Leer, Marke, Tabelle } from "@/components/admin/ui";
 import { benutzerMitRecht } from "@/lib/auth";
 import { datum } from "@/lib/format";
@@ -20,7 +20,7 @@ export default async function Karriere() {
       </Kopf>
       <Abschnitt titel="Bewerbungen">
         {bew?.length ? (
-          <Tabelle kopf={["Name", "Stelle", "Eingang", "Lebenslauf", "Status"]}>
+          <Tabelle liste kopf={["Name", "Stelle", "Eingang", { text: "Lebenslauf", vor: "Lebenslauf:" }, "Status"]}>
             {bew.map((b) => (
               <tr key={b.id} className="hover:bg-papier">
                 <td><Link href={`/admin/karriere/${b.id}`} className="font-semibold hover:underline">{b.name}</Link></td>

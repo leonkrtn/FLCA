@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { benutzerMitRecht } from "../auth";
 import { type Ergebnis, istEmail, ja, text } from "../forms";
+import { amOrt } from "../ort";
 import { sicher } from "../sicher";
 import { belegAus, paketeAus } from "../rechnung/eingabe";
 import { alsBezahlt, alsUnbezahlt, type Empfaenger, entwurfSpeichern, korrekturAnlegen, rechnungLaden, stellen, stornieren, versenden, zahlungserinnerungSenden } from "../rechnung/rechnungen";
@@ -154,7 +155,7 @@ export async function stornoAktion(id: string, basis: Basis): Promise<void> {
   const b = await benutzerMitRecht("rechnungen");
   const storno = await stornieren(id, b.id);
   neuLaden(id);
-  redirect(`${basis}/${storno}`);
+  redirect(await amOrt(`${basis}/${storno}`));
 }
 
 /** Beginnt die Korrektur einer gestellten Rechnung und öffnet den Entwurf (Grund ist Pflicht). */
@@ -163,7 +164,7 @@ export async function korrekturAktion(id: string, basis: Basis, _v: Ergebnis, fd
     const b = await benutzerMitRecht("rechnungen");
     const entwurf = await korrekturAnlegen(id, text(fd, "grund", 300), b.id);
     neuLaden(id);
-    redirect(`${basis}/${entwurf}`);
+    redirect(await amOrt(`${basis}/${entwurf}`));
   });
 }
 
@@ -171,5 +172,5 @@ export async function entwurfLoeschen(id: string, basis: Basis): Promise<void> {
   await benutzerMitRecht("rechnungen");
   await db().from("rechnungen").delete().eq("id", id).eq("status", "entwurf");
   revalidatePath("/admin/rechnungen", "layout");
-  redirect(basis);
+  redirect(await amOrt(basis));
 }

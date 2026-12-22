@@ -74,3 +74,10 @@ export async function kvVorlage(kvId: unknown) {
   const ids = ((k.positionen ?? []) as { artikel_id?: string | null }[]).map((p) => p.artikel_id).filter((x): x is string => Boolean(x));
   return { id: k.id as string, nummer: (k.nummer as string | null) ?? "Entwurf", kundeId: k.kunde_id as string | null, fahrzeugId: (fz?.id as string | undefined) ?? null, leistungIds: ids };
 }
+
+/** Namen zu Leistungen (Angebotspreise am Termin nennen nur die Kennung). */
+export async function leistungNamen(ids: string[]): Promise<Record<string, string>> {
+  if (!ids.length) return {};
+  const { data } = await db().from("leistungen").select("id, name").in("id", ids);
+  return Object.fromEntries((data ?? []).map((l) => [l.id as string, l.name as string]));
+}

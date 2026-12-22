@@ -1,9 +1,9 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { notFound } from "next/navigation";
 import { AblaufAmTermin } from "@/components/admin/ablauf-termin";
 import { AbholungBereich } from "@/components/admin/abholung";
 import { AnnahmeFormular, AuftragBereich, KvAmTerminBereich } from "@/components/admin/auftrag";
-import { Absenden, Formular, Senden } from "@/components/admin/formular";
+import { Formular, Senden } from "@/components/admin/formular";
 import { NotizenAbschnitt } from "@/components/admin/notizen";
 import { TerminAktionen } from "@/components/admin/termin-aktionen";
 import { ZusatzBereich } from "@/components/admin/zusatz-bereich";
@@ -13,6 +13,7 @@ import { FormulareBereich } from "@/components/admin/formulare-bereich";
 import { FahrzeugHinweis, ZurueckgestelltHinweis } from "@/components/admin/fahrzeug-hinweis";
 import { TerminKundeAendern } from "@/components/admin/termin-kunde-aendern";
 import { TerminLoeschen } from "@/components/admin/termin-loeschen";
+import { AngebotPreise, AnzahlungStand, TerminFotos, TerminRechnungen, TerminVerlauf } from "@/components/admin/termin-teile";
 import { Abschnitt, Auswahl, Kopf, Marke, Textfeld } from "@/components/admin/ui";
 import {
   ablehnenAktion,
@@ -23,26 +24,20 @@ import {
   erledigtAktion,
   gegenvorschlagAktion,
   kundeVerknuepfen,
-  rechnungAusTermin,
-  rechnungLoesen,
-  rechnungVerknuepfen,
   verschiebenAktion,
 } from "@/lib/aktionen/termine";
 import { auftragLaden } from "@/lib/auftrag";
 import { AUFTRAG_STAND_TEXT, AUFTRAG_STAND_TON, auftragStand } from "@/lib/auftrag-regeln";
 import { benutzerMitRecht } from "@/lib/auth";
-import { datum, datumLangText, datumZeit, euro, preis, telHref, zeit } from "@/lib/format";
+import { datumLangText, datumZeit, telHref, zeit } from "@/lib/format";
 import { kalenderHref, kalLesen, kalWert } from "@/lib/kalender-ansicht";
 import { kundenSuchen } from "@/lib/kunden";
-import { RECHNUNG_STATUS } from "@/lib/rechnung/rechnungen";
 import { darf } from "@/lib/rollen";
-import { db } from "@/lib/supabase/admin";
 import { TERMIN_TON } from "@/lib/status";
-import { freieRechnungen, kvsZumTermin, terminZusatz } from "@/lib/termin-daten";
+import { freieRechnungen, kvsZumTermin, leistungNamen, terminZusatz } from "@/lib/termin-daten";
 import { anfrageLage, einplanenVorgabe, STATUS_TEXT } from "@/lib/termine";
 import { offeneEinloesungen } from "@/lib/treue/daten";
 import { zahlungZumTermin } from "@/lib/zahlung/daten";
-import { ZAHLUNG_TEXT } from "@/lib/zahlung/regeln";
 import { berlinDatum, berlinUhrzeit } from "@/lib/zeit";
 
 export default async function TerminDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ kal?: string }> }) {
@@ -67,11 +62,8 @@ export default async function TerminDetail({ params, searchParams }: { params: P
   const stand = auftragStand(t);
   // Vorab ausgewertet: Ohne erteilten Auftrag und ohne Einträge gibt es auch die Überschrift nicht
   const zusatz = await ZusatzBereich({ t, ort: "admin" });
-  const entwurf = z.rechnungen.find((r) => r.status === "entwurf" && !r.storno_zu);
-  const angebotPreise = Object.entries(t.angebot_preise ?? {});
-  // Namen stehen nur als Text am Termin; je Leistung den Namen aus der Preisliste holen
-  const { data: namen } = angebotPreise.length ? await db().from("leistungen").select("id, name").in("id", angebotPreise.map(([lid]) => lid)) : { data: [] };
-  const leistungName = (lid: string) => (namen ?? []).find((n) => n.id === lid)?.name ?? "Leistung";
+  const angebotPreise = Object.keys(t.angebot_preise ?? {});
+  const angebotNamen = await leistungNamen(angebotPreise);
   // Anfragen zu einer belegten Zeit halten von Anfang an nichts; dort ist der Hinweis überflüssig.
   const haltAbgelaufen = t.status === "angefragt" && t.wunschzeit_frei !== false && t.halten_bis && new Date(t.halten_bis) < new Date();
   const vorschlagOffen =
@@ -124,20 +116,7 @@ export default async function TerminDetail({ params, searchParams }: { params: P
                 <>
                   <dt className="text-grau">Angebot</dt>
                   <dd>
-                    {/* Am Tag der Anfrage festgehalten; die Rechnung zum Termin nimmt diesen Preis. */}
-                    {angebotPreise.map(([lid, a]) => (
-                      <span key={lid} className="block">
-                        {a.titel} {a.rabatt}
-                        {a.cent !== null && a.listen_cent !== null ? (
-                          <span className="tabular-nums text-grau">
-                            {" "}
-                            · {leistungName(lid)} {preis(a.cent)} statt {preis(a.listen_cent)}
-                          </span>
-                        ) : (
-                          <span className="text-grau"> · {leistungName(lid)}</span>
-                        )}
-                      </span>
-                    ))}
+                    <AngebotPreise preise={t.angebot_preise} namen={angebotNamen} />
                   </dd>
                 </>
               ) : null}
@@ -145,9 +124,7 @@ export default async function TerminDetail({ params, searchParams }: { params: P
                 <>
                   <dt className="text-grau">Anzahlung</dt>
                   <dd>
-                    <span className="tabular-nums">{euro(zahlung.betrag_cent ?? zahlung.anzahlung_cent)}</span> · {ZAHLUNG_TEXT[zahlung.status]}
-                    {zahlung.art === "voll" ? " (voller Betrag vorab)" : ""}
-                    {zahlung.status === "offen" && zahlung.faellig_bis ? <span className="text-grau"> · bis {datumZeit(zahlung.faellig_bis)}</span> : null}
+                    <AnzahlungStand z={zahlung} />
                   </dd>
                 </>
               ) : null}
@@ -208,36 +185,15 @@ export default async function TerminDetail({ params, searchParams }: { params: P
                 <Senden vorab="Gespeichert">Speichern</Senden>
               </div>
             </Formular>
-            {z.fotos.some((f) => f.art !== "vorschaden") ? (
-              <div className="mt-6 grid grid-cols-3 gap-2 sm:grid-cols-4">
-                {z.fotos.filter((f) => f.art !== "vorschaden").map((f) => (
-                  <a key={f.id} href={f.url} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden bg-boden">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={f.url} alt={f.notiz || "Foto vom Fahrzeug"} className="size-full object-cover" loading="lazy" />
-                  </a>
-                ))}
-              </div>
-            ) : null}
+            <div className="mt-6 empty:hidden">
+              <TerminFotos fotos={z.fotos} />
+            </div>
           </Abschnitt>
 
           {darf(b.rolle, "notizen") ? <NotizenAbschnitt b={b} terminId={t.id} /> : null}
 
           <Abschnitt titel="Verlauf">
-            <ul className="space-y-2 text-sm">
-              {z.verlauf.map((v, i) => (
-                <li key={i} className="flex gap-4">
-                  <span className="zahlen shrink-0 text-grau">{datumZeit(v.erstellt_am)}</span>
-                  <span className="min-w-0">
-                    {v.text}
-                    {v.profil?.name ? <span className="text-grau"> · {v.profil.name}</span> : null}
-                  </span>
-                </li>
-              ))}
-              <li className="flex gap-4">
-                <span className="zahlen shrink-0 text-grau">{datumZeit(t.erstellt_am)}</span>
-                <span>{t.quelle === "website" ? "Anfrage über die Website" : "Angelegt"}</span>
-              </li>
-            </ul>
+            <TerminVerlauf t={t} verlauf={z.verlauf} />
           </Abschnitt>
         </div>
 
@@ -277,56 +233,10 @@ export default async function TerminDetail({ params, searchParams }: { params: P
             </Abschnitt>
           ) : null}
           <Abschnitt titel="Rechnung">
-            {entwurf ? (
-              <Link href={`/admin/rechnungen/${entwurf.id}`} className="knopf knopf-dunkel mb-4 w-full">
-                Rechnungsentwurf bearbeiten
-              </Link>
-            ) : null}
-            {z.rechnungen.length ? (
-              <ul className="mb-4 space-y-2">
-                {z.rechnungen.map((r) => (
-                  <li key={r.id} className="flex items-center gap-2">
-                    <Link href={`/admin/rechnungen/${r.id}`} className="flex min-w-0 flex-1 justify-between gap-2 hover:underline">
-                      <span className="min-w-0">{r.nummer ? <>{r.nummer} <span className="text-grau">· {r.storno_zu ? "Storno" : RECHNUNG_STATUS[r.status as keyof typeof RECHNUNG_STATUS]}</span></> : "Entwurf"}</span>
-                      <span className="zahlen">{euro(r.summe_brutto_cent)}</span>
-                    </Link>
-                    {/* Stornorechnungen hängen an ihrem Original und gehen mit ihm */}
-                    {mitRechnungen && !r.storno_zu ? (
-                      <form action={rechnungLoesen.bind(null, t.id, r.id)}>
-                        <Absenden className="text-xs text-grau underline hover:text-tinte" title="Verknüpfung mit dem Termin lösen, die Rechnung bleibt">
-                          lösen
-                        </Absenden>
-                      </form>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            {!z.rechnungen.some((r) => r.status !== "storniert" && !r.storno_zu) ? (
-              <form action={rechnungAusTermin.bind(null, t.id, "/admin/rechnungen")}>
-                <Senden className="w-full">Rechnung erstellen</Senden>
-                <p className="mt-2 text-sm text-grau">Entsteht sonst von selbst, wenn die Werkstatt fertig meldet.</p>
-              </form>
-            ) : null}
-            {frei.length ? (
-              <Formular aktion={rechnungVerknuepfen.bind(null, t.id)} className="mt-4 grid gap-2">
-                <Auswahl
-                  label={t.kunde ? `Vorhandene Rechnung von ${t.kunde.name}` : "Vorhandene Rechnung"}
-                  name="rechnung"
-                  leer="bitte wählen"
-                  optionen={frei.map((r) => [
-                    r.id,
-                    [r.nummer ?? `Entwurf vom ${datum(r.erstellt_am)}`, euro(r.summe_brutto_cent), RECHNUNG_STATUS[r.status as keyof typeof RECHNUNG_STATUS], t.kunde ? "" : r.empfaenger?.firma || r.empfaenger?.name]
-                      .filter(Boolean)
-                      .join(" · "),
-                  ])}
-                />
-                <Senden art="rahmen" klein vorab="Verknüpft">Mit Termin verknüpfen</Senden>
-              </Formular>
-            ) : null}
+            <TerminRechnungen t={t} rechnungen={z.rechnungen} frei={frei} mitRechnungen={mitRechnungen} basis="/admin/rechnungen" />
           </Abschnitt>
           <p className="px-1 text-sm text-grau">
-            Link für den Kunden: <a href={`/t/${t.token}`} className="underline" target="_blank">Terminseite</a>
+            Link für den Kunden: <a href={`/t/${t.token}`} className="underline" target="_blank" rel="noopener">Terminseite</a>
           </p>
         </div>
       </div>

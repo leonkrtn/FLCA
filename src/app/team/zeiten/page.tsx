@@ -1,5 +1,6 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { notFound } from "next/navigation";
+import { EigeneReiter } from "@/components/mobil/eigene-reiter";
 import { Karte, MobilKopf } from "@/components/mobil/teile";
 import { ZeitkontoKacheln } from "@/components/zeitkonto";
 import { benutzerMitRecht } from "@/lib/auth";
@@ -32,6 +33,7 @@ export default async function Zeiten({ searchParams }: { searchParams: Promise<{
           </div>
         }
       />
+      <EigeneReiter zeiten />
       <div className="p-2">
         <Karte>
           <ZeitkontoKacheln k={konto} />

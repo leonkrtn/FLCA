@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { notFound } from "next/navigation";
 import { Marke } from "@/components/admin/ui";
 import { FormulareBereich } from "@/components/admin/formulare-bereich";

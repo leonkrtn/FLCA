@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { Kopf, Leer, Marke, Reiter, Tabelle } from "@/components/admin/ui";
 import { benutzerMitRecht } from "@/lib/auth";
 import { datum, euro } from "@/lib/format";
@@ -30,7 +30,7 @@ export default async function KostenvoranschlagListe({ searchParams }: { searchP
       </form>
       {liste.length ? (
         <div className="bg-weiss p-4 md:p-6">
-          <Tabelle kopf={["Nummer", "Datum", "Empfänger", "Kennzeichen", "Gültig bis", "Status", { text: "Betrag", zahl: true }]}>
+          <Tabelle liste kopf={["Nummer", "Datum", "Empfänger", "Kennzeichen", { text: "Gültig bis", vor: "gültig bis" }, "Status", { text: "Betrag", zahl: true }]}>
             {liste.map((k) => (
               <tr key={k.id} className="hover:bg-papier">
                 <td className="font-semibold tabular-nums">

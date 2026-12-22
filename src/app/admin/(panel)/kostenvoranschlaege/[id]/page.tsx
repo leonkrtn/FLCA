@@ -3,9 +3,9 @@ import { Senden } from "@/components/admin/formular";
 import { BelegEditor } from "@/components/admin/beleg-editor";
 import { KvAnsicht } from "@/components/admin/kv-ansicht";
 import { Abschnitt, Kopf, Marke } from "@/components/admin/ui";
+import { Verlauf } from "@/components/admin/verlauf";
 import { kvEntwurfLoeschen } from "@/lib/aktionen/kostenvoranschlaege";
 import { benutzerMitRecht } from "@/lib/auth";
-import { datumZeit } from "@/lib/format";
 import { kundenSuchen } from "@/lib/kunden";
 import { kvLaden, kvStatusText, kvTon } from "@/lib/rechnung/kostenvoranschlaege";
 import { editorDaten } from "@/lib/rechnung/editor-daten";
@@ -62,14 +62,7 @@ export default async function KostenvoranschlagSeite({ params }: { params: Promi
           )}
         </Abschnitt>
         <Abschnitt titel="Verlauf">
-          <ul className="space-y-2 text-sm">
-            {(verlauf ?? []).map((v, i) => (
-              <li key={i}>
-                <span className="zahlen block text-grau">{datumZeit(v.erstellt_am)}</span>
-                {v.text}
-              </li>
-            ))}
-          </ul>
+          <Verlauf eintraege={verlauf} />
         </Abschnitt>
       </div>
     </>

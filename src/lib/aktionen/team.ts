@@ -7,6 +7,7 @@ import { type Benutzer, benutzerMitRecht, PASSWORT_WECHSELN, STARTPASSWORT } fro
 import { ENV } from "../env";
 import { melden } from "../ereignisse";
 import { type Ergebnis, ja, text, zahl } from "../forms";
+import { amOrt } from "../ort";
 import { sicher } from "../sicher";
 import { mailTexte } from "../email/texte";
 import { mail } from "../email/vorlagen";
@@ -224,7 +225,7 @@ export async function personLoeschen(id: string, _v: Ergebnis, fd: FormData): Pr
     return { status: "ok", meldung: `${p.name} ist gelöscht.` };
   });
   // Deaktivierte stehen nur unter Einstellungen; von dort gelöscht bleibt man dort
-  if (ergebnis.status === "ok") redirect(fd.get("zurueck") === "konten" ? "/admin/einstellungen?bereich=konten" : "/admin/mitarbeiter?ansicht=personen");
+  if (ergebnis.status === "ok") redirect(await amOrt(fd.get("zurueck") === "konten" ? "/admin/einstellungen?bereich=konten" : "/admin/mitarbeiter?ansicht=personen"));
   return ergebnis;
 }
 

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { fehlendeAngaben } from "@/lib/fahrzeug-daten";
 import { zurueckgestelltAm } from "@/lib/fahrzeugakte/daten";
 import { weich } from "@/lib/fehler";

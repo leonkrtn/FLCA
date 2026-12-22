@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { useMemo, useOptimistic, useRef, useState, useTransition } from "react";
 import { Download, Kreuz } from "@/components/icons";
 import { Marke } from "@/components/admin/ui";
@@ -91,7 +91,7 @@ export function RechnungsAuswahl({ zeilen, summe }: { zeilen: Zeile[]; summe: nu
   return (
     <>
       <div className="bg-weiss p-4 md:p-6">
-        <div className="-mx-4 quer-scrollen md:mx-0">
+        <div className="zeilenliste mit-haken -mx-4 quer-scrollen md:mx-0">
           <table className="w-full min-w-[720px] border-collapse text-sm">
             <thead>
               <tr className="border-b-2 border-tinte text-left">
@@ -148,7 +148,7 @@ export function RechnungsAuswahl({ zeilen, summe }: { zeilen: Zeile[]; summe: nu
                   </tr>
                 );
               })}
-              <tr>
+              <tr className="summe">
                 <td colSpan={6} className="text-right font-semibold">
                   Summe (ohne Entwürfe)
                 </td>
@@ -167,7 +167,7 @@ export function RechnungsAuswahl({ zeilen, summe }: { zeilen: Zeile[]; summe: nu
 
       {/* Leiste für die Auswahl: klebt unten im Inhaltsbereich, solange etwas ausgewählt ist. */}
       {auswahl.length ? (
-        <div className="sticky bottom-4 z-20 mt-4 flex flex-wrap items-center gap-2 bg-graphit p-3 text-boden shadow-lg md:gap-3 md:px-4" role="region" aria-label="Auswahl bearbeiten">
+        <div className="sticky bottom-4 app:bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 mt-4 flex flex-wrap items-center gap-2 bg-graphit p-3 text-boden shadow-lg md:gap-3 md:px-4" role="region" aria-label="Auswahl bearbeiten">
           <p className="mr-auto flex min-h-9 items-center gap-2 text-sm">
             <span className="font-semibold tabular-nums">{auswahl.length} ausgewählt</span>
             <span className="tabular-nums text-boden/60">{euro(auswahl.filter((z) => z.status !== "entwurf").reduce((s, z) => s + z.betrag, 0))}</span>

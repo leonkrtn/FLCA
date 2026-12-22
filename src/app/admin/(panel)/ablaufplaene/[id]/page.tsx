@@ -1,8 +1,9 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { notFound } from "next/navigation";
 import { Abschliessen, Checkliste, KommentarFormular, PunkteErgaenzen } from "@/components/ablauf";
 import { Absenden, Formular, Senden } from "@/components/admin/formular";
 import { Abschnitt, Auswahl, Feld, Kopf, Marke, Textfeld } from "@/components/admin/ui";
+import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { kommentareLaden, personName, planLaden, planNummer, punktAnsicht, punkteLaden, scansLaden } from "@/lib/ablauf/daten";
 import { ablaufLoeschen, ablaufOeffnen, ablaufSpeichern } from "@/lib/aktionen/ablauf";
 import { benutzerMitRecht } from "@/lib/auth";
@@ -43,9 +44,9 @@ export default async function AblaufDetail({ params }: { params: Promise<{ id: s
           </span>
         }
       >
-        <a href={`/admin/ablaufplaene/${p.id}/pdf`} target="_blank" rel="noreferrer" className="knopf knopf-rahmen">
+        <DateiKnopf art="datei" href={`/admin/ablaufplaene/${p.id}/pdf`} className="knopf knopf-rahmen">
           Drucken
-        </a>
+        </DateiKnopf>
       </Kopf>
       <div className="grid gap-x-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div>
@@ -81,10 +82,10 @@ export default async function AblaufDetail({ params }: { params: Promise<{ id: s
                   const haken = Object.values((s.ergebnis.haken ?? {}) as Record<string, boolean>).filter(Boolean).length;
                   return (
                     <li key={s.id} className="grid gap-3 sm:grid-cols-[8rem_minmax(0,1fr)]">
-                      <a href={s.url} target="_blank" rel="noreferrer" className="block bg-boden">
+                      <DateiKnopf art="datei" href={s.url} className="block bg-boden">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={s.url} alt={`Seite ${s.seite}`} className="w-full" loading="lazy" />
-                      </a>
+                      </DateiKnopf>
                       <div className="min-w-0">
                         <p>
                           Seite {s.seite} · {haken === 1 ? "1 Haken" : `${haken} Haken`}

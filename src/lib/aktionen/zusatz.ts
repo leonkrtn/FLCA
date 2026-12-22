@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { FREIGABE_WEGE } from "../auftrag-regeln";
 import { benutzerMitRecht } from "../auth";
 import { type Ergebnis, istEmail, text } from "../forms";
+import { amOrt } from "../ort";
 import { positionenAus } from "../rechnung/eingabe";
 import { sicher } from "../sicher";
 import { zusatzAbhaken, zusatzAnlegen, zusatzEntscheiden, zusatzLoeschen, zusatzSpeichern, zusatzVorlegen, zusatzZurueckziehen } from "../zusatz/daten";
@@ -29,7 +30,7 @@ export async function zusatzAnlegenAktion(terminId: string, meldungId: string | 
     neuLaden();
     return { status: "ok" };
   });
-  if (ziel) redirect(ziel);
+  if (ziel) redirect(await amOrt(ziel));
   return e;
 }
 
@@ -47,7 +48,7 @@ export async function zusatzSpeichernAktion(id: string, _v: Ergebnis, fd: FormDa
     if (fd.get("weiter") === "zurueck") ziel = `/${fd.get("ort") === "app" ? "app" : "admin"}/termine/${z.termin_id}#zusatz`;
     return { status: "ok", meldung: "Gespeichert. Der Kunde sieht es erst, wenn du es ihm schickst." };
   });
-  if (ziel) redirect(ziel);
+  if (ziel) redirect(await amOrt(ziel));
   return e;
 }
 
@@ -86,7 +87,7 @@ export async function zusatzZurueckziehenAktion(id: string, ort: Ort, _v: Ergebn
     if (neuId) ziel = `/${ort}/termine/${terminId}/zusatz/${neuId}`;
     return { status: "ok", meldung: "Zurückgezogen. Der Kunde kann nicht mehr darüber entscheiden." };
   });
-  if (ziel) redirect(ziel);
+  if (ziel) redirect(await amOrt(ziel));
   return e;
 }
 

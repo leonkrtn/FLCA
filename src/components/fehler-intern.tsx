@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ort-link";
 
 /**
  * Fehlerseite für Verwaltung und Handy-Apps. Im Betrieb zeigt Next.js die Meldung vom Server nicht im

@@ -209,7 +209,7 @@ export function AutoFormular({ aktion, children, className = "" }: { aktion: Akt
   return (
     <form ref={ref} className={className} noValidate>
       {children}
-      <p role="status" aria-live="polite" className="pointer-events-none fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-40 max-w-[calc(100vw-2rem)]">
+      <p role="status" aria-live="polite" className="pointer-events-none fixed bottom-[max(1rem,env(safe-area-inset-bottom))] app:bottom-[calc(4.25rem+env(safe-area-inset-bottom))] right-4 z-40 max-w-[calc(100vw-2rem)]">
         {stand.art === "ruhe" ? null : (
           <span
             className={`flex items-center gap-1.5 rounded-md bg-weiss px-3 py-2 text-sm font-semibold shadow-lg ${stand.art === "fehler" ? "text-rot" : stand.art === "speichert" ? "text-grau" : stand.meldung ? "text-warnung" : "text-ok"}`}

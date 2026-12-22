@@ -6,6 +6,7 @@ import { annahmeAus, FREIGABE_WEGE, grenzeText } from "../auftrag-regeln";
 import { annahmeSpeichern, auftragAnlegen, auftragErteilen, auftragSpeichern, auftragVersenden, erteilungZuruecknehmen, mehrkostenFreigeben } from "../auftrag";
 import { benutzerMitRecht } from "../auth";
 import { type Ergebnis, istEmail, text, zahl } from "../forms";
+import { amOrt } from "../ort";
 import { sicher } from "../sicher";
 import { positionenAus } from "../rechnung/eingabe";
 import { kvAusTermin, kvMitTerminVerknuepfen, kvTerminLoesen } from "../rechnung/kostenvoranschlaege";
@@ -50,7 +51,7 @@ export async function auftragEntwurfSpeichernAktion(id: string, _v: Ergebnis, fd
     const warnung = grenzeText(t);
     return { status: warnung ? "fehler" : "ok", meldung: warnung ? `Gespeichert. ${warnung}` : "Auftrag gespeichert." };
   });
-  if (ziel) redirect(ziel);
+  if (ziel) redirect(await amOrt(ziel));
   return ergebnis;
 }
 
@@ -132,7 +133,7 @@ export async function kvAusTerminAktion(id: string, ort: Ort): Promise<void> {
   const b = await benutzerMitRecht("rechnungen");
   const kv = await kvAusTermin(id, b.id);
   neuLaden(id);
-  redirect(`/${ort}/kostenvoranschlaege/${kv}`);
+  redirect(await amOrt(`/${ort}/kostenvoranschlaege/${kv}`));
 }
 
 /** Am Termin: vorhandenen Kostenvoranschlag des Kunden verknüpfen. */

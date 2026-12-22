@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Formular, Senden } from "@/components/admin/formular";
 import { Abschnitt, Auswahl, Kopf, Textfeld } from "@/components/admin/ui";
+import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { bewerbungSpeichern } from "@/lib/aktionen/karriere";
 import { benutzerMitRecht } from "@/lib/auth";
 import { datumZeit, telHref } from "@/lib/format";
@@ -26,7 +27,7 @@ export default async function Bewerbung({ params }: { params: Promise<{ id: stri
             <dt className="text-grau">Nachricht</dt>
             <dd className="whitespace-pre-line">{b.nachricht || "–"}</dd>
             <dt className="text-grau">Lebenslauf</dt>
-            <dd>{b.lebenslauf_pfad ? <a href={`/admin/karriere/${b.id}/lebenslauf`} target="_blank" className="underline">{b.lebenslauf_name}</a> : "keiner"}</dd>
+            <dd>{b.lebenslauf_pfad ? <DateiKnopf art="datei" href={`/admin/karriere/${b.id}/lebenslauf`} className="underline">{b.lebenslauf_name}</DateiKnopf> : "keiner"}</dd>
           </dl>
         </Abschnitt>
         <Abschnitt titel="Bearbeitung">

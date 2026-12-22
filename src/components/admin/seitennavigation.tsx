@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 
 export const PRO_SEITE = 100;
 export function seiteVon(wert?: string) {

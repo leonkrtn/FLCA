@@ -9,6 +9,7 @@ import { type Ablaufplan, darfPlan, druckLaden, planLaden, planNummer, schritteD
 import { melden, verlauf } from "../ereignisse";
 import { datum } from "../format";
 import { type Ergebnis, text } from "../forms";
+import { amOrt } from "../ort";
 import { darf } from "../rollen";
 import { pushSenden } from "../services/push";
 import { sicher } from "../sicher";
@@ -92,7 +93,7 @@ export async function ablaufAmTermin(terminId: string, ort: "admin" | "app" = "a
     ziel = `/${ort}/ablaufplaene/${plan.id}`;
     return { status: "ok" };
   });
-  if (ziel) redirect(ziel);
+  if (ziel) redirect(await amOrt(ziel));
   return e;
 }
 
@@ -122,7 +123,7 @@ export async function ablaufAnlegen(_v: Ergebnis, fd: FormData): Promise<Ergebni
     ziel = `/admin/ablaufplaene/${plan.id}`;
     return { status: "ok" };
   });
-  if (ziel) redirect(ziel);
+  if (ziel) redirect(await amOrt(ziel));
   return e;
 }
 
@@ -319,7 +320,7 @@ export async function ablaufLoeschen(planId: string): Promise<Ergebnis> {
     ziel = p.termin_id ? `/admin/termine/${p.termin_id}` : "/admin/ablaufplaene";
     return { status: "ok" };
   });
-  if (ziel) redirect(ziel);
+  if (ziel) redirect(await amOrt(ziel));
   return e;
 }
 

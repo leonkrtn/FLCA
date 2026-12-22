@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { notFound } from "next/navigation";
 import { Formular, Senden } from "@/components/admin/formular";
 import { FahrzeugFormular } from "@/components/admin/fahrzeug-formular";
@@ -93,6 +93,12 @@ export default async function KundeDetail({ params }: { params: Promise<{ id: st
   return (
     <>
       <Kopf titel={k.name} unter={`Kunde Nr. ${k.nummer}${k.firma ? ` · ${k.firma}` : ""}`} zurueck={{ href: "/admin/kunden", text: "Kunden" }}>
+        {/* In der App auf einen Tipp; am Rechner stehen Telefon und E-Mail unter „Kontakt“ */}
+        <span className="hidden app:contents">
+          {k.telefon ? <a href={telHref(k.telefon)} className="knopf knopf-dunkel knopf-klein">Anrufen</a> : null}
+          {k.email ? <a href={`mailto:${k.email}`} className="knopf knopf-rahmen knopf-klein">E-Mail</a> : null}
+          {darf(b.rolle, "notizen") ? <Link href={`/app/notizen/neu?kunde=${k.id}`} className="knopf knopf-rahmen knopf-klein">Notiz</Link> : null}
+        </span>
         <Link href={`/admin/termine/neu?kunde=${k.id}`} className="knopf knopf-rahmen knopf-klein">Termin eintragen</Link>
         <form action={belegAnlegen.bind(null, "kostenvoranschlag", "admin", k.id, einziges)}>
           <Senden art="rahmen" klein>Kostenvoranschlag</Senden>
@@ -184,6 +190,17 @@ export default async function KundeDetail({ params }: { params: Promise<{ id: st
                     {f.km_stand ? <span className="zahlen shrink-0 text-right text-sm text-grau">{new Intl.NumberFormat("de-DE").format(f.km_stand)} km</span> : null}
                   </summary>
                   <Link href={`/admin/fahrzeuge/${f.id}`} data-nutzung="Fahrzeugakte" className="knopf knopf-rahmen knopf-klein mt-3">Fahrzeugakte öffnen</Link>
+                  {/* Bei mehreren Fahrzeugen weiß der Knopf oben nicht, welches gemeint ist */}
+                  {!einziges ? (
+                    <div className="mt-2 hidden flex-wrap gap-2 app:flex">
+                      <form action={belegAnlegen.bind(null, "kostenvoranschlag", "app", k.id, f.id)}>
+                        <Senden art="rahmen" klein>Kostenvoranschlag</Senden>
+                      </form>
+                      <form action={belegAnlegen.bind(null, "rechnung", "app", k.id, f.id)}>
+                        <Senden art="rahmen" klein>Rechnung</Senden>
+                      </form>
+                    </div>
+                  ) : null}
                   <FahrzeugFormular kundeId={k.id} f={f} typen={typen} kundeEmail={k.email} />
                 </details>
               ))}

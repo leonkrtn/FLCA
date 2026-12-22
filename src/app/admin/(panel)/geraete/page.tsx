@@ -1,6 +1,7 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { Absenden, Formular, Senden } from "@/components/admin/formular";
 import { Abschnitt, Auswahl, Feld, Kopf, Leer, Marke, Reiter, Schalter, Tabelle } from "@/components/admin/ui";
+import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { FaelligListe, StatusMarke } from "@/components/geraete/teile";
 import {
   geraetAnlegen,
@@ -43,7 +44,7 @@ export default async function Geraete({ searchParams }: { searchParams: Promise<
     );
   }
   const zaehler = f.liste.filter((x) => x.stufe === "ueberfaellig").length + f.stoerungen.filter((s) => s.art === "defekt").length;
-  const r = (a: Ansicht) => `/admin/geraete${a === "bestand" ? "" : `?ansicht=${a}`}`;
+  const r = (a: Ansicht) => `/admin/geraete?ansicht=${a}`;
   return (
     <>
       <Kopf titel="Geräte" unter={`${geraete.filter((g) => !g.abgang_am).length} im Bestand`}>
@@ -309,15 +310,15 @@ async function Anlagen({ jahr, geraete }: { jahr: number; geraete: ListenGeraet[
           </button>
         </form>
         <div className="knopfreihe knopfreihe-frei">
-          <a href={`/admin/geraete/anlagen/export?jahr=${jahr}&format=pdf`} className="knopf knopf-rahmen">
+          <DateiKnopf art="datei" href={`/admin/geraete/anlagen/export?jahr=${jahr}&format=pdf`} className="knopf knopf-rahmen">
             Anlagenspiegel PDF
-          </a>
-          <a href={`/admin/geraete/anlagen/export?jahr=${jahr}&format=csv`} className="knopf knopf-rahmen">
+          </DateiKnopf>
+          <DateiKnopf art="datei" href={`/admin/geraete/anlagen/export?jahr=${jahr}&format=csv`} className="knopf knopf-rahmen">
             CSV (Excel)
-          </a>
-          <a href={`/admin/geraete/anlagen/export?jahr=${jahr}&format=datev`} className="knopf knopf-rahmen">
+          </DateiKnopf>
+          <DateiKnopf art="datei" href={`/admin/geraete/anlagen/export?jahr=${jahr}&format=datev`} className="knopf knopf-rahmen">
             DATEV: AfA-Buchungen
-          </a>
+          </DateiKnopf>
         </div>
       </div>
       {gemischt.includes(jahr) ? (

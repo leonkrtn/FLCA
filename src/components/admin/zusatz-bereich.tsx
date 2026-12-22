@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { Ausblenden, Formular, Senden } from "@/components/admin/formular";
 import { Auswahl, Feld, Marke } from "@/components/admin/ui";
 import { DateiKnopf } from "@/components/mobil/datei-knopf";

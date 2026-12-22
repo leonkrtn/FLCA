@@ -1,12 +1,16 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Abschliessen, Checkliste, KommentarFormular, PunkteErgaenzen } from "@/components/ablauf";
 import { ScanEinlesen } from "@/components/mobil/ablauf-scan";
 import { DateiKnopf } from "@/components/mobil/datei-knopf";
+import { Klappe } from "@/components/mobil/klappe";
 import { Karte, MobilKopf } from "@/components/mobil/teile";
+import { Absenden, Formular, Senden } from "@/components/admin/formular";
+import { Auswahl, Feld, Textfeld } from "@/components/admin/ui";
 import { kommentareLaden, personName, planLaden, planNummer, punktAnsicht, punkteLaden, scansLaden } from "@/lib/ablauf/daten";
+import { ablaufLoeschen, ablaufOeffnen, ablaufSpeichern } from "@/lib/aktionen/ablauf";
 import { benutzerMitRecht } from "@/lib/auth";
 import { datumKurzText, datumZeit, zeit } from "@/lib/format";
+import { db } from "@/lib/supabase/admin";
 
 export const metadata = { title: "Ablaufplan" };
 
@@ -20,13 +24,18 @@ export default async function AppAblaufplan({ params }: { params: Promise<{ id: 
   const { id } = await params;
   const p = await planLaden(id);
   if (!p) notFound();
-  const [punkte, kommentare, scans] = await Promise.all([punkteLaden(p.id), kommentareLaden(p.id), scansLaden(p.id)]);
+  const [punkte, kommentare, scans, { data: team }] = await Promise.all([
+    punkteLaden(p.id),
+    kommentareLaden(p.id),
+    scansLaden(p.id),
+    db().from("profile").select("id, name").eq("aktiv", true).not("rolle", "is", null).order("name"),
+  ]);
   const offen = punkte.filter((x) => !x.erledigt_am).length;
   const t = p.termin;
 
   return (
     <>
-      <MobilKopf titel={p.titel} unter={`${planNummer(p)} · ${punkte.length - offen} von ${punkte.length} erledigt`} zurueck={t ? `/app/termine/${t.id}` : "/app/ablaufplaene"} />
+      <MobilKopf titel={p.titel} unter={`${planNummer(p)} · ${punkte.length - offen} von ${punkte.length} erledigt`} zurueck={t ? `/app/termine/${t.id}` : "/app/ablaufplaene"} herkunft={t ? undefined : true} />
       <div className="grid gap-2 p-2">
         <Karte href={t ? `/app/termine/${t.id}` : undefined}>
           {t ? (
@@ -76,10 +85,10 @@ export default async function AppAblaufplan({ params }: { params: Promise<{ id: 
               return (
                 <Karte key={s.id}>
                   <div className="flex gap-3">
-                    <a href={s.url} target="_blank" rel="noreferrer" className="block w-16 shrink-0 bg-boden">
+                    <DateiKnopf art="datei" href={s.url} className="block w-16 shrink-0 bg-boden">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={s.url} alt={`Seite ${s.seite}`} className="w-full" loading="lazy" />
-                    </a>
+                    </DateiKnopf>
                     <div className="min-w-0">
                       <p>
                         Seite {s.seite} · {haken === 1 ? "1 Haken" : `${haken} Haken`}
@@ -122,9 +131,23 @@ export default async function AppAblaufplan({ params }: { params: Promise<{ id: 
             <Abschliessen planId={p.id} offen={offen} />
           </div>
         ) : null}
-        <Link href={`/admin/ablaufplaene/${p.id}`} className="px-2 py-3 text-sm text-grau underline">
-          In der Verwaltung öffnen
-        </Link>
+        <Klappe id="plan" titel="Titel, Hinweis und Mitarbeiter">
+          <Formular aktion={ablaufSpeichern.bind(null, p.id)} className="grid gap-4">
+            <Feld label="Titel" name="titel" wert={p.titel} required maxLength={160} />
+            {/* Am Termin arbeitet, wer dort eingeteilt ist */}
+            {t ? null : <Auswahl label="Mitarbeiter" name="zugewiesen_an" wert={p.zugewiesen_an} leer="noch niemand" optionen={((team ?? []) as { id: string; name: string }[]).map((x) => [x.id, x.name || "ohne Namen"])} />}
+            <Textfeld label="Hinweis für die Werkstatt" name="hinweis" wert={p.hinweis} zeilen={3} />
+            <Senden className="w-full" vorab="Gespeichert">Speichern</Senden>
+          </Formular>
+        </Klappe>
+        {p.erledigt_am ? (
+          <Formular aktion={ablaufOeffnen.bind(null, p.id)} className="grid px-2 pt-2">
+            <Senden art="rahmen" vorab="Wieder offen">Wieder öffnen</Senden>
+          </Formular>
+        ) : null}
+        <Formular aktion={ablaufLoeschen.bind(null, p.id)} bestaetigen="Ablaufplan mit allen Haken, Fotos, Kommentaren und Scans löschen?" className="px-2">
+          <Absenden className="min-h-11 text-sm text-grau underline">Ablaufplan löschen</Absenden>
+        </Formular>
       </div>
     </>
   );
