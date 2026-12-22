@@ -40,11 +40,12 @@ export const istKundenkonto = (user: { app_metadata?: Record<string, unknown> } 
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (z) => `\\${z}`);
 
 /**
- * Sucht oder legt die Kundenzeile zum Konto an. Erst eine schon verknüpfte, dann ein Kunde aus der Kartei mit
- * derselben Adresse (bei mehreren der zuletzt angelegte), sonst ein neuer Kunde. Kunden außerhalb der Kartei
- * (`in_kartei = false`) zählen nicht als Treffer: Sie wollten ausdrücklich nicht gespeichert werden.
+ * Sucht die Kundenzeile zum Konto. Erst eine schon verknüpfte, dann ein Kunde aus der Kartei mit derselben Adresse
+ * (bei mehreren der zuletzt angelegte). Kunden außerhalb der Kartei (`in_kartei = false`) zählen nicht als Treffer:
+ * Sie wollten ausdrücklich nicht gespeichert werden. Ohne Treffer null: Neue Kunden legt erst `kontoAnlegen` an, wenn
+ * Name und Anschrift da sind, sonst sammeln sich leere Kunden in der Kartei.
  */
-export async function kontoVerknuepfen(userId: string, email: string): Promise<KontoKunde> {
+export async function kontoVerknuepfen(userId: string, email: string): Promise<KontoKunde | null> {
   const { data: schon } = await db().from("kunden").select(KUNDE_FELDER).eq("konto_id", userId).maybeSingle();
   if (schon) return schon as KontoKunde;
   const jetzt = new Date().toISOString();
@@ -61,13 +62,23 @@ export async function kontoVerknuepfen(userId: string, email: string): Promise<K
     await melden("konto.angelegt", { kunde_id: treffer[0].id, verknuepft: true });
     return data as KontoKunde;
   }
-  const { data } = await db().from("kunden").insert({ name: "", email, konto_id: userId, konto_seit: jetzt }).select(KUNDE_FELDER).single();
-  await melden("konto.angelegt", { kunde_id: (data as KontoKunde).id, verknuepft: false });
-  return data as KontoKunde;
+  return null;
 }
 
-/** Das angemeldete Kundenkonto oder null (auch für Mitarbeiter, die sich mit Passwort angemeldet haben). */
-export const aktuellesKonto = cache(async (): Promise<Konto | null> => {
+/** Neues Konto fertig anlegen: mit Name und Anschrift, die der Kunde gerade eingegeben hat. */
+export async function kontoAnlegen(userId: string, email: string, daten: Pick<KontoKunde, "name" | "telefon" | "strasse" | "plz" | "ort">): Promise<void> {
+  // Schon da: ein zweiter Klick, inzwischen vom Büro angelegt, oder ein leeres Konto von früher
+  const da = await kontoVerknuepfen(userId, email);
+  if (da) {
+    if (!da.name.trim()) await db().from("kunden").update(daten).eq("id", da.id);
+    return;
+  }
+  const { data } = await db().from("kunden").insert({ ...daten, email, konto_id: userId, konto_seit: new Date().toISOString() }).select("id").single();
+  await melden("konto.angelegt", { kunde_id: data!.id, verknuepft: false });
+}
+
+/** Wer mit Code angemeldet ist, auch wenn Name und Anschrift noch fehlen (`kunde` dann null oder ohne Namen). */
+export const angemeldet = cache(async (): Promise<{ userId: string; email: string; kunde: KontoKunde | null } | null> => {
   if (!KONFIGURIERT.supabase || !KONFIGURIERT.supabaseAdmin) return null;
   const {
     data: { user },
@@ -79,10 +90,19 @@ export const aktuellesKonto = cache(async (): Promise<Konto | null> => {
   return weich(async () => ({ userId: user.id, email, kunde: await kontoVerknuepfen(user.id, email) }), null, "Kundenkonto laden");
 });
 
-/** Für Seiten und Aktionen unter /konto: ohne Konto zur Anmeldung (Aktionen werfen, damit das Formular bleibt). */
+/** Das fertige Kundenkonto oder null (auch für Mitarbeiter, die sich mit Passwort angemeldet haben). */
+export async function aktuellesKonto(): Promise<Konto | null> {
+  const a = await angemeldet();
+  return a?.kunde?.name.trim() ? { ...a, kunde: a.kunde } : null;
+}
+
+/**
+ * Für Seiten und Aktionen unter /konto: ohne Anmeldung zur Anmeldung, ohne Angaben zum Anlegen (Aktionen werfen, damit
+ * das Formular bleibt).
+ */
 export async function kontoPflicht(): Promise<Konto> {
   const konto = await aktuellesKonto();
   if (konto) return konto;
   if ((await headers()).has("next-action")) throw new Error("Sie sind nicht mehr angemeldet. Bitte melden Sie sich neu an.");
-  redirect("/konto/anmelden");
+  redirect((await angemeldet()) ? "/konto/anlegen" : "/konto/anmelden");
 }

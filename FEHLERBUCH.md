@@ -18,6 +18,34 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-22 · Kundenkonto legte leere Kunden in der Kartei an
+
+- **Stand** behoben
+- **Wo** `kontoVerknuepfen` (`src/lib/konto/sitzung.ts`), Anmeldung unter `/konto`.
+- **Was man sah** (vom Betreiber gemeldet) In der Kundenkartei standen Kunden ohne Namen, nur mit E-Mail.
+- **Ursache** Die Kundenzeile entstand schon mit dem Code. Die Seite „Bitte ergänzen Sie Ihre Angaben“ danach ließ sich
+  einfach verlassen, und die Anschrift war dort keine Pflicht.
+- **Behebung** Neue Kunden kommen nach dem Code auf `/konto/anlegen` (Vorname, Nachname, Anschrift Pflicht, Telefon
+  freiwillig); erst `kontoAnlegen` schreibt die Zeile. Vorher führt jede Seite des Kontos dorthin zurück. Leere Konten
+  von früher werden bei der nächsten Anmeldung ebenso gefragt und ergänzt.
+- **Muster** Ein Datensatz wird angelegt, bevor die Pflichtangaben da sind, in der Hoffnung, dass sie nachkommen.
+- **Weitere Stellen** Terminanfrage, Bewerbung und Kundenbildschirm legen erst mit dem fertigen Formular an.
+
+### 2026-12-22 · Nach dem Hochladen des Fahrzeugscheins stand „Dieser Link ist nicht mehr gültig“
+
+- **Stand** behoben
+- **Wo** `/fahrzeugschein/<token>`, Aktion `scheinPerLink` (`src/lib/aktionen/fahrzeugschein.ts`).
+- **Was man sah** (vom Betreiber gemeldet) Der Kunde schickte den Schein ab und bekam keine Bestätigung, sondern die
+  Meldung für verbrauchte Links. Angekommen war der Schein trotzdem.
+- **Ursache** Das Ablegen löscht den Token, `revalidatePath` lässt die Seite in derselben Antwort neu rechnen: Sie findet
+  das Fahrzeug nicht mehr und ersetzt das Formular samt seiner Meldung. Hatte das Büro die Angaben inzwischen selbst
+  eingetragen, hieß es außerdem fälschlich „Die Datei ist nicht angekommen“.
+- **Behebung** Nach dem Absenden geht es auf `/fahrzeugschein/danke`; sind die Angaben schon da, sagt die Seite das.
+- **Muster** Eine Aktion macht die Bedingung ungültig, unter der die Seite ihr Formular zeigt (Token gelöscht, Stand
+  geändert), und die Bestätigung steht nur im Formular.
+- **Weitere Stellen** geprüft: Terminseite, Kostenvoranschlag, Anzahlung und Zusatzarbeiten zeigen nach der Antwort
+  selbst den neuen Stand, dort geht nichts verloren.
+
 ### 2026-12-22 · Auswahlfelder springen nach dem Speichern auf den alten Wert
 
 - **Stand** behoben
@@ -827,6 +855,8 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
   danach ist der Name nicht vorbelegt.
 - **Muster:** Alles, was ohne Anmeldung über ein erratbares oder sichtbares Merkmal (Kennzeichen, Telefon) gefunden
   wird, darf personenbezogene Daten nur verdeckt zurückgeben. Kundenlinks mit langem Zufallstoken sind etwas anderes.
+  Dort nicht verdecken: Die Seite zum Hochladen des Fahrzeugscheins zeigte „OF-•-••••“, obwohl die Mail mit dem Link
+  das Kennzeichen nennt (2026-12-22 geändert).
 - **Weitere Stellen:** Kundenlinks `/t`, `/k`, `/r` nutzen 64-stellige Tokens (in Ordnung). Die Liste mehrerer
   Treffer zeigt ebenfalls nur verdeckte Namen.
 

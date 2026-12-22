@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Ausblenden, Formular, Senden } from "@/components/admin/formular";
-import { FahrzeugFormular } from "@/components/admin/fahrzeug-formular";
-import { FahrzeugHinweis } from "@/components/admin/fahrzeug-hinweis";
+import { FahrzeugFelder, ScheinKasten } from "@/components/admin/fahrzeug-formular";
 import { Historie, KmVerlauf } from "@/components/admin/fahrzeugakte";
 import { Abschnitt, Kopf, Marke } from "@/components/admin/ui";
 import { DateiKnopf } from "@/components/mobil/datei-knopf";
@@ -10,7 +9,7 @@ import { zusatzAbhakenAktion } from "@/lib/aktionen/zusatz";
 import { benutzerMitRecht } from "@/lib/auth";
 import { fahrzeugakteLaden, ohnePreise } from "@/lib/fahrzeugakte/daten";
 import { kmAktuell, kmImJahr } from "@/lib/fahrzeugakte/regeln";
-import { ANTRIEBE, fehlendeAngaben, GETRIEBE, huText, KRAFTSTOFFE } from "@/lib/fahrzeug-daten";
+import { ANTRIEBE, GETRIEBE, huText, KRAFTSTOFFE } from "@/lib/fahrzeug-daten";
 import { datum, datumZeit, euro } from "@/lib/format";
 import { fahrzeugTypen } from "@/lib/kunden";
 import { darf } from "@/lib/rollen";
@@ -20,10 +19,10 @@ import { STATUS_TEXT, type Termin } from "@/lib/termine";
 export const metadata = { title: "Fahrzeugakte" };
 
 /** Digitale Fahrzeugakte: was an diesem Auto gemacht wurde, was offen ist und was es gekostet hat. */
-export default async function Fahrzeugakte({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ bearbeiten?: string }> }) {
+export default async function Fahrzeugakte({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ bearbeiten?: string; schein?: string }> }) {
   const b = await benutzerMitRecht("kunden");
   const { id } = await params;
-  const { bearbeiten } = await searchParams;
+  const { bearbeiten, schein } = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const roh = await fahrzeugakteLaden(id);
   if (!roh) notFound();
@@ -31,6 +30,8 @@ export default async function Fahrzeugakte({ params, searchParams }: { params: P
   const f = a.fahrzeug;
   // Adresse des Kunden nur hier (für „Fahrzeugschein anfordern“), sie gehört nicht in die gemeinsame Akte der Team-App
   const [typen, { data: kontakt }] = await Promise.all([fahrzeugTypen(), f.kunde ? db().from("kunden").select("email").eq("id", f.kunde.id).maybeSingle() : { data: null }]);
+  // Die Akte lädt die ganze Zeile; das Formular braucht auch Felder, die ihr Typ nicht nennt (Schein, Marke, Modell)
+  const zeile = f as unknown as Record<string, string | number | null>;
   const letzter = kmAktuell(a.km, f.km_stand);
   const jahr = kmImJahr(a.km);
   const kennzahlen: [string, React.ReactNode, string?][] = [
@@ -65,7 +66,6 @@ export default async function Fahrzeugakte({ params, searchParams }: { params: P
         {a.kostenCent !== null ? <DateiKnopf art="datei" href={`/admin/fahrzeuge/${f.id}/pdf?preise=1`} className="knopf knopf-rahmen knopf-klein">PDF mit Preisen</DateiKnopf> : null}
         {f.kunde ? <Link href={`/admin/termine/neu?kunde=${f.kunde.id}&fz=${f.id}`} className="knopf knopf-rahmen knopf-klein">Termin eintragen</Link> : null}
       </Kopf>
-      <FahrzeugHinweis fahrzeugId={f.id} kundeId={f.kunde?.id} className="mb-6" />
 
       <dl className="mb-8 grid grid-cols-2 gap-px bg-linie md:grid-cols-4">
         {kennzahlen.map(([t, v, unter]) => (
@@ -82,7 +82,10 @@ export default async function Fahrzeugakte({ params, searchParams }: { params: P
           <Historie eintraege={a.verlauf} fotos={a.fotos} links />
         </Abschnitt>
         <div className="min-w-0">
-          <Abschnitt id="fahrzeugdaten" titel="Fahrzeugdaten" aktion={fehlendeAngaben(f).length ? <Marke ton="warnung">Daten fehlen</Marke> : null}>
+          <Abschnitt id="fahrzeugdaten" titel="Fahrzeugdaten" >
+            <div className="mb-4 empty:hidden">
+              <ScheinKasten kundeId={f.kunde?.id ?? null} f={zeile} typen={typen} kundeEmail={kontakt?.email} offen={schein === "1"} />
+            </div>
             {angaben.length ? (
               <dl className="mb-4 grid grid-cols-[8rem_minmax(0,1fr)] gap-y-1.5 text-sm">
                 {angaben.map(([l, w]) => (
@@ -95,7 +98,9 @@ export default async function Fahrzeugakte({ params, searchParams }: { params: P
             ) : null}
             <details open={bearbeiten === "1"}>
               <summary className="cursor-pointer text-sm font-semibold">{angaben.length ? "Fahrzeugdaten ergänzen oder ändern" : "+ Fahrzeugdaten eintragen"}</summary>
-              <FahrzeugFormular kundeId={f.kunde?.id ?? null} f={f as unknown as Record<string, string | number | null>} typen={typen} kundeEmail={kontakt?.email} />
+              <div className="mt-4">
+                <FahrzeugFelder kundeId={f.kunde?.id ?? null} f={zeile} typen={typen} />
+              </div>
             </details>
           </Abschnitt>
           <Abschnitt titel="Steht an">

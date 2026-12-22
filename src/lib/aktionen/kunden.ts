@@ -10,7 +10,7 @@ import { kennzeichen } from "../format";
 import { db, DbFehler, dbRoh } from "../supabase/admin";
 import { fehlerMelden } from "../fehler";
 import { type Einwilligung, einwilligungSetzen } from "../einwilligung";
-import { ANTRIEBE, GETRIEBE, huMonat, KRAFTSTOFFE } from "../fahrzeug-daten";
+import { ANTRIEBE, fehlendeAngaben, GETRIEBE, huMonat, KRAFTSTOFFE } from "../fahrzeug-daten";
 import { scheinAnfordern, scheinLoeschen } from "../fahrzeugschein";
 
 const KUNDENFELDER = ["name", "firma", "email", "telefon", "strasse", "plz", "ort", "ust_id", "leitweg_id", "notiz"] as const;
@@ -76,6 +76,15 @@ export async function fahrzeugSpeichern(kundeId: string | null, fahrzeugId: stri
       if (error.code === "23505") return { status: "fehler", meldung: "Dieses Kennzeichen gibt es schon bei einem anderen Kunden." };
       if (error.code === "PGRST204" || error.code === "42703") return { status: "fehler", meldung: "Die neuen Fahrzeugfelder fehlen noch in der Datenbank. Bitte die Migration „kundenkonto“ im SQL-Editor ausführen." };
       return { status: "fehler", meldung: error.message };
+    }
+    // „Speichern und Schein löschen“: nur wenn wirklich alles übertragen ist, sonst müsste der Kunde ihn noch einmal schicken
+    if (fahrzeugId && fd.get("schein") === "loeschen") {
+      const fehlt = fehlendeAngaben(daten);
+      if (fehlt.length) {
+        fahrzeugNeuLaden(kundeId, fahrzeugId);
+        return { status: "fehler", meldung: `Gespeichert, aber der Schein ist noch da: Es fehlt ${fehlt.join(", ")}.` };
+      }
+      await scheinLoeschen(fahrzeugId);
     }
     fahrzeugNeuLaden(kundeId, fahrzeugId);
     return { status: "ok", meldung: "Gespeichert." };
