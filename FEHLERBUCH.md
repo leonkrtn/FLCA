@@ -18,6 +18,23 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-22 · Suche bei Terminen, Werkstattaufträgen und Ablaufplänen findet Älteres nicht
+
+- **Stand** offen (beim Durchsehen bemerkt, noch nicht geändert)
+- **Wo** `src/app/admin/(panel)/termine/page.tsx`, `src/app/admin/(panel)/auftraege/page.tsx`,
+  `src/app/admin/(panel)/ablaufplaene/page.tsx` (Liste aus `src/lib/ablauf/daten.ts`).
+- **Was man sieht** Sobald eine Ansicht mehr als 200 Termine bzw. 300 Aufträge oder Pläne hat, bleibt die Suche für
+  alles dahinter leer, als gäbe es den Datensatz nicht. Bei den Terminen verspricht das Suchfeld außerdem „Nr.“, die
+  Auftragsnummer wird dort aber nicht durchsucht.
+- **Ursache** Die Abfrage holt mit `.limit()` nur die ersten Zeilen, gefiltert wird danach im Code.
+- **Behebung** steht aus: in der Datenbank suchen wie `kunden_suchen` und `raeder_suchen`, am besten zusammen mit einer
+  Suche über Kunden, Fahrzeuge und Aufträge.
+- **Muster** wie im Eintrag „Terminwechsel und abgeschnittene Suchergebnisse“: `.limit(…)` in der Abfrage und
+  `.filter(… includes(…))` auf dem Ergebnis.
+- **Weitere Stellen** Rechnungen und Kostenvoranschläge haben keine Suche und zeigen nur die neuesten 300; die Summe in
+  der Rechnungsliste zählt deshalb auch nur diese (offen). Geräte, Partner und Preisliste filtern auch im Code, laden
+  aber alles (kleine Listen), bleibt so.
+
 ### 2026-12-22 · Zahlungszuordnung, Rechnungspositionen und DATEV
 
 - **Stand** im Code behoben, beide Migrationen vom 22.12. vor dem Deployment ausführen.
