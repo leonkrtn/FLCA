@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Karte, MobilKopf } from "@/components/mobil/teile";
+import { HerkunftMerken } from "@/components/mobil/zurueck";
 import { benutzerMitRecht } from "@/lib/auth";
 import { datumKurzText, euro, telHref } from "@/lib/format";
 import { auftraegeOhneTermin } from "@/lib/termine";
@@ -16,6 +17,7 @@ export default async function OhneTermin() {
   return (
     <>
       <MobilKopf titel="Ohne Termin" unter={liste.length ? `${liste.length} ${liste.length === 1 ? "Auftrag wartet" : "Aufträge warten"}` : "Nichts offen"} zurueck="/app" />
+      <HerkunftMerken href="/app/ohne-termin" />
       <div className="grid gap-2 p-2">
         {liste.map((t) => (
           <Karte key={t.id}>

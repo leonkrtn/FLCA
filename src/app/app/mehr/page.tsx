@@ -2,11 +2,13 @@ import Link from "next/link";
 import { abmelden } from "@/app/login/actions";
 import { MobilKopf } from "@/components/mobil/teile";
 import { PushSchalter } from "@/components/mobil/push-schalter";
+import { PushThemaSchalter } from "@/components/mobil/push-thema";
 import { MailPushSchalter } from "@/components/mail/push-mail";
 import { Formular, Senden } from "@/components/admin/formular";
 import { TaktStatus } from "@/components/admin/takt-status";
-import { pushTest } from "@/lib/aktionen/push";
+import { pushTest, pushThemaSchalten } from "@/lib/aktionen/push";
 import { benutzerMitRecht } from "@/lib/auth";
+import { PUSH_THEMEN, willPush } from "@/lib/push-themen";
 import { darf, rollenName } from "@/lib/rollen";
 import { einstellungen } from "@/lib/einstellungen";
 import { db } from "@/lib/supabase/admin";
@@ -21,9 +23,12 @@ export default async function MehrSeite() {
   const [{ count: geraete }, post, { data: profil }] = await Promise.all([
     db().from("push_abos").select("id", { count: "exact", head: true }).eq("profil_id", b.id),
     zugang(b).then(ungelesen),
-    db().from("profile").select("mail_push").eq("id", b.id).maybeSingle(),
+    // „*“: push_aus gibt es erst mit der Migration push_themen
+    db().from("profile").select("*").eq("id", b.id).maybeSingle(),
   ]);
   const mailPush = (profil?.mail_push as boolean | undefined) ?? true;
+  // Ohne die Spalte ließe sich nichts speichern: dann keine Schalter, es geht wie bisher alles raus
+  const themen = profil && "push_aus" in profil ? PUSH_THEMEN.filter((t) => b.rolle && t.rollen.includes(b.rolle) && (t.schluessel !== "geraete" || module.geraete)) : [];
   const neueMails = post.gesamt;
   return (
     <>
@@ -32,11 +37,20 @@ export default async function MehrSeite() {
         <section className="grid gap-2">
           <h2 className="font-semibold">Benachrichtigungen</h2>
           <p className="text-sm text-grau">
-            Push bei neuen Anfragen, Absagen, angenommenen Kostenvoranschlägen, Bewerbungen und Erinnerungen aus Notizen.{" "}
-            {geraete ? `Eingeschaltet auf ${geraete === 1 ? "einem Gerät" : `${geraete} Geräten`}.` : "Noch auf keinem Gerät eingeschaltet."}
+            {geraete ? `Push ist eingeschaltet auf ${geraete === 1 ? "einem Gerät" : `${geraete} Geräten`}.` : "Push ist noch auf keinem Gerät eingeschaltet."}
           </p>
           <PushSchalter />
-          <MailPushSchalter an={mailPush} />
+          {themen.length ? (
+            <div className="grid divide-y divide-linie border-y border-linie [&>*]:py-2">
+              {themen.map((t) => (
+                <PushThemaSchalter key={t.schluessel} titel={t.titel} text={t.text} an={willPush(profil?.push_aus, t.schluessel)} aktion={pushThemaSchalten.bind(null, t.schluessel)} />
+              ))}
+              <MailPushSchalter an={mailPush} />
+            </div>
+          ) : (
+            <MailPushSchalter an={mailPush} />
+          )}
+          <p className="text-sm text-grau">Widerrufe, Fehler im System und eigene Erinnerungen kommen immer.</p>
           <Formular aktion={pushTest}>
             <Senden art="rahmen" className="w-full" vorab="Gesendet">Test-Push an mich</Senden>
           </Formular>
@@ -61,7 +75,7 @@ export default async function MehrSeite() {
             ["/app/notizen", "Notizen und Erinnerungen"],
             ["/app/anfragen", "Alle Anfragen"],
             ["/admin/kalender", "Wochenkalender"],
-            ["/admin/kunden", "Kunden"],
+            ["/app/suche", "Suche: Kunden, Termine, Belege"],
             ["/team", "Team-Ansicht"],
             ["/admin", "Volle Verwaltung (für den Rechner)"],
           ].map(([h, t]) => (

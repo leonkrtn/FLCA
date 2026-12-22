@@ -3,7 +3,7 @@ import { Formular, Senden } from "./formular";
 import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { PositionenUebersicht } from "./positionen-uebersicht";
 import { Feld } from "./ui";
-import { bezahltAktion, korrekturAktion, stornoAktion, unbezahltAktion, versendenAktion } from "@/lib/aktionen/rechnungen";
+import { bezahltAktion, erinnernAktion, korrekturAktion, stornoAktion, unbezahltAktion, versendenAktion } from "@/lib/aktionen/rechnungen";
 import { datum, datumZeit, euro } from "@/lib/format";
 import { fassungsNummer, offenerBetrag } from "@/lib/rechnung/korrektur";
 import type { Bezug, KorrekturStand, Rechnung } from "@/lib/rechnung/rechnungen";
@@ -15,11 +15,14 @@ export function RechnungAnsicht({
   basis,
   pdfHref,
   bezuege,
+  erinnerung,
 }: {
   r: Rechnung;
   basis: "/admin/rechnungen" | "/app/rechnungen";
   pdfHref: string;
   bezuege: { original: Bezug | null; stornoDesOriginals: Bezug | null; storno: Bezug | null; korrektur: Bezug | null };
+  /** Nur bei überfälligen Rechnungen (`erinnerungStand`) */
+  erinnerung?: { zuletzt: string | null } | null;
 }) {
   // Mit Leitweg-ID (Behörde) ist die E-Rechnung eine XRechnung, sonst ZUGFeRD EN 16931 (siehe zugferd.ts).
   const xrechnung = Boolean(r.empfaenger.leitweg_id?.trim());
@@ -115,6 +118,19 @@ export function RechnungAnsicht({
           </>
         ) : null}
       </dl>
+
+      {erinnerung ? (
+        <section className="grid max-w-md gap-2 border-l-4 border-kreide pl-4">
+          <h2 className="font-semibold">Überfällig seit {datum(r.faellig_am)}</h2>
+          <p className="text-sm text-grau">
+            Offen {offen === r.summe_brutto_cent ? "ist der ganze Betrag" : `sind ${euro(offen)}`}. {erinnerung.zuletzt ? `Zuletzt erinnert am ${datumZeit(erinnerung.zuletzt)}.` : "Noch keine Erinnerung geschickt."}
+          </p>
+          <Formular aktion={erinnernAktion.bind(null, r.id)} className="grid gap-2">
+            <Feld label="Erinnerung per E-Mail an" name="an" typ="email" wert={r.gesendet_an ?? r.empfaenger.email ?? ""} />
+            <Senden vorab="Wird gesendet">{erinnerung.zuletzt ? "Noch einmal erinnern" : "Zahlungserinnerung senden"}</Senden>
+          </Formular>
+        </section>
+      ) : null}
 
       <Formular aktion={versendenAktion.bind(null, r.id)} className="grid max-w-md gap-2">
         <Feld label="Per E-Mail senden an" name="an" typ="email" wert={r.gesendet_an ?? r.empfaenger.email ?? ""} />

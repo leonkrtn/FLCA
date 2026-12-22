@@ -258,6 +258,7 @@ export async function kvBeantworten(id: string, antwort: "angenommen" | "abgeleh
         text: `${name} · ${k.nummer} · ${euro(k.summe_brutto_cent)}${k.fahrzeug?.kennzeichen ? ` · ${k.fahrzeug.kennzeichen}` : ""}`,
         url: `/app/kostenvoranschlaege/${k.id}`,
         tag: `kv-${k.id}`,
+        thema: "kunden",
       },
     );
   }

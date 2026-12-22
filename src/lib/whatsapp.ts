@@ -1,6 +1,6 @@
 import { platzhalterFuellen } from "./email/texte";
 import { auftragStand, type AuftragFelder, ueberKostengrenze } from "./auftrag-regeln";
-import { offenerBetrag } from "./rechnung/korrektur";
+import { erinnerbar, offenerBetrag } from "./rechnung/korrektur";
 import { berlinDatum, plusTage } from "./zeit";
 
 /**
@@ -24,6 +24,7 @@ export type WhatsappVorlage =
   | "kostenvoranschlag"
   | "rechnung"
   | "rechnung_bezahlt"
+  | "rechnung_erinnerung"
   | "mitarbeiter_start";
 
 /** Reihenfolge, Name und Anlass je Vorlage, für die Einstellungen und den Verlauf. */
@@ -43,6 +44,7 @@ export const WHATSAPP_VORLAGEN: { schluessel: WhatsappVorlage; titel: string; wa
   { schluessel: "kostenvoranschlag", titel: "Kostenvoranschlag", wann: "Abgeschlossener Kostenvoranschlag, noch ohne Antwort" },
   { schluessel: "rechnung", titel: "Rechnung", wann: "Gestellte Rechnung mit offenem Betrag" },
   { schluessel: "rechnung_bezahlt", titel: "Rechnung (bezahlt)", wann: "Rechnung ohne offenen Betrag" },
+  { schluessel: "rechnung_erinnerung", titel: "Zahlungserinnerung", wann: "Rechnung mit offenem Betrag, Zahlungsziel überschritten" },
   { schluessel: "mitarbeiter_start", titel: "Start im Team (an Mitarbeiter)", wann: "Knopf auf der Seite der Person: Zugang, Team-App einrichten, was erfasst wird. Auch als Mail" },
 ];
 
@@ -64,6 +66,8 @@ export const WHATSAPP_STANDARD: Record<WhatsappVorlage, string> = {
   kostenvoranschlag: "Hallo {name}, hier ist Ihr Kostenvoranschlag {nummer} für Ihr Fahrzeug {fahrzeug} über {betrag}. Ansehen und annehmen: {link}",
   rechnung: "Hallo {name}, hier ist Ihre Rechnung {nummer} über {betrag}, zahlbar bis {bis}: {link}\n\nVielen Dank für Ihren Auftrag!\n{firma}",
   rechnung_bezahlt: "Hallo {name}, hier ist Ihre Rechnung {nummer} zum Herunterladen: {link}\n\nVielen Dank für Ihren Auftrag!\n{firma}",
+  rechnung_erinnerung:
+    "Hallo {name}, vielleicht ist es im Alltag untergegangen: Unsere Rechnung {nummer} war bis {bis} zahlbar, offen sind noch {betrag}. Hier finden Sie sie noch einmal: {link}\n\nFalls Sie schon bezahlt haben, ist das erledigt. Vielen Dank!\n{firma}",
   mitarbeiter_start: [
     "Hallo {vorname}, willkommen im Team bei {firma}! Hier ist alles, was du für die Team-App brauchst.",
     "",
@@ -180,13 +184,18 @@ export function kvVorlage(k: { status: "entwurf" | "offen" | "angenommen" | "abg
  * Rechnung: positiv aus dem Status entschieden (Fehlerbuch „Zahlung anfordern“). Entwurf, Storno und
  * Stornorechnung bekommen keine Nachricht.
  */
-export function rechnungVorlage(r: {
-  status: "entwurf" | "gestellt" | "bezahlt" | "storniert";
-  storno_zu?: string | null;
-  summe_brutto_cent: number;
-  bereits_bezahlt_cent?: number | null;
-}): WhatsappVorlage | null {
+export function rechnungVorlage(
+  r: {
+    status: "entwurf" | "gestellt" | "bezahlt" | "storniert";
+    storno_zu?: string | null;
+    summe_brutto_cent: number;
+    bereits_bezahlt_cent?: number | null;
+    faellig_am?: string | null;
+  },
+  heute: string,
+): WhatsappVorlage | null {
   if (r.storno_zu) return null;
+  if (erinnerbar(r, heute)) return "rechnung_erinnerung";
   if (r.status === "gestellt") return offenerBetrag(r) > 0 ? "rechnung" : "rechnung_bezahlt";
   if (r.status === "bezahlt") return "rechnung_bezahlt";
   return null;

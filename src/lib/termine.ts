@@ -575,7 +575,7 @@ async function betriebBenachrichtigen(t: GeplanterTermin, art: "neu" | "stornier
   }).betreff;
   const text = `${t.kunde?.name ?? "Kunde"} · ${datumLangText(t.beginn)} ${zeit(t.beginn)} Uhr${t.fahrzeug ? ` · ${t.fahrzeug.kennzeichen}` : ""}`;
   await Promise.all([
-    pushSenden({ rollen: ["inhaber", "buero"] }, { titel, text, url: `/app/termine/${t.id}`, tag: `termin-${t.id}` }),
+    pushSenden({ rollen: ["inhaber", "buero"] }, { titel, text, url: `/app/termine/${t.id}`, tag: `termin-${t.id}`, thema: "anfragen" }),
     (async () => {
       const { text: klartext } = await mail(firma, {
         signatur: false,
@@ -1546,7 +1546,7 @@ export async function nachAbwesenheitUmverteilen(
     after(() =>
       pushSenden(
         { rollen: ["inhaber", "buero"] },
-        { titel: "Termine ohne Mitarbeiter", text: `${offen} ${offen === 1 ? "Termin braucht" : "Termine brauchen"} wegen einer Abwesenheit jemand Neues.`, url: "/admin/kalender" },
+        { titel: "Termine ohne Mitarbeiter", text: `${offen} ${offen === 1 ? "Termin braucht" : "Termine brauchen"} wegen einer Abwesenheit jemand Neues.`, url: "/app/team#ohne-mitarbeiter", thema: "team" },
       ),
     );
   }

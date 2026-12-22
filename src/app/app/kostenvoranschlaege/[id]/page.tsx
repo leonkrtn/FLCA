@@ -28,7 +28,7 @@ export default async function AppKostenvoranschlag({ params }: { params: Promise
   ]);
   return (
     <>
-      <MobilKopf titel={k.nummer ? `KV ${k.nummer}` : "Kostenvoranschlag"} unter={kvStatusText(k)} zurueck="/app/kostenvoranschlaege" />
+      <MobilKopf titel={k.nummer ? `KV ${k.nummer}` : "Kostenvoranschlag"} unter={kvStatusText(k)} zurueck="/app/kostenvoranschlaege" herkunft="direkt" />
       <div className="bg-weiss p-4">
         {entwurf ? (
           <BelegEditor

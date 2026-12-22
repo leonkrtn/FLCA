@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bereitsBezahlt, durchZahlungErledigt, fassungsNummer, grundPruefen, offenerBetrag, stornoStand, zahlungseingang } from "./korrektur";
+import { erinnerbar, bereitsBezahlt, durchZahlungErledigt, fassungsNummer, grundPruefen, offenerBetrag, stornoStand, zahlungseingang } from "./korrektur";
 
 describe("Rechnungskorrektur", () => {
   it("Nummer der Fassung", () => {
@@ -49,4 +49,17 @@ describe("Rechnungskorrektur", () => {
     expect(() => grundPruefen("  ")).toThrow(/Grund/);
     expect(grundPruefen("  falsche   Anschrift ")).toBe("falsche Anschrift");
   });
+});
+
+describe("erinnerbar", () => {
+  const r = { status: "gestellt", summe_brutto_cent: 10000, faellig_am: "2026-12-10" };
+  it("nur überfällige Rechnungen mit offenem Betrag", () => {
+    expect(erinnerbar(r, "2026-12-11")).toBe(true);
+    expect(erinnerbar(r, "2026-12-10")).toBe(false);
+    expect(erinnerbar({ ...r, faellig_am: null }, "2026-12-11")).toBe(false);
+    expect(erinnerbar({ ...r, bereits_bezahlt_cent: 10000 }, "2026-12-11")).toBe(false);
+    expect(erinnerbar({ ...r, bereits_bezahlt_cent: 4000 }, "2026-12-11")).toBe(true);
+  });
+  it.each(["entwurf", "bezahlt", "storniert"])("nie bei „%s“", (status) => expect(erinnerbar({ ...r, status }, "2026-12-11")).toBe(false));
+  it("nie bei einer Stornorechnung", () => expect(erinnerbar({ ...r, storno_zu: "x" }, "2026-12-11")).toBe(false));
 });

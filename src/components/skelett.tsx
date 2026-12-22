@@ -149,6 +149,70 @@ export function MobilDetailSkelett() {
   );
 }
 
+/** Handy-Apps, Liste aus einzelnen Karten mit Abstand (`grid gap-2 p-2`): Anfragen, Team, Offenes, Mehr. */
+export function MobilKartenSkelett({ karten = 4, zurueck = false, hoehe = "h-24" }: { karten?: number; zurueck?: boolean; hoehe?: string }) {
+  return (
+    <Laedt>
+      <MobilKopfSkelett zurueck={zurueck} />
+      <div className="grid gap-2 p-2">
+        {Array.from({ length: karten }, (_, i) => (
+          <div key={i} className={`karte bg-weiss px-4 py-3 ${hoehe}`}>
+            <S className="h-4 w-1/3" />
+            <S className="mt-2 h-5 w-3/4" />
+          </div>
+        ))}
+      </div>
+    </Laedt>
+  );
+}
+
+/** Suchfeld der Werkstatt-App unter dem Kopf (wie <AppSuche>). */
+function SuchfeldSkelett() {
+  return (
+    <div className="border-b border-linie bg-boden px-4 py-2">
+      <S className="h-12 w-full" />
+    </div>
+  );
+}
+
+/** Werkstatt-App, „Heute“: Suche, vier Zahlen, zu erledigen, Termine. */
+export function HeuteSkelett() {
+  return (
+    <Laedt>
+      <MobilKopfSkelett />
+      <SuchfeldSkelett />
+      <div className="grid grid-cols-2 gap-px border-b border-linie bg-linie">
+        {Array.from({ length: 4 }, (_, i) => (
+          <div key={i} className="bg-weiss px-4 py-2.5">
+            <S className="h-4 w-2/3" />
+            <S className="mt-2 h-6 w-1/2" />
+            <S className="mt-2 h-4 w-3/4" />
+          </div>
+        ))}
+      </div>
+      <div className="h-11 bg-boden" />
+      <div className="grid gap-px bg-linie">
+        {Array.from({ length: 4 }, (_, i) => (
+          <div key={i} className="flex h-12 items-center gap-4 bg-weiss px-4">
+            <S className="h-5 w-5" />
+            <S className="h-4 w-1/2" />
+          </div>
+        ))}
+      </div>
+    </Laedt>
+  );
+}
+
+/** Werkstatt-App, Suche: Kopf mit „zurück“ und Feld, darunter leer, bis jemand tippt. */
+export function SucheSkelett() {
+  return (
+    <Laedt>
+      <MobilKopfSkelett zurueck />
+      <SuchfeldSkelett />
+    </Laedt>
+  );
+}
+
 /** Handy-Apps, Formular (Neu anlegen, Beleg bearbeiten): Kopf mit „zurück“, weißer Kasten mit Feldern. */
 export function MobilFormularSkelett({ felder = 5 }: { felder?: number }) {
   return (

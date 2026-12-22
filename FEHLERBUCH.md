@@ -18,6 +18,51 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-22 · Werkstatt-App: Rechnungsliste zeigt den vollen statt den offenen Betrag, Summe kann abweichen
+
+- **Stand:** behoben
+- **Wo:** `src/app/app/rechnungen/page.tsx`
+- **Was man sah:** (beim Durchsehen, nicht im Betrieb) Bei einer gestellten Rechnung mit Anzahlung oder Korrektur
+  steht in der Zeile `summe_brutto_cent`, im Kopf rechnet die Summe mit `offenerBetrag`. Zeilen und Kopf passen dann
+  nicht zusammen. Außerdem zieht ein Storno „zu erstatten“ von der Summe ab (die Übersicht der Verwaltung lässt es
+  weg), und geladen werden nur die 100 neuesten Entwürfe und offenen Rechnungen zusammen: Ab der 101. fehlen gerade
+  die ältesten, am ehesten überfälligen, in Liste und Summe.
+- **Ursache:** Die Liste lädt und rechnet selbst, statt wie die Übersicht `geldLaden` zu nehmen.
+- **Behebung:** `offenerBetrag` je Zeile, Entwürfe und offene Rechnungen vollständig über `alle()` (älteste Fälligkeit
+  zuerst), was an Kunden zurückgeht, steht getrennt unter „Zu erstatten“ und nicht in der Summe.
+- **Muster:** Summe über eine Liste mit `.limit(…)`, und `euro(r.summe_brutto_cent)` bei Rechnungen, die noch offen sind.
+- **Weitere Stellen:** `src/app/app/termine/[id]/page.tsx` und die Verwaltung (`termine/[id]`, `kunden/[id]`,
+  `rechnungen`) zeigen `summe_brutto_cent` als Rechnungsbetrag, nicht als „offen“: gelassen.
+
+### 2026-12-22 · Push am Handy öffnet die Verwaltung, obwohl es die Seite in der Werkstatt-App gibt
+
+- **Stand:** behoben
+- **Wo:** `stoerungAnlegen` (`src/lib/aktionen/geraete.ts`), `src/lib/geraete/erinnerung.ts`, `ablaufAbschliessen`
+  (`src/lib/aktionen/ablauf.ts`)
+- **Was man sah:** (beim Durchsehen) Push zu Gerät defekt, Geräteprüfung fällig und „Ablaufplan erledigt“ führen auf
+  `/admin/geraete/…` bzw. `/admin/ablaufplaene/…`. In der App vom Home-Bildschirm fehlt dort die Tab-Leiste.
+- **Ursache:** Die Adressen stammen aus der Verwaltung; `/app/geraete/[id]` und `/app/ablaufplaene/[id]` gibt es.
+- **Behebung:** Ziele auf `/app/…` umgestellt. Zuständige für ein Gerät können Mitarbeiter sein: `urlTeam` in
+  `PushNachricht` führt sie nach `/team/geraete/…` (getestet in `push.test.ts`).
+- **Muster:** `pushSenden(…, { url: "/admin/…" })`. Push kommt fast immer am Handy an.
+- **Weitere Stellen:** mitbehoben: Urlaubsantrag, Antrag zurückgezogen, „Termine ohne Mitarbeiter“, „will außerhalb
+  einstempeln“ (neue Seite `/app/team`). Bewusst gelassen: Bewerbung, Systemcheck und Widerruf ohne Termin, dafür
+  gibt es in der App keine Seite.
+
+### 2026-12-22 · Werkstatt-App: „zurück“ am Termin führt immer zu „Heute“
+
+- **Stand:** behoben
+- **Wo:** `src/app/app/termine/[id]/page.tsx` (`zurueck="/app"`), `src/app/app/kunden/[id]/page.tsx`
+- **Was man sah:** (beim Durchsehen) Aus Anfragen, „Ohne Termin“ oder einem anderen Tag (`/app?tag=…`) einen Termin
+  geöffnet, dann „zurück“: man ist auf dem heutigen Tag und muss die Liste neu suchen.
+- **Ursache:** Festes Ziel, die Herkunft reist nicht mit.
+- **Behebung:** Listen merken sich als Herkunft (`HerkunftMerken`), „zurück“ und „Termin löschen“ führen dorthin
+  (`MobilKopf herkunft`, erlaubte Ziele in `src/lib/herkunft.ts`).
+- **Muster:** wie im Eintrag „Kalender: Zurück, Eintragen und Löschen landeten bei ‚Termine‘“ (2026-11-22).
+- **Weitere Stellen:** mitbehoben: Kunde, Rechnung und Kostenvoranschlag. Eine Rechnung mit Termin führte auch dann
+  zum Termin, wenn man sie aus der Rechnungsliste geöffnet hatte; jetzt zurück in die Liste. Übrige `zurueck=` unter
+  `src/app/app` führen zur eigenen Liste, in Ordnung.
+
 ### 2026-12-22 · Schulung: Hochformat-Videos klein in einem Querformat-Rahmen
 
 - **Stand** behoben

@@ -12,9 +12,12 @@ import { erinnerungsFenster, huMonateFaellig, serviceErinnerungen, serviceZeitra
 import { automatischSenden, versand } from "./kundenmails/versand";
 import { pushSenden } from "./services/push";
 import { db } from "./supabase/admin";
+import { teamOffen } from "./mitarbeiter";
 import { erinnerungenSenden } from "./notizen";
 import { erinnerungSenden, type GeplanterTermin, TERMIN_FELDER, type Termin } from "./termine";
 import { berlin, berlinDatum, berlinUhrzeit, plusMonate, plusTage } from "./zeit";
+import { uebersichtLaden } from "./uebersicht/daten";
+import { morgenText } from "./uebersicht/regeln";
 import { fehlerMelden } from "./fehler";
 import { protokollAufraeumen } from "./fehlerprotokoll";
 
@@ -45,6 +48,21 @@ async function tagesvorschau(heute: string): Promise<number> {
     gesendet++;
   }
   return gesendet;
+}
+
+/**
+ * Überblick für den Inhaber, einmal am Morgen: Termine des Tages, wer fehlt, was offen ist. An geschlossenen Tagen
+ * ohne Termine still, sonst käme sonntags um sechs eine Liste, an der niemand etwas tun kann.
+ */
+async function morgenUeberblick(heute: string): Promise<string> {
+  if (!(await einmalig("morgen", heute))) return "schon gesendet";
+  const [u, team] = await Promise.all([uebersichtLaden("inhaber"), teamOffen()]);
+  if (u.tag.quote === null && !u.tag.termine.length) return "geschlossen";
+  const fehlen = [...new Set(u.abwesend.filter((a) => a.status === "genehmigt").map((a) => a.profil?.name?.split(" ")[0] ?? "").filter(Boolean))];
+  const m = morgenText({ ...u.stand, ...team }, { termine: u.tag.termine.length, fehlen });
+  if (!m) return "nichts zu melden";
+  await pushSenden({ rollen: ["inhaber"] }, { ...m, url: "/app", tag: `morgen-${heute}`, thema: "morgen" });
+  return "gesendet";
 }
 
 /**
@@ -181,7 +199,10 @@ export async function takt(): Promise<Bericht> {
   // Tagesvorschau für Mitarbeiter: morgens ein Push mit den eigenen Aufträgen des Tages (je Person einmal).
   // Nur bis 10 Uhr: Wer erst mittags einen Auftrag bekommt, hat dafür schon den Push „Neuer Auftrag“.
   const uhr = berlinUhrzeit(new Date());
-  if (uhr >= "06:00" && uhr < "10:00") await schritt("tagesvorschau", () => tagesvorschau(heute));
+  if (uhr >= "06:00" && uhr < "10:00") {
+    await schritt("tagesvorschau", () => tagesvorschau(heute));
+    await schritt("morgen", () => morgenUeberblick(heute));
+  }
 
   // Systemcheck einmal pro Nacht ab 3 Uhr (ruhige Zeit, Takt und Tagesaufgaben stören nicht). Rot landet im
   // Fehlerprotokoll, der Inhaber bekommt nur dann einen Push. Dynamisch geladen: Der Check zieht PDF und Mail

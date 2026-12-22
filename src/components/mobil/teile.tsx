@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ZurueckLink } from "./zurueck";
 
 /**
  * Kopf der Handy-Apps. Titel immer einzeilig, Unterzeile immer reserviert: Beim Wechsel zwischen den
@@ -7,11 +8,16 @@ import Link from "next/link";
  * Voll deckend und mit dem Abstand für die Statusleiste im Kopf selbst (nicht in der Hülle darum): So
  * reicht er bis an den oberen Rand, iOS 26 erkennt ihn als Leiste und führt seine Farbe unter der Uhr
  * weiter, statt Titel und Knöpfe weichzuzeichnen. Beim Scrollen läuft nichts zwischen Uhr und Kopf durch.
+ *
+ * `herkunft`: „zurück“ führt zur zuletzt offenen Liste, `zurueck` ist nur der Ersatz. „direkt“: nur, wenn die Liste
+ * genau diese Seite geöffnet hat.
  */
-export function MobilKopf({ titel, unter, zurueck, aktion }: { titel: string; unter?: React.ReactNode; zurueck?: string; aktion?: React.ReactNode }) {
+export function MobilKopf({ titel, unter, zurueck, herkunft, aktion }: { titel: string; unter?: React.ReactNode; zurueck?: string; herkunft?: true | "direkt"; aktion?: React.ReactNode }) {
   return (
     <header className="sticky top-0 z-30 border-b border-linie bg-grund px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
-      {zurueck ? (
+      {zurueck && herkunft ? (
+        <ZurueckLink standard={zurueck} direkt={herkunft === "direkt"} />
+      ) : zurueck ? (
         <Link href={zurueck} className="mb-1 inline-block text-sm text-grau">
           ← zurück
         </Link>

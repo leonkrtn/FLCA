@@ -2,6 +2,8 @@
 
 export type Suchtreffer = { href: string; titel: string; zusatz?: string };
 export type SuchGruppe = { titel: string; treffer: Suchtreffer[]; alle?: string };
+/** Wo gesucht wird: Kopf der Verwaltung oder Werkstatt-App. Danach richten sich die Links der Treffer. */
+export type SuchOrt = "admin" | "app";
 export type SuchSeite = { href: string; text: string; gruppe?: string };
 
 /** Ab so vielen Zeichen wird gesucht: Ein einzelner Buchstabe träfe fast alles. */

@@ -2,8 +2,9 @@
 
 import { benutzerMitRecht } from "../auth";
 import type { Ergebnis } from "../forms";
+import { PUSH_THEMEN, type PushThema, themaSetzen } from "../push-themen";
 import { pushSenden } from "../services/push";
-import { db } from "../supabase/admin";
+import { db, DbFehler, dbRoh } from "../supabase/admin";
 
 /** Trägt ein Gerät ein (oder aktualisiert es). `test`: Bestätigung per Push, beim stillen Abgleich nicht. */
 export async function pushAbonnieren(abo: { endpoint: string; keys: { p256dh: string; auth: string } }, geraet: string, test = true): Promise<{ ok: boolean }> {
@@ -17,6 +18,17 @@ export async function pushAbonnieren(abo: { endpoint: string; keys: { p256dh: st
 export async function pushAbmelden(endpoint: string): Promise<void> {
   const b = await benutzerMitRecht("werkstatt");
   await db().from("push_abos").delete().eq("endpoint", endpoint).eq("profil_id", b.id);
+}
+
+/** Ein Thema für die angemeldete Person an- oder ausschalten (Werkstatt-App unter „Mehr“). */
+export async function pushThemaSchalten(thema: PushThema, an: boolean): Promise<{ ok: boolean; meldung?: string }> {
+  const b = await benutzerMitRecht("termine");
+  if (!PUSH_THEMEN.some((t) => t.schluessel === thema && b.rolle && t.rollen.includes(b.rolle))) return { ok: false, meldung: "Dieses Thema gibt es nicht." };
+  const { data } = await db().from("profile").select("*").eq("id", b.id).single();
+  const { error } = await dbRoh().from("profile").update({ push_aus: themaSetzen(data?.push_aus, thema, an === true) }).eq("id", b.id);
+  if (error && ["42703", "PGRST204"].includes(error.code)) return { ok: false, meldung: "Dafür fehlt in der Datenbank noch die Migration 20261225100000_push_themen.sql." };
+  if (error) throw new DbFehler(error, { tabelle: "profile" });
+  return { ok: true };
 }
 
 /** Test-Push an alle Geräte der angemeldeten Person, um zu prüfen, ob Benachrichtigungen ankommen. */

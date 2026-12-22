@@ -52,12 +52,14 @@ describe("Vorlage an Beleg", () => {
   });
 
   it("Rechnung nach Status und offenem Betrag", () => {
-    expect(rechnungVorlage({ status: "gestellt", summe_brutto_cent: 10000 })).toBe("rechnung");
-    expect(rechnungVorlage({ status: "gestellt", summe_brutto_cent: 10000, bereits_bezahlt_cent: 10000 })).toBe("rechnung_bezahlt");
-    expect(rechnungVorlage({ status: "bezahlt", summe_brutto_cent: 10000 })).toBe("rechnung_bezahlt");
-    expect(rechnungVorlage({ status: "entwurf", summe_brutto_cent: 10000 })).toBeNull();
-    expect(rechnungVorlage({ status: "storniert", summe_brutto_cent: 10000 })).toBeNull();
-    expect(rechnungVorlage({ status: "gestellt", summe_brutto_cent: -10000, storno_zu: "x" })).toBeNull();
+    expect(rechnungVorlage({ status: "gestellt", summe_brutto_cent: 10000 }, "2026-12-11")).toBe("rechnung");
+    expect(rechnungVorlage({ status: "gestellt", summe_brutto_cent: 10000, bereits_bezahlt_cent: 10000 }, "2026-12-11")).toBe("rechnung_bezahlt");
+    expect(rechnungVorlage({ status: "bezahlt", summe_brutto_cent: 10000 }, "2026-12-11")).toBe("rechnung_bezahlt");
+    expect(rechnungVorlage({ status: "entwurf", summe_brutto_cent: 10000 }, "2026-12-11")).toBeNull();
+    expect(rechnungVorlage({ status: "storniert", summe_brutto_cent: 10000 }, "2026-12-11")).toBeNull();
+    expect(rechnungVorlage({ status: "gestellt", summe_brutto_cent: -10000, storno_zu: "x" }, "2026-12-11")).toBeNull();
+    expect(rechnungVorlage({ status: "gestellt", summe_brutto_cent: 10000, faellig_am: "2026-12-10" }, "2026-12-11")).toBe("rechnung_erinnerung");
+    expect(rechnungVorlage({ status: "gestellt", summe_brutto_cent: 10000, faellig_am: "2026-12-11" }, "2026-12-11")).toBe("rechnung");
   });
 });
 
