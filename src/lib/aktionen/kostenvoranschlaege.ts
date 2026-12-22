@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { benutzerMitRecht } from "../auth";
 import { type Ergebnis, istEmail, ja, text } from "../forms";
+import { amOrt } from "../ort";
 import { sicher } from "../sicher";
 import { belegAus } from "../rechnung/eingabe";
 import { kvAbschliessen, kvBeantworten, kvKopieren, kvSpeichern, kvVersenden, kvZumAuftrag } from "../rechnung/kostenvoranschlaege";
@@ -71,7 +72,7 @@ export async function kvZumAuftragAktion(id: string, ort: Ort, _v: Ergebnis): Pr
     ziel = `/${ort}/termine/${terminId}`;
     return { status: "ok", meldung: "Werkstattauftrag erteilt." };
   });
-  if (ziel) redirect(ziel);
+  if (ziel) redirect(await amOrt(ziel));
   return ergebnis;
 }
 
@@ -79,12 +80,12 @@ export async function kvKopierenAktion(id: string, ort: Ort): Promise<void> {
   const b = await benutzerMitRecht("rechnungen");
   const neu = await kvKopieren(id, b.id);
   neuLaden(id);
-  redirect(`/${ort}/kostenvoranschlaege/${neu}`);
+  redirect(await amOrt(`/${ort}/kostenvoranschlaege/${neu}`));
 }
 
 export async function kvEntwurfLoeschen(id: string, ort: Ort): Promise<void> {
   await benutzerMitRecht("rechnungen");
   await db().from("kostenvoranschlaege").delete().eq("id", id).eq("status", "entwurf");
   revalidatePath("/admin/kostenvoranschlaege", "layout");
-  redirect(`/${ort}/kostenvoranschlaege`);
+  redirect(await amOrt(`/${ort}/kostenvoranschlaege`));
 }

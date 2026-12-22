@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { benutzerMitRecht } from "../auth";
 import { melden, verlauf } from "../ereignisse";
 import { type Ergebnis, ja, text, werteAus, zahl } from "../forms";
+import { amOrt } from "../ort";
 import { sicher } from "../sicher";
 import { auftragAnlegen, nachFertig } from "../auftrag";
 import { kvMitTerminVerknuepfen } from "../rechnung/kostenvoranschlaege";
@@ -132,7 +133,7 @@ export async function loeschenAktion(ziel: "/admin/termine" | "/app", id: string
     const kal = ziel === "/admin/termine" ? kalLesen(fd.get("kal")) : null;
     // In der App zurück in die Liste, aus der man kam (geprüft, das Feld kommt aus dem Browser)
     const liste = ziel === "/app" ? listeLesen(fd.get("herkunft")) : null;
-    redirect(kal ? kalenderHref(kal) : (liste ?? ziel));
+    redirect(await amOrt(kal ? kalenderHref(kal) : (liste ?? ziel)));
   });
 }
 
@@ -188,6 +189,17 @@ export async function erledigtAktion(id: string, _v: Ergebnis, fd: FormData): Pr
     neuLaden(id);
     revalidatePath("/admin/rechnungen", "layout");
     return { status: "ok", meldung: rechnung ? "Erledigt. Der Rechnungsentwurf liegt bereit." : "Gespeichert." };
+  });
+}
+
+/** Nur die interne Notiz (Werkstatt-App): Der Mitarbeiter wird dort getrennt zugeteilt und bliebe sonst nicht erhalten. */
+export async function notizInternSpeichern(id: string, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {
+  return mitFehlertext(fd, async () => {
+    const b = await benutzerMitRecht("termine");
+    await db().from("termine").update({ notiz_intern: text(fd, "notiz_intern", 3000) }).eq("id", id);
+    await verlauf("termin", id, "Interne Notiz geändert", b.id);
+    neuLaden(id);
+    return { status: "ok", meldung: "Gespeichert." };
   });
 }
 
@@ -293,14 +305,14 @@ export async function eintragenAktion(basis: "/admin/termine" | "/app/termine", 
     ziel = mitKal(ja(fd, "auftrag") && text(fd, "weiter", 10) === "auftrag" ? `${basis}/${t.id}/auftrag` : `${basis}/${t.id}`, kal);
     return { status: "ok" };
   });
-  if (ziel) redirect(ziel);
+  if (ziel) redirect(await amOrt(ziel));
   return ergebnis;
 }
 
 export async function rechnungAusTermin(id: string, basis: "/admin/rechnungen" | "/app/rechnungen"): Promise<void> {
   const b = await benutzerMitRecht("rechnungen");
   const rechnungId = await entwurfAusTermin(id, b.id);
-  redirect(`${basis}/${rechnungId}`);
+  redirect(await amOrt(`${basis}/${rechnungId}`));
 }
 
 /**

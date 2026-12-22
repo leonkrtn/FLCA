@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { notFound } from "next/navigation";
 import { GeraetKarte } from "@/components/geraete/mobil";
 import { Scanner } from "@/components/geraete/scanner";
@@ -59,7 +59,7 @@ export default async function AppGeraete({ searchParams }: { searchParams: Promi
           <GeraetKarte key={g.id} g={g} href={`/app/geraete/${g.id}`} unter={unter(g)} />
         ))}
         {!liste.length ? <p className="px-2 py-6 text-center text-grau">{q ? "Nichts gefunden." : "Noch keine Geräte."}</p> : null}
-        <Link href="/admin/geraete?neu=1" className="knopf knopf-rahmen mt-2 w-full">
+        <Link href="/app/geraete/alle?neu=1" className="knopf knopf-rahmen mt-2 w-full">
           Gerät anlegen
         </Link>
       </div>

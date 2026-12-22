@@ -1,9 +1,11 @@
 import { Formular, Senden } from "@/components/admin/formular";
 import { Auswahl, Feld } from "@/components/admin/ui";
 import { AntragZeitraum } from "@/components/mobil/antrag-hinweis";
+import { EigeneReiter } from "@/components/mobil/eigene-reiter";
 import { Karte, MobilKopf } from "@/components/mobil/teile";
 import { abwesenheitMelden, abwesenheitZurueckziehen } from "@/lib/aktionen/team";
 import { benutzerMitRecht } from "@/lib/auth";
+import { einstellungen } from "@/lib/einstellungen";
 import { datum } from "@/lib/format";
 import { urlaubKonten } from "@/lib/mitarbeiter";
 import { db } from "@/lib/supabase/admin";
@@ -19,6 +21,7 @@ const tage = (n: number) => `${String(n).replace(".", ",")} ${n === 1 ? "Tag" : 
  */
 export default async function Abwesenheit() {
   const b = await benutzerMitRecht("werkstatt");
+  const { module } = await einstellungen();
   const heute = berlinDatum();
   const jahr = heute.slice(0, 4);
   const bis = plusTage(heute, 180);
@@ -32,6 +35,7 @@ export default async function Abwesenheit() {
   return (
     <>
       <MobilKopf titel="Urlaub und krank" unter={konto?.anspruch ? `${tage(konto.rest)} Resturlaub ${jahr}` : undefined} />
+      <EigeneReiter zeiten={module.zeiterfassung && Boolean(b.zeiterfassung)} />
       <div className="grid gap-2 p-2">
         {konto?.anspruch ? (
           <Karte>

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { Formular, Senden } from "@/components/admin/formular";
 import { Abschnitt, Auswahl, Feld, Marke, Textfeld } from "@/components/admin/ui";
 import { notizErledigt, notizSpaeter } from "@/lib/aktionen/notizen";

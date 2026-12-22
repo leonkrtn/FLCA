@@ -1,5 +1,5 @@
 import { AuswahlFeld } from "@/components/auswahl-feld";
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { Absenden, Formular, Senden } from "@/components/admin/formular";
 import { Abschnitt, Auswahl, Feld, Leer, Marke, Schalter, Tabelle, Textfeld } from "@/components/admin/ui";
 import { DateiKnopf } from "@/components/mobil/datei-knopf";

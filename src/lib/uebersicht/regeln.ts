@@ -34,7 +34,7 @@ export type AufgabenOrt = "admin" | "app";
 
 const ZIELE: Record<string, Record<AufgabenOrt, string>> = {
   // Das Fehlerprotokoll gibt es nur in der Verwaltung
-  fehler: { admin: "/admin/einstellungen?bereich=fehler", app: "/admin/einstellungen?bereich=fehler" },
+  fehler: { admin: "/admin/einstellungen?bereich=fehler", app: "/app/einstellungen?bereich=fehler" },
   ueberbucht: { admin: "/admin/geraete?ansicht=faellig", app: "/app/geraete" },
   defekte: { admin: "/admin/geraete?ansicht=faellig", app: "/app/geraete" },
   ueberfaellig: { admin: "/admin/rechnungen?status=gestellt", app: "/app/rechnungen" },

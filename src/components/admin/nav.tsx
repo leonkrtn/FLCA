@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { Absenden } from "@/components/admin/formular";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -13,7 +13,8 @@ const KALENDER = "/admin/kalender";
 /** Pfad ist der Menüpunkt selbst oder eine Unterseite davon. Nur ganze Abschnitte: „/admin/kunden“ markiert nicht „/admin/kundenbildschirm“. */
 const unter = (pfad: string, href: string) => pfad === href || pfad.startsWith(`${href}/`);
 
-export type NavUnterpunkt = { href: string; text: string; anzahl?: number };
+// lang: Name, wenn der Punkt ohne seinen Bereich steht („Mehr“ in der Werkstatt-App)
+export type NavUnterpunkt = { href: string; text: string; lang?: string; anzahl?: number };
 // nurMobil: am großen Bildschirm steht der Punkt woanders (Einstellungen als Zahnrad unten im Benutzerblock)
 export type NavEintrag = { href: string; text: string; anzahl?: number; gruppe?: string; nurMobil?: boolean; kinder?: NavUnterpunkt[] };
 

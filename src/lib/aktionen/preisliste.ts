@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { benutzerMitRecht } from "../auth";
 import { centAus, type Ergebnis, ja, text, zahl } from "../forms";
+import { amOrt } from "../ort";
 import { sicher } from "../sicher";
 import { darf } from "../rollen";
 import { dbRoh } from "../supabase/admin";
@@ -126,6 +127,6 @@ export async function preislisteSpeichern(id: string | null, _v: Ergebnis, fd: F
     if (ohneSprachnamen && sprachnamen.length) return { status: "ok", meldung: "Gespeichert, ohne die weiteren Namen: Dafür fehlt noch die Migration „sprachnamen“." };
     return { status: "ok", meldung: website ? "Gespeichert. Die Website zeigt es in wenigen Minuten." : "Gespeichert." };
   });
-  if (ziel) redirect(ziel);
+  if (ziel) redirect(await amOrt(ziel));
   return e;
 }

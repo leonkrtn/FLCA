@@ -1,6 +1,7 @@
 import { PRO_SEITE, seiteVon, Seitennavigation } from "@/components/admin/seitennavigation";
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { Kopf, Leer, Marke, Reiter, Tabelle } from "@/components/admin/ui";
+import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { benutzerMitRecht } from "@/lib/auth";
 import { datum, euro } from "@/lib/format";
 import { type Eingangsrechnung, erNummer } from "@/lib/geraete/daten";
@@ -60,9 +61,9 @@ export default async function Eingangsrechnungen({ searchParams }: { searchParam
       </form>
       {ansicht === "alle" ? (
         <p className="mb-4 text-sm">
-          <a href={`/admin/eingangsrechnungen/export?monat=${monat}`} className="knopf knopf-rahmen knopf-klein">
+          <DateiKnopf art="datei" href={`/admin/eingangsrechnungen/export?monat=${monat}`} className="knopf knopf-rahmen knopf-klein">
             DATEV-Export {monat.slice(5)}/{monat.slice(0, 4)} (ZIP mit Belegen)
-          </a>
+          </DateiKnopf>
           <span className="ml-3 text-grau">Geht auch automatisch mit dem Monatsexport an den Steuerberater.</span>
         </p>
       ) : null}
@@ -91,7 +92,7 @@ export default async function Eingangsrechnungen({ searchParams }: { searchParam
             })}
           </ul>
           <div className="hidden bg-weiss p-4 md:block md:p-6">
-            <Tabelle kopf={["Beleg", "Datum", "Partner", "Rechnungsnr.", "Fällig", { text: "Brutto", zahl: true }, "Stand"]}>
+            <Tabelle liste kopf={["Beleg", "Datum", "Partner", { text: "Rechnungsnr.", vor: "Nr." }, { text: "Fällig", vor: "fällig" }, { text: "Brutto", zahl: true }, "Stand"]}>
               {liste.map((x) => (
                 <tr key={x.id} className="hover:bg-papier">
                   <td className="zahlen font-semibold">

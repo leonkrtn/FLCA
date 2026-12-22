@@ -1,6 +1,7 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { notFound } from "next/navigation";
 import { Kopf, Marke, Seitenleiste } from "@/components/admin/ui";
+import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { StatusMarke } from "@/components/geraete/teile";
 import { benutzerMitRecht } from "@/lib/auth";
 import { einstellungen } from "@/lib/einstellungen";
@@ -60,9 +61,9 @@ export default async function GeraetSeite({ params, searchParams }: { params: Pr
           </span>
         }
       >
-        <a href={`/admin/geraete/etiketten/pdf?ids=${g.id}`} className="knopf knopf-rahmen" target="_blank" rel="noreferrer">
+        <DateiKnopf art="datei" href={`/admin/geraete/etiketten/pdf?ids=${g.id}`} className="knopf knopf-rahmen">
           QR-Etikett
-        </a>
+        </DateiKnopf>
       </Kopf>
       {akte.eltern ? (
         <p className="-mt-4 mb-6 text-sm text-grau">

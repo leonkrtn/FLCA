@@ -10,6 +10,7 @@ import { centAus, type Ergebnis, ja, text, zahl } from "../forms";
 import { type AfaMethode } from "../geraete/afa";
 import { type Aufgabe, empfaenger, geraetPerId, ueberbuchteTermine } from "../geraete/daten";
 import { ABGANG_ARTEN, ANSCHAFFUNGSARTEN, AUFGABEN_ARTEN, DOKUMENT_ARTEN, DOKUMENT_FUER_TEAM, type Einheit, plusIntervall, unterweisungGueltigBis, VERTRAGS_TYPEN } from "../geraete/regeln";
+import { amOrt } from "../ort";
 import { darf } from "../rollen";
 import { pushSenden } from "../services/push";
 import { sicher } from "../sicher";
@@ -154,7 +155,7 @@ export async function geraetAnlegen(_v: Ergebnis, fd: FormData): Promise<Ergebni
     ziel = text(fd, "zurueck", 200).startsWith("/app/") ? `/app/geraete/${data!.id}` : `/admin/geraete/${data!.id}`;
     return { status: "ok" };
   });
-  if (ziel) redirect(ziel);
+  if (ziel) redirect(await amOrt(ziel));
   return e;
 }
 
@@ -694,7 +695,7 @@ export async function geraetLoeschen(id: string, _v: Ergebnis, fd: FormData): Pr
     ziel = "/admin/geraete";
     return { status: "ok" };
   });
-  if (ziel) redirect(ziel);
+  if (ziel) redirect(await amOrt(ziel));
   return e;
 }
 

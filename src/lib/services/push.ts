@@ -1,5 +1,6 @@
 import "server-only";
 import { sendNotification, setVapidDetails } from "web-push";
+import { appPfad } from "../app-pfad";
 import { ENV, KONFIGURIERT } from "../env";
 import { type PushThema, willPush } from "../push-themen";
 import type { Rolle } from "../rollen";
@@ -9,6 +10,7 @@ import { testmodus } from "./testmodus";
 
 /**
  * `thema`: Inhaber und Büro können es unter „Mehr“ abschalten; ohne Thema geht die Nachricht immer raus.
+ * `url`: Seiten aus Verwaltung und Team-App werden für Inhaber und Büro zur Seite der Werkstatt-App.
  * `urlTeam`: Ziel für Mitarbeiter, wenn sie mit im Verteiler sein können. Sie haben nur die Team-App.
  */
 export type PushNachricht = { titel: string; text: string; url: string; tag?: string; thema?: PushThema; urlTeam?: string };
@@ -54,12 +56,14 @@ export async function pushSenden(ziel: { rollen?: Rolle[]; profile?: string[] },
     return;
   }
   const { titel, text, url, urlTeam, tag } = nachricht;
+  // Inhaber und Büro haben am Handy die Werkstatt-App: Auch ein Ziel aus Verwaltung oder Team-App öffnet dort
+  const urlApp = appPfad(url) ?? url;
   await Promise.all(
     (abos ?? []).map(async (abo) => {
       try {
         await sendNotification(
           { endpoint: abo.endpoint, keys: { p256dh: abo.p256dh, auth: abo.auth } },
-          JSON.stringify({ titel, text, tag, url: urlTeam && rolleVon.get(abo.profil_id as string) === "mitarbeiter" ? urlTeam : url }),
+          JSON.stringify({ titel, text, tag, url: rolleVon.get(abo.profil_id as string) === "mitarbeiter" ? (urlTeam ?? url) : urlApp }),
           { TTL: 60 * 60 * 24, urgency: "high" },
         );
       } catch (error) {

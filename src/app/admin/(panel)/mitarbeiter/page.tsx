@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { Formular, Senden } from "@/components/admin/formular";
 import { StandortFelder } from "@/components/admin/standort-felder";
 import { Abschnitt, Auswahl, Feld, Kopf, Leer, Marke, Reiter, Schalter, Tabelle } from "@/components/admin/ui";
@@ -395,7 +395,7 @@ async function Personen({ personen, standortRecht, einladenRecht }: { personen: 
     <>
       <Abschnitt titel="Personen">
         {personen.length ? (
-          <Tabelle kopf={["Name", "Rolle", "Eingeplant", "Zeiterfassung", "Jetzt", "Status"]}>
+          <Tabelle liste kopf={["Name", "Rolle", { text: "Eingeplant", vor: "eingeplant:" }, { text: "Zeiterfassung", vor: "Zeiterfassung:" }, "Jetzt", "Status"]}>
             {personen.map((p) => (
               <tr key={p.id} className="hover:bg-papier">
                 <td>

@@ -11,6 +11,7 @@ import { zahlAusText } from "../format";
 import { erGleicheNummer, type ErGleicheNummer } from "../geraete/daten";
 import { erSummen, KOSTENARTEN, type Kostenart } from "../geraete/regeln";
 import { anhangKopieren, zugang } from "../mail/postfach";
+import { amOrt } from "../ort";
 import { sicher } from "../sicher";
 import { db } from "../supabase/admin";
 import { berlinDatum, istDatum, plusTage } from "../zeit";
@@ -117,7 +118,7 @@ export async function eingangsrechnungSpeichern(id: string | null, _v: Ergebnis,
     if (!id) ziel = `/admin/eingangsrechnungen/${rid}`;
     return { status: "ok", meldung: "Gespeichert." };
   });
-  if (ziel) redirect(ziel);
+  if (ziel) redirect(await amOrt(ziel));
   return e;
 }
 
@@ -156,6 +157,6 @@ export async function eingangsrechnungLoeschen(id: string, _v: Ergebnis, fd: For
     ziel = "/admin/eingangsrechnungen";
     return { status: "ok" };
   });
-  if (ziel) redirect(ziel);
+  if (ziel) redirect(await amOrt(ziel));
   return e;
 }

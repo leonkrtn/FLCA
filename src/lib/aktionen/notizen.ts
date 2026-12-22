@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { benutzerMitRecht } from "../auth";
 import { melden } from "../ereignisse";
 import { type Ergebnis, ja, text } from "../forms";
+import { amOrt } from "../ort";
 import { sicher } from "../sicher";
 import { notizEreignis, notizLaden } from "../notizen";
 import { darf } from "../rollen";
@@ -77,7 +78,7 @@ export async function notizSpeichern(basis: Basis, id: string | null, _v: Ergebn
     ziel = basis;
     return { status: "ok", meldung: "Angelegt." };
   });
-  if (ziel) redirect(ziel);
+  if (ziel) redirect(await amOrt(ziel));
   return e;
 }
 
@@ -115,6 +116,6 @@ export async function notizLoeschen(basis: Basis, id: string, _v: Ergebnis, fd: 
     const n = await notizLaden(b, id);
     if (n) await db().from("notizen").delete().eq("id", n.id);
     neuLaden();
-    redirect(basis);
+    redirect(await amOrt(basis));
   });
 }

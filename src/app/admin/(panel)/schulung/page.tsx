@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { Formular, Senden } from "@/components/admin/formular";
 import { SchulungListe } from "@/components/admin/schulung-liste";
 import { Kopf, Leer, Reiter } from "@/components/admin/ui";

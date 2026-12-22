@@ -4,9 +4,9 @@ import { KorrekturHinweis, RechnungAnsicht } from "@/components/admin/rechnung-a
 import { BelegEditor } from "@/components/admin/beleg-editor";
 import { KostengrenzeHinweis } from "@/components/admin/kostengrenze-hinweis";
 import { Abschnitt, Kopf, Marke } from "@/components/admin/ui";
+import { Verlauf } from "@/components/admin/verlauf";
 import { entwurfLoeschen } from "@/lib/aktionen/rechnungen";
 import { benutzerMitRecht } from "@/lib/auth";
-import { datumZeit } from "@/lib/format";
 import { editorDaten } from "@/lib/rechnung/editor-daten";
 import { stornoStand } from "@/lib/rechnung/korrektur";
 import { bezuegeLaden, erinnerungStand, korrekturStand, RECHNUNG_STATUS, rechnungLaden } from "@/lib/rechnung/rechnungen";
@@ -64,14 +64,7 @@ export default async function RechnungSeite({ params }: { params: Promise<{ id: 
           )}
         </Abschnitt>
         <Abschnitt titel="Verlauf">
-          <ul className="space-y-2 text-sm">
-            {(verlauf ?? []).map((v, i) => (
-              <li key={i}>
-                <span className="zahlen block text-grau">{datumZeit(v.erstellt_am)}</span>
-                {v.text}
-              </li>
-            ))}
-          </ul>
+          <Verlauf eintraege={verlauf} />
         </Abschnitt>
       </div>
     </>

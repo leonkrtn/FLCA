@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { FotoReihe } from "@/components/admin/zusatz-bereich";
 import { datum, euro } from "@/lib/format";
 import type { AkteFoto } from "@/lib/fahrzeugakte/daten";

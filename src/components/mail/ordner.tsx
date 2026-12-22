@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { KATEGORIE_FARBEN } from "@/lib/mail/inhalt";
 import { ansichtHref, type AnsichtName, type MailAnsicht, ORDNER_TEXT } from "./ansicht";
 import type { Kategorie } from "./liste";

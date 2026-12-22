@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { Kopf, Leer, Marke, Reiter } from "@/components/admin/ui";
 import { benutzerMitRecht } from "@/lib/auth";
 import { euro } from "@/lib/format";
@@ -64,7 +64,7 @@ export default async function PreislisteSeite({ searchParams }: { searchParams: 
 
       <Reiter aktiv={link({})} eintraege={Object.entries(ANSICHTEN).map(([k, t]) => ({ href: link({ ansicht: k === "aktiv" ? undefined : k }), text: t }))} />
 
-      <form className="mb-6 max-w-sm" action="/admin/preisliste">
+      <form className="mb-6 max-w-sm">
         {ansicht !== "aktiv" ? <input type="hidden" name="ansicht" value={ansicht} /> : null}
         <input name="q" defaultValue={sp.q} placeholder="Suche: Bezeichnung, Nummer, Kategorie" className="feld" aria-label="Suche" />
       </form>

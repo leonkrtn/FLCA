@@ -1,6 +1,7 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { RechnungsAuswahl } from "@/components/admin/rechnungs-auswahl";
 import { Kopf, Leer, Reiter } from "@/components/admin/ui";
+import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { benutzerMitRecht } from "@/lib/auth";
 import { datum } from "@/lib/format";
 import { RECHNUNG_STATUS, type Rechnung } from "@/lib/rechnung/rechnungen";
@@ -34,7 +35,7 @@ export default async function RechnungsListe({ searchParams }: { searchParams: P
   return (
     <>
       <Kopf titel="Rechnungen" unter="Häkchen setzen, um mehrere Rechnungen auf einmal herunterzuladen, zu senden oder als bezahlt zu markieren.">
-        <a href={`/admin/rechnungen/export?monat=${vormonat}`} className="knopf knopf-rahmen">DATEV-Export {vormonat.slice(5)}/{vormonat.slice(0, 4)}</a>
+        <DateiKnopf art="datei" href={`/admin/rechnungen/export?monat=${vormonat}`} className="knopf knopf-rahmen">DATEV-Export {vormonat.slice(5)}/{vormonat.slice(0, 4)}</DateiKnopf>
         <Link href="/admin/rechnungen/neu" className="knopf knopf-dunkel">Neue Rechnung</Link>
       </Kopf>
       <Reiter

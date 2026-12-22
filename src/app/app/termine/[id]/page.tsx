@@ -1,5 +1,5 @@
-import Link from "next/link";
-import { Senden } from "@/components/admin/formular";
+import Link from "@/components/ort-link";
+import { Formular, Senden } from "@/components/admin/formular";
 import { notFound } from "next/navigation";
 import { AblaufAmTermin } from "@/components/admin/ablauf-termin";
 import { AbholungBereich } from "@/components/admin/abholung";
@@ -10,26 +10,34 @@ import { TerminLoeschen } from "@/components/admin/termin-loeschen";
 import { ZusatzBereich } from "@/components/admin/zusatz-bereich";
 import { AusDerWerkstatt } from "@/components/admin/werkstatt-meldungen";
 import { FahrzeugHinweis, ZurueckgestelltHinweis } from "@/components/admin/fahrzeug-hinweis";
-import { Marke } from "@/components/admin/ui";
+import { OffenePraemie } from "@/components/admin/einloesung-knoepfe";
+import { NotizZeile } from "@/components/admin/notizen";
+import { TerminKundeAendern } from "@/components/admin/termin-kunde-aendern";
+import { AngebotPreise, AnzahlungStand, TerminFotos, TerminRechnungen, TerminVerlauf } from "@/components/admin/termin-teile";
+import { Marke, Textfeld } from "@/components/admin/ui";
+import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { Klappe } from "@/components/mobil/klappe";
 import { Karte, MobilKopf } from "@/components/mobil/teile";
 import { Zuteilen } from "@/components/mobil/zuteilen";
-import { ablehnenAktion, absagenAktion, bestaetigenAktion, einplanenAktion, erledigtAktion, gegenvorschlagAktion, rechnungAusTermin, verschiebenAktion } from "@/lib/aktionen/termine";
+import { ablehnenAktion, absagenAktion, bestaetigenAktion, einplanenAktion, erledigtAktion, gegenvorschlagAktion, kundeVerknuepfen, notizInternSpeichern, verschiebenAktion } from "@/lib/aktionen/termine";
 import { auftragLaden } from "@/lib/auftrag";
 import { AUFTRAG_STAND_TEXT, auftragStand } from "@/lib/auftrag-regeln";
 import { benutzerMitRecht } from "@/lib/auth";
 import { weich } from "@/lib/fehler";
 import { darf } from "@/lib/rollen";
 import { naechsterSchritt, type SchrittArt } from "@/lib/termin-schritt";
-import { kvsZumTermin, terminZusatz } from "@/lib/termin-daten";
+import { freieRechnungen, kvsZumTermin, leistungNamen, terminZusatz } from "@/lib/termin-daten";
 import { datumLangText, datumZeit, euro, telHref, whatsappHref, zeit } from "@/lib/format";
 import { WhatsappKnopf } from "@/components/mobil/whatsapp-knopf";
 import { whatsappVermerken } from "@/lib/aktionen/whatsapp";
 import { terminWhatsapp } from "@/lib/whatsapp-daten";
 import { TERMIN_TON } from "@/lib/status";
-import { db } from "@/lib/supabase/admin";
+import { kundenSuchen } from "@/lib/kunden";
+import { notizenLaden } from "@/lib/notizen";
+import { offeneEinloesungen } from "@/lib/treue/daten";
+import { zahlungZumTermin } from "@/lib/zahlung/daten";
 import { anfrageLage, einplanenVorgabe, STATUS_TEXT } from "@/lib/termine";
-import { berlinDatum, berlinUhrzeit } from "@/lib/zeit";
+import { berlinDatum, berlinUhrzeit, jetztMs } from "@/lib/zeit";
 import { zusatzZumTermin } from "@/lib/zusatz/daten";
 
 /** Welcher Bereich der Seite zu welchem Schritt gehört. */
@@ -55,17 +63,27 @@ export default async function AppTermin({ params }: { params: Promise<{ id: stri
   const t = await auftragLaden(id);
   if (!t) notFound();
   const mitRechnungen = darf(b.rolle, "rechnungen");
-  const [{ data: rechnungen }, lage, z, kvs, wa, vorgabe] = await Promise.all([
-    db().from("rechnungen").select("id, nummer, status, summe_brutto_cent, storno_zu").eq("termin_id", id),
+  const mitKunden = darf(b.rolle, "kunden");
+  const mitNotizen = darf(b.rolle, "notizen");
+  const angebote = Object.keys(t.angebot_preise ?? {});
+  const [lage, z, kvs, wa, vorgabe, zuletzt, frei, praemien, zahlung, angebotNamen, notizen] = await Promise.all([
     t.status === "angefragt" ? anfrageLage(t) : Promise.resolve(undefined),
     terminZusatz(id),
     mitRechnungen ? kvsZumTermin(id, t.kunde?.id ?? null) : Promise.resolve(null),
     terminWhatsapp(t),
     t.beginn ? Promise.resolve(null) : einplanenVorgabe(t),
+    mitKunden ? kundenSuchen("", 8) : Promise.resolve([]),
+    mitRechnungen ? freieRechnungen(t.kunde?.id ?? null) : Promise.resolve([]),
+    mitKunden ? offeneEinloesungen(t.kunde?.id) : Promise.resolve([]),
+    zahlungZumTermin(id),
+    leistungNamen(angebote),
+    mitNotizen ? weich(notizenLaden(b, { terminId: id, limit: 20 }), [], "Notizen am Termin") : Promise.resolve([]),
   ]);
+  const jetzt = jetztMs();
+  const fahrzeugText = [t.fahrzeug?.kennzeichen, t.fahrzeug?.marke_modell].filter(Boolean).join(" · ");
   const stand = auftragStand(t);
   const [zusatzBereich, zusatzListe] = await Promise.all([ZusatzBereich({ t, ort: "app" }), weich(zusatzZumTermin(id), [], "Zusatzarbeiten am Termin")]);
-  const rechnung = (rechnungen ?? []).find((r) => r.status !== "storniert" && !r.storno_zu);
+  const rechnung = z.rechnungen.find((r) => r.status !== "storniert" && !r.storno_zu);
   const zusatzEntwurf = zusatzListe?.filter((x) => x.status === "entwurf").length ?? 0;
   const zusatzOffen = zusatzListe?.filter((x) => x.status === "offen").length ?? 0;
   const schritt = naechsterSchritt(t, {
@@ -113,15 +131,7 @@ export default async function AppTermin({ params }: { params: Promise<{ id: stri
     auftrag: <AuftragBereich t={t} ort="app" />,
     zusatz: zusatzBereich,
     abholung: <AbholungBereich t={t} gross />,
-    rechnung: rechnung ? (
-      <Link href={`/app/rechnungen/${rechnung.id}`} className={`knopf w-full ${rechnung.status === "entwurf" ? "knopf-dunkel" : "knopf-rahmen"}`}>
-        {rechnung.status === "entwurf" ? "Rechnungsentwurf öffnen" : "Rechnung öffnen"}
-      </Link>
-    ) : (
-      <form action={rechnungAusTermin.bind(null, t.id, "/app/rechnungen")}>
-        <Senden className="w-full">Rechnung erstellen</Senden>
-      </form>
-    ),
+    rechnung: <TerminRechnungen t={t} rechnungen={z.rechnungen} frei={frei} mitRechnungen={mitRechnungen} basis="/app/rechnungen" />,
   };
   const oben = schritt?.art ? SCHRITT_BEREICH[schritt.art] : null;
   const abgesagt = ["abgelehnt", "storniert"].includes(t.status);
@@ -136,12 +146,39 @@ export default async function AppTermin({ params }: { params: Promise<{ id: stri
       />
       <div className="grid gap-2 p-2">
         <Karte>
-          <p className="text-lg font-semibold">{t.kunde?.name}</p>
-          <p className="text-grau">{[t.fahrzeug?.kennzeichen, t.fahrzeug?.marke_modell].filter(Boolean).join(" · ")}</p>
-          <FahrzeugHinweis fahrzeugId={t.fahrzeug?.id} className="mt-2" />
-          <ZurueckgestelltHinweis fahrzeugId={t.fahrzeug?.id} terminId={t.id} className="mt-2" />
+          {/* Name und Fahrzeug führen in ihre Akten; dort steht alles, was nicht zu diesem Termin gehört */}
+          {t.kunde && mitKunden ? (
+            <Link href={`/app/kunden/${t.kunde.id}`} data-nutzung="Kundenakte" className="flex min-h-11 items-center justify-between gap-3 text-lg font-semibold active:bg-papier">
+              <span className="min-w-0 truncate">{t.kunde.name}</span>
+              <span aria-hidden className="shrink-0 text-grau">›</span>
+            </Link>
+          ) : (
+            <p className="text-lg font-semibold">{t.kunde?.name ?? "ohne Kunden"}</p>
+          )}
+          {t.fahrzeug && mitKunden ? (
+            <Link href={`/app/fahrzeuge/${t.fahrzeug.id}`} data-nutzung="Fahrzeugakte" className="flex min-h-11 items-center justify-between gap-3 text-grau active:bg-papier">
+              <span className="min-w-0 truncate">{fahrzeugText}</span>
+              <span aria-hidden className="shrink-0">›</span>
+            </Link>
+          ) : (
+            <p className="text-grau">{fahrzeugText}</p>
+          )}
+          <FahrzeugHinweis fahrzeugId={t.fahrzeug?.id} kundeId={mitKunden ? t.kunde?.id : null} className="mt-2" />
+          <ZurueckgestelltHinweis fahrzeugId={t.fahrzeug?.id} terminId={t.id} akte={mitKunden} className="mt-2" />
           {t.notiz_kunde ? <p className="mt-2 whitespace-pre-line">„{t.notiz_kunde}“</p> : null}
           {t.notiz_intern ? <p className="mt-2 text-sm text-grau">Intern: {t.notiz_intern}</p> : null}
+          {angebote.length ? (
+            <p className="mt-2 text-sm">
+              <span className="text-grau">Angebot: </span>
+              <AngebotPreise preise={t.angebot_preise} namen={angebotNamen} />
+            </p>
+          ) : null}
+          {zahlung ? (
+            <p className="mt-2 text-sm">
+              <span className="text-grau">Anzahlung: </span>
+              <AnzahlungStand z={zahlung} />
+            </p>
+          ) : null}
           {t.kunde?.telefon ? (
             <div className="mt-3 knopfreihe">
               <a href={telHref(t.kunde.telefon)} className="knopf knopf-rahmen">Anrufen</a>
@@ -153,6 +190,17 @@ export default async function AppTermin({ params }: { params: Promise<{ id: stri
               )}
             </div>
           ) : null}
+          {praemien.length ? (
+            <div className="mt-3 border-t border-linie pt-3">
+              <p className="mb-1 text-sm font-semibold">Eingelöste Prämie{praemien.length > 1 ? "n" : ""} des Kunden</p>
+              <ul className="-mx-4 divide-y divide-linie">
+                {praemien.map((x) => (
+                  <OffenePraemie key={x.id} e={x} />
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {mitKunden ? <TerminKundeAendern hatKunde={Boolean(t.kunde)} zuletzt={zuletzt} aktion={kundeVerknuepfen.bind(null, t.id)} /> : null}
         </Karte>
         {schritt ? (
           <Karte className={schritt.art ? "border-l-4 border-tinte" : ""}>
@@ -208,19 +256,38 @@ export default async function AppTermin({ params }: { params: Promise<{ id: stri
           </Klappe>
         ) : null}
         {oben !== "rechnung" && mitRechnungen ? (
-          rechnung ? (
-            <Karte href={`/app/rechnungen/${rechnung.id}`}>
-              <span className="flex items-center justify-between gap-3">
-                <span className="min-w-0 font-semibold">{rechnung.nummer ? `Rechnung ${rechnung.nummer}` : "Rechnungsentwurf"}</span>
-                <span className="zahlen shrink-0 text-sm text-grau">{[euro(rechnung.summe_brutto_cent), rechnung.status === "bezahlt" ? "bezahlt" : ""].filter(Boolean).join(" · ")}</span>
-              </span>
-            </Karte>
-          ) : (
-            <Klappe id="rechnung" titel="Rechnung">{bereiche.rechnung}</Klappe>
-          )
+          <Klappe id="rechnung" titel="Rechnung" stand={rechnung ? [rechnung.nummer ?? "Entwurf", euro(rechnung.summe_brutto_cent), rechnung.status === "bezahlt" ? "bezahlt" : ""].filter(Boolean).join(" · ") : ""}>
+            {bereiche.rechnung}
+          </Klappe>
         ) : null}
+        <Klappe id="notiz" titel="Interne Notiz" stand={t.notiz_intern ? "eingetragen" : ""}>
+          <Formular aktion={notizInternSpeichern.bind(null, t.id)} className="grid gap-3">
+            <Textfeld label="Nur für die Werkstatt, der Kunde sieht sie nicht" name="notiz_intern" wert={t.notiz_intern} zeilen={3} />
+            <Senden className="w-full" vorab="Gespeichert">Speichern</Senden>
+          </Formular>
+        </Klappe>
+        {z.fotos.some((f) => f.art !== "vorschaden") ? (
+          <Klappe id="fotos" titel="Fotos" stand={String(z.fotos.filter((f) => f.art !== "vorschaden").length)}>
+            <TerminFotos fotos={z.fotos} />
+          </Klappe>
+        ) : null}
+        {mitNotizen ? (
+          <Klappe id="notizen" titel="Notizen und Erinnerungen" stand={notizen.length ? String(notizen.length) : ""}>
+            <ul className="divide-y divide-linie">
+              {notizen.map((n) => (
+                <li key={n.id}>
+                  <NotizZeile n={n} href={`/app/notizen/${n.id}`} jetzt={jetzt} />
+                </li>
+              ))}
+            </ul>
+            <Link href={`/app/notizen/neu?termin=${t.id}`} className="knopf knopf-rahmen mt-2 w-full">Notiz anlegen</Link>
+          </Klappe>
+        ) : null}
+        <Klappe id="verlauf" titel="Verlauf">
+          <TerminVerlauf t={t} verlauf={z.verlauf} />
+        </Klappe>
         <div className="grid gap-2 px-2 pt-3">
-          <Link href={`/app/notizen/neu?termin=${t.id}`} className="knopf knopf-rahmen w-full">Notiz zum Termin</Link>
+          <DateiKnopf art="link" href={`/t/${t.token}`} className="knopf knopf-rahmen w-full">Terminseite des Kunden</DateiKnopf>
           <TerminLoeschen id={t.id} status={t.status} ziel="/app" gross />
         </div>
       </div>

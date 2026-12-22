@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { NotizZeile } from "@/components/admin/notizen";
 import { TaktStatus } from "@/components/admin/takt-status";
 import { MobilKopf, MobilReiter } from "@/components/mobil/teile";

@@ -6,7 +6,7 @@ import { benutzerMitRecht } from "@/lib/auth";
 import { datumKurzText, telHref, zeit } from "@/lib/format";
 import { db } from "@/lib/supabase/admin";
 import { type GeplanterTermin, TERMIN_FELDER } from "@/lib/termine";
-import Link from "next/link";
+import Link from "@/components/ort-link";
 
 export const metadata = { title: "Anfragen" };
 

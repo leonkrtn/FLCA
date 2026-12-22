@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { benutzerMitRecht } from "../auth";
 import { type Ergebnis, ja, text, zahl } from "../forms";
+import { amOrt } from "../ort";
 import { sicher } from "../sicher";
 import { db, DbFehler, dbRoh } from "../supabase/admin";
 import { lektionLaden } from "../schulung/daten";
@@ -76,7 +77,7 @@ export async function lektionSpeichern(id: string | null, _v: Ergebnis, fd: Form
     neuAufbauen();
     return { status: "ok", meldung: daten.veroeffentlicht ? "Gespeichert. Das Team sieht die Lektion in der Team-App." : "Als Entwurf gespeichert. Das Team sieht sie erst, wenn sie veröffentlicht ist." };
   });
-  if (ziel) redirect(ziel);
+  if (ziel) redirect(await amOrt(ziel));
   return e;
 }
 
@@ -116,7 +117,7 @@ export async function lektionLoeschen(id: string, _v: Ergebnis, fd: FormData): P
     return { status: "ok", meldung: "Endgültig gelöscht." };
   });
   // Auch von der Lektion selbst aus: Die gibt es danach nicht mehr, also zurück ins Archiv
-  if (e.status === "ok") redirect("/admin/schulung?ansicht=archiv");
+  if (e.status === "ok") redirect(await amOrt("/admin/schulung?ansicht=archiv"));
   return e;
 }
 

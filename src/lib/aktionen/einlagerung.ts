@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { benutzerMitRecht } from "../auth";
 import { melden } from "../ereignisse";
 import { centAus, type Ergebnis, ja, text, zahl } from "../forms";
+import { amOrt } from "../ort";
 import { sicher } from "../sicher";
 import { db, DbFehler } from "../supabase/admin";
 import { fahrzeugFindenOderAnlegen, kundeFindenOderAnlegen, kundeNurFuerAuftrag } from "../termine";
@@ -81,7 +82,7 @@ export async function einlagern(_v: Ergebnis, fd: FormData): Promise<Ergebnis> {
     ziel = `/admin/einlagerung/${data.id}`;
     return { status: "ok" };
   });
-  if (ziel) redirect(ziel);
+  if (ziel) redirect(await amOrt(ziel));
   return e;
 }
 

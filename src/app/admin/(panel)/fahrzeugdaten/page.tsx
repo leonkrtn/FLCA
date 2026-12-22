@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { Formular, Senden } from "@/components/admin/formular";
 import { Kopf, Leer, Reiter, Tabelle } from "@/components/admin/ui";
 import { scheinAnfordernAktion } from "@/lib/aktionen/kunden";
@@ -63,7 +63,7 @@ export default async function FahrzeugdatenSeite({ searchParams }: { searchParam
       />
       {liste.length ? (
         <div className="bg-weiss p-4 md:p-6">
-          <Tabelle kopf={["Fahrzeug", "Kunde", "Es fehlt", "Fahrzeugschein", ""]}>
+          <Tabelle liste kopf={["Fahrzeug", "Kunde", { text: "Es fehlt", vor: "Es fehlt:" }, { text: "Fahrzeugschein", vor: "Fahrzeugschein:" }, ""]}>
             {liste.map((f) => (
               <tr key={f.id}>
                 <td>

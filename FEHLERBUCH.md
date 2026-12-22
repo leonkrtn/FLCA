@@ -18,6 +18,23 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-22 · Seiten der Verwaltung führen aus der Werkstatt-App hinaus
+
+- **Stand:** behoben
+- **Wo:** geteilte Seiten und Bausteine (`src/app/admin/(panel)`, `src/components`), Server Actions mit `redirect`, Login
+- **Was man sah:** (beim Umbau „eine App für alles“) Eine Seite der Verwaltung sieht in der App richtig aus, aber der
+  nächste Tipp, die Suche oder das Speichern landet auf `/admin/…`. Nach dem Login am Handy blieb `/admin` in der
+  Adresszeile stehen, obwohl die App zu sehen war.
+- **Ursache:** Feste Adressen `/admin/…` an vier Stellen: `next/link`, `router.push`, `redirect()` in Server Actions
+  und `<form action="/admin/…">` bei Suchfeldern. Beim Login folgt Next der Umleitung einer Server Action selbst, die
+  Umleitung im Proxy ändert dann die Adresszeile nicht.
+- **Behebung:** `appPfad` als einzige Zuordnung, dazu `OrtLink`, `useOrt().ziel`, `amOrt`, `startAmGeraet`; Suchfelder
+  ohne `action` (bleiben auf der eigenen Seite). ESLint verbietet `next/link` in geteilten Ordnern.
+- **Muster:** Eine Seite, die unter zwei Adressen läuft, mit fest eingetragenem Pfad; und eine Umleitung im Proxy, auf
+  die eine Server Action zeigt.
+- **Weitere Stellen:** Alle Links, 18 Dateien mit `redirect`, beide Suchfelder (Preisliste, gemerkte Preise)
+  umgestellt. Links auf Dateien (PDF, Export) bleiben auf `/admin/…` und gehen über `DateiKnopf`.
+
 ### 2026-12-22 · Werkstatt-App: Rechnungsliste zeigt den vollen statt den offenen Betrag, Summe kann abweichen
 
 - **Stand:** behoben

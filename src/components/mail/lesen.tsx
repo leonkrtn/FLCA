@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { datumZeit, euro, telHref } from "@/lib/format";
 import { groesse } from "@/lib/mail/adressen";

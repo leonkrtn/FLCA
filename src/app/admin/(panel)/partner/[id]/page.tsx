@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { notFound } from "next/navigation";
 import { Absenden, Formular, Senden } from "@/components/admin/formular";
 import { Abschnitt, Feld, Kopf, Leer, Marke, Schalter } from "@/components/admin/ui";

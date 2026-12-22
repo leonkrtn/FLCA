@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { notFound } from "next/navigation";
 import { Ausblenden, Formular, Senden } from "@/components/admin/formular";
 import { FahrzeugFelder, ScheinKasten } from "@/components/admin/fahrzeug-formular";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { Absenden, Formular, Senden } from "./formular";
 import { PositionenUebersicht } from "./positionen-uebersicht";
 import { Auswahl, Feld, Marke, Textfeld } from "./ui";

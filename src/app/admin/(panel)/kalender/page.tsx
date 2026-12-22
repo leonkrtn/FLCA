@@ -1,4 +1,5 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
+import { HeuteInsBild } from "@/components/admin/heute-ins-bild";
 import { KalenderTag, type TagSpalte, type TagTermin } from "@/components/admin/kalender-tag";
 import { Kopf } from "@/components/admin/ui";
 import { benutzerMitRecht } from "@/lib/auth";
@@ -234,7 +235,7 @@ export default async function KalenderSeite({ searchParams }: { searchParams: Pr
         {hinweisOhne}
         {filterLeiste}
         <div className="-mx-4 quer-scrollen md:mx-0">
-          <div className="grid min-w-[760px] grid-cols-7 gap-px border border-linie bg-linie">
+          <div className="grid min-w-[760px] grid-cols-[repeat(7,minmax(0,1fr))] gap-px app:min-w-0 border border-linie bg-linie">
             {["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map((w) => (
               <div key={w} className="bg-weiss px-2 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-grau">{w}</div>
             ))}
@@ -247,7 +248,7 @@ export default async function KalenderSeite({ searchParams }: { searchParams: Pr
               return (
                 <div
                   key={d}
-                  className={`relative flex min-h-[7.5rem] flex-col gap-0.5 px-1.5 pb-1.5 pt-1 ${imMonat ? "bg-weiss" : "bg-boden/60"} ${
+                  className={`relative flex min-h-[7.5rem] flex-col gap-0.5 px-1.5 pb-1.5 pt-1 app:max-md:px-0.5 ${imMonat ? "bg-weiss" : "bg-boden/60"} ${
                     zu ? "bg-[repeating-linear-gradient(135deg,transparent_0_6px,rgb(0_0_0/0.04)_6px_12px)]" : ""
                   }`}
                 >
@@ -269,7 +270,7 @@ export default async function KalenderSeite({ searchParams }: { searchParams: Pr
                         key={t.id}
                         href={termin(t.id)}
                         title={[`${zeit(t.beginn)} ${t.leistung_name}`, t.fahrzeug?.kennzeichen, t.kunde?.name, t.mitarbeiter?.name].filter(Boolean).join(" · ")}
-                        className={`relative block truncate rounded-sm border-l-4 px-1.5 py-0.5 text-xs leading-tight hover:ring-2 hover:ring-tinte ${farbe[art]} ${imMonat ? "" : "opacity-70"}`}
+                        className={`relative block truncate rounded-sm border-l-4 px-1.5 py-0.5 text-xs leading-tight hover:ring-2 hover:ring-tinte app:max-md:text-clip app:max-md:px-0.5 app:max-md:text-[11px] ${farbe[art]} ${imMonat ? "" : "opacity-70"}`}
                         style={{
                           borderLeftColor: t.zugewiesen_an ? farbeVonPerson(t.zugewiesen_an) : aktiv ? "var(--color-rot)" : "var(--color-tinte)",
                           ...(art === "bestaetigt" && { background: t.zugewiesen_an ? farbeVonPerson(t.zugewiesen_an) : "var(--color-boden)" }),
@@ -281,8 +282,8 @@ export default async function KalenderSeite({ searchParams }: { searchParams: Pr
                     );
                   })}
                   {rest ? (
-                    <Link href={kalenderHref({ art: "tag", datum: d })} className="relative px-1.5 text-xs font-semibold text-grau hover:text-tinte hover:underline">
-                      + {rest} weitere
+                    <Link href={kalenderHref({ art: "tag", datum: d })} className="relative px-1.5 text-xs font-semibold text-grau hover:text-tinte hover:underline app:max-md:px-0.5">
+                      + {rest}<span className="app:max-md:sr-only"> weitere</span>
                     </Link>
                   ) : null}
                 </div>
@@ -337,9 +338,11 @@ export default async function KalenderSeite({ searchParams }: { searchParams: Pr
       {filterLeiste}
       <div className="-mx-4 quer-scrollen bg-weiss md:mx-0">
         <div className="grid min-w-[880px] grid-cols-[3.5rem_repeat(6,minmax(0,1fr))]">
-          <div />
+          {/* Die Uhrzeiten bleiben am Handy beim Schieben links stehen */}
+          <div className="app:sticky app:left-0 app:z-20 app:bg-weiss" />
           {proTag.map((t) => (
             <div key={t.datum} className={`group flex items-center justify-between border-b-2 px-2 py-2 text-sm font-semibold ${t.datum === heute ? "border-rot" : "border-tinte"}`}>
+              {t.datum === heute ? <HeuteInsBild rand={56} /> : null}
               <Link href={kalenderHref({ art: "tag", datum: t.datum })} title="Tag mit Spalte je Mitarbeiter öffnen" className="hover:underline">
                 {datumKurzText(t.datum)}
               </Link>
@@ -348,7 +351,7 @@ export default async function KalenderSeite({ searchParams }: { searchParams: Pr
               </Link>
             </div>
           ))}
-          <div className="relative" style={{ height: (endStunde - startStunde) * STUNDE_PX }}>
+          <div className="relative app:sticky app:left-0 app:z-20 app:bg-weiss" style={{ height: (endStunde - startStunde) * STUNDE_PX }}>
             {Array.from({ length: endStunde - startStunde }, (_, i) => (
               <span key={i} className="zahlen absolute right-2 -translate-y-1/2 text-xs text-grau" style={{ top: i * STUNDE_PX }}>
                 {String(startStunde + i).padStart(2, "0")}:00

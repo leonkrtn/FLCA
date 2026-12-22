@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { Kopf, Leer, Marke, Reiter, Tabelle } from "@/components/admin/ui";
 import { AUFTRAG_STAND_TEXT, AUFTRAG_STAND_TON, auftragStand } from "@/lib/auftrag-regeln";
 import { benutzerMitRecht } from "@/lib/auth";
@@ -52,7 +52,7 @@ export default async function TerminListe({ searchParams }: { searchParams: Prom
       </form>
       {termine.length ? (
         <div className="bg-weiss p-4 md:p-6">
-          <Tabelle kopf={["Wann", "Leistung", "Kunde", "Kennzeichen", "Status", "Auftrag", "Mitarbeiter"]}>
+          <Tabelle liste kopf={["Wann", "Leistung", "Kunde", "Kennzeichen", "Status", "Auftrag", "Mitarbeiter"]}>
             {termine.map((t) => (
               <tr key={t.id} className="hover:bg-papier">
                 <td className="zahlen whitespace-nowrap">
@@ -69,7 +69,7 @@ export default async function TerminListe({ searchParams }: { searchParams: Prom
                 </td>
                 <td>
                   {auftragStand(t) === "kein" ? (
-                    <span className="text-grau">–</span>
+                    <span className="text-grau app:max-md:hidden">–</span>
                   ) : (
                     <>
                       <Marke ton={AUFTRAG_STAND_TON[auftragStand(t)]}>{AUFTRAG_STAND_TEXT[auftragStand(t)]}</Marke>
@@ -77,7 +77,7 @@ export default async function TerminListe({ searchParams }: { searchParams: Prom
                     </>
                   )}
                 </td>
-                <td>{t.mitarbeiter?.name ?? <span className="text-grau">–</span>}</td>
+                <td>{t.mitarbeiter?.name ?? <span className="text-grau app:max-md:hidden">–</span>}</td>
               </tr>
             ))}
           </Tabelle>

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { benutzerMitRecht } from "../auth";
 import { type Ergebnis, ja, text, zahl } from "../forms";
+import { amOrt } from "../ort";
 import { sicher } from "../sicher";
 import { KATEGORIEN } from "../inhalte";
 import { db, DbFehler, dbRoh } from "../supabase/admin";
@@ -63,7 +64,7 @@ export async function angebotSpeichern(id: string | null, _v: Ergebnis, fd: Form
     if (!id) ziel = `/admin/angebote/${antwort.data.id}`;
     return { status: "ok", meldung: "Gespeichert. Website und Belege rechnen ab sofort damit, die Website zeigt es in wenigen Minuten." };
   });
-  if (ziel) redirect(ziel);
+  if (ziel) redirect(await amOrt(ziel));
   return e;
 }
 
@@ -88,6 +89,6 @@ export async function angebotLoeschen(id: string, _v: Ergebnis, fd: FormData): P
     ueberallNeu();
     return { status: "ok" };
   });
-  if (e.status === "ok") redirect("/admin/angebote");
+  if (e.status === "ok") redirect(await amOrt("/admin/angebote"));
   return e;
 }

@@ -6,10 +6,15 @@ describe("listeLesen", () => {
     expect(listeLesen("/app/anfragen")).toBe("/app/anfragen");
     expect(listeLesen("/app?tag=2026-12-24")).toBe("/app?tag=2026-12-24");
   });
+  it("behält Filter und Zeitraum einer Liste", () => {
+    expect(listeLesen("/app/kalender?woche=2026-12-21&person=ab-1")).toBe("/app/kalender?woche=2026-12-21&person=ab-1");
+    expect(listeLesen("/app/kunden?q=M%C3%BCller")).toBe("/app/kunden?q=M%C3%BCller");
+  });
   it("weist alles andere ab", () => {
     for (const x of [null, 5, "/admin", "https://boese.example", "//boese.example", "/app/termine/1", "/app/../admin"]) expect(listeLesen(x)).toBeNull();
     expect(listeLesen("/app?tag=morgen")).toBe("/app");
-    expect(listeLesen("/app/suche?q=Muster")).toBe("/app/suche");
+    expect(listeLesen("/app/termine?ansicht=alle#x")).toBe("/app/termine");
+    expect(listeLesen("/app/kunden?q=//boese.example")).toBe("/app/kunden");
   });
 });
 

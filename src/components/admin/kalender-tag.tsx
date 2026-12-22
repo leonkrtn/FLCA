@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { umplanenAktion } from "@/lib/aktionen/termine";

@@ -28,10 +28,10 @@ it("standHeute nennt den Stand der Werkstatt", () => {
 
 describe("aufgaben in der Werkstatt-App", () => {
   const voll = Object.fromEntries(Object.keys(leer).map((k) => [k, 1])) as AufgabenStand;
-  it("führt auf Seiten der App, nur das Fehlerprotokoll liegt in der Verwaltung", () => {
+  it("führt nur auf Seiten der App", () => {
     const l = aufgaben({ ...voll, antraege: 1, ohneMitarbeiter: 1 }, "app");
     expect(l).toHaveLength(13);
-    expect(l.filter((a) => a.href.startsWith("/admin")).map((a) => a.schluessel)).toEqual(["fehler"]);
+    expect(l.filter((a) => a.href.startsWith("/admin"))).toEqual([]);
   });
   it("lässt die Verwaltung unverändert", () => expect(aufgaben({ ...leer, anfragen: 1 })[0].href).toBe("/admin/termine?ansicht=anfragen"));
 });

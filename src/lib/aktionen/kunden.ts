@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { benutzerMitRecht } from "../auth";
 import { melden } from "../ereignisse";
 import { type Ergebnis, istEmail, text, werteAus, zahl } from "../forms";
+import { amOrt } from "../ort";
 import { sicher } from "../sicher";
 import { kennzeichen } from "../format";
 import { db, DbFehler, dbRoh } from "../supabase/admin";
@@ -34,7 +35,7 @@ export async function kundeSpeichern(id: string | null, _v: Ergebnis, fd: FormDa
     await melden("kunde.angelegt", { kunde_id: data.id, nummer: data.nummer, name: daten.name });
     return { status: "ok" };
   });
-  if (neu) redirect(`/admin/kunden/${neu}`);
+  if (neu) redirect(await amOrt(`/admin/kunden/${neu}`));
   return e;
 }
 
@@ -170,7 +171,7 @@ export async function kundeAnlegenAktion(ort: "admin" | "app", _v: Ergebnis, fd:
     revalidatePath("/admin/kunden");
     return { status: "ok" };
   });
-  if (neu) redirect(`/${ort}/kunden/${neu}`);
+  if (neu) redirect(await amOrt(`/${ort}/kunden/${neu}`));
   return e;
 }
 
@@ -199,7 +200,7 @@ export async function kundeLoeschen(id: string, _v: Ergebnis): Promise<Ergebnis>
   });
   if (fertig) {
     revalidatePath("/admin", "layout");
-    redirect("/admin/kunden?geloescht=1");
+    redirect(await amOrt("/admin/kunden?geloescht=1"));
   }
   return e;
 }

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useState } from "react";
+import { useOrt } from "@/components/ort-link";
 import { einstellungenSuchen, trefferLink, type SuchEintrag } from "@/lib/einstellungen-suche";
 
 /** Sucht das Ziel auf der Seite: `#id` eines Kastens oder das Eingabefeld mit diesem `name`. */
@@ -30,6 +31,7 @@ function hinscrollen(ziel: string): boolean {
  */
 export function EinstellungenSuche({ verzeichnis, bereich, feld }: { verzeichnis: SuchEintrag[]; bereich: string; feld?: string }) {
   const router = useRouter();
+  const { ziel } = useOrt();
   const [q, setQ] = useState("");
   const [aktiv, setAktiv] = useState(0);
   const [offen, setOffen] = useState(false);
@@ -61,7 +63,7 @@ export function EinstellungenSuche({ verzeichnis, bereich, feld }: { verzeichnis
       else window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
-    router.push(trefferLink(t));
+    router.push(ziel(trefferLink(t)));
   };
 
   const zeigen = offen && Boolean(q.trim());

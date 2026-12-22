@@ -1,6 +1,8 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
+import { EigeneReiter } from "@/components/mobil/eigene-reiter";
 import { Karte, MobilKopf } from "@/components/mobil/teile";
 import { benutzerMitRecht } from "@/lib/auth";
+import { einstellungen } from "@/lib/einstellungen";
 import { datumKurzText, zeit } from "@/lib/format";
 import { db } from "@/lib/supabase/admin";
 import { planPersonen } from "@/lib/mitarbeiter";
@@ -12,6 +14,7 @@ export const metadata = { title: "Woche" };
 /** Die nächsten 7 Tage: wann arbeite ich, was habe ich auf der Bühne, wann bin ich nicht da. */
 export default async function Woche() {
   const b = await benutzerMitRecht("werkstatt");
+  const { module } = await einstellungen();
   const heute = berlinDatum();
   const ende = plusTage(heute, 7);
   const [plan, { data: termine }, { data: abw }] = await Promise.all([
@@ -23,6 +26,7 @@ export default async function Woche() {
   return (
     <>
       <MobilKopf titel="Deine Woche" />
+      <EigeneReiter zeiten={module.zeiterfassung && Boolean(b.zeiterfassung)} />
       <div className="grid grid-cols-1 gap-px bg-linie">
         {tage.map((d) => {
           // Wochenplan mit Ausnahmen und genehmigten Abwesenheiten; beantragte stehen nur als Hinweis daneben

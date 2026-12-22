@@ -7,6 +7,10 @@
  *
  * Schriftgrößen folgen einer Reihe mit Faktor 1,25 ab 16 px, Abstände einem 4-px-Raster.
  */
+/* „app:“ gilt nur in der Werkstatt-App. Die Seiten der Verwaltung laufen dort noch einmal (src/app/app/(verwaltung));
+   was klebt oder fest steht, muss dort zum Beispiel über der Tab-Leiste enden. */
+@custom-variant app (.handy-app[data-leiste="dunkel"] &);
+
 @theme {
   --font-display: var(--font-barlow-condensed), "Arial Narrow", sans-serif;
   --font-sans: var(--font-barlow), system-ui, sans-serif;
@@ -430,6 +434,124 @@ html:has(.handy-app.grund-weiss) {
 .handy-app :is(input, textarea, select) {
   -webkit-user-select: text;
   user-select: text;
+}
+
+/*
+ * Listen aus der Verwaltung in der Werkstatt-App (<Tabelle liste>): Am Handy steht jede Zeile als Eintrag da, sonst
+ * müsste man für Status und Betrag seitlich schieben. Der erste Link deckt die ganze Zeile ab, weitere bleiben oben.
+ */
+@media (max-width: 47.99rem) {
+  .handy-app[data-leiste="dunkel"] .zeilenliste {
+    overflow: visible;
+  }
+  .handy-app[data-leiste="dunkel"] .zeilenliste table {
+    display: block;
+    min-width: 0;
+  }
+  .handy-app[data-leiste="dunkel"] .zeilenliste tbody {
+    display: block;
+  }
+  .handy-app[data-leiste="dunkel"] .zeilenliste tbody tr {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.125rem 0.75rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--color-linie);
+  }
+  .handy-app[data-leiste="dunkel"] .zeilenliste tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .handy-app[data-leiste="dunkel"] .zeilenliste tbody td {
+    max-width: 100%;
+    padding: 0 !important;
+    border: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .handy-app[data-leiste="dunkel"] .zeilenliste tbody td:empty {
+    display: none;
+  }
+  .handy-app[data-leiste="dunkel"] .zeilenliste:not(.mit-haken) tbody td:first-child,
+  .handy-app[data-leiste="dunkel"] .zeilenliste.mit-haken tbody tr:not(.summe) td:nth-child(2) {
+    flex: 1 0 100%;
+    font-size: 1rem;
+  }
+  /* Rechnungsliste: Der Haken steht links neben Nummer und Rest */
+  .handy-app[data-leiste="dunkel"] .zeilenliste.mit-haken tbody tr:not(.summe) {
+    padding-left: 3.25rem;
+  }
+  .handy-app[data-leiste="dunkel"] .zeilenliste.mit-haken tbody tr:not(.summe) td:first-child {
+    position: absolute;
+    /* Der Abstand steckt schon in der Zelle (pl-4!) */
+    left: 0;
+    top: 50%;
+    z-index: 1;
+    translate: 0 -50%;
+  }
+  .handy-app[data-leiste="dunkel"] .zeilenliste tbody td:is(.zahl, .text-right):last-child {
+    margin-left: auto;
+  }
+  .handy-app[data-leiste="dunkel"] .zeilenliste.mit-haken tbody td:last-child {
+    margin-right: -1rem;
+  }
+  .handy-app[data-leiste="dunkel"] .zeilenliste :is(a, button, input) {
+    position: relative;
+    z-index: 1;
+  }
+  .handy-app[data-leiste="dunkel"] .zeilenliste:not(.mit-haken) tbody td:first-child a:first-child,
+  .handy-app[data-leiste="dunkel"] .zeilenliste.mit-haken tbody td:nth-child(2) a:first-child {
+    position: static;
+  }
+  .handy-app[data-leiste="dunkel"] .zeilenliste:not(.mit-haken) tbody td:first-child a:first-child::after,
+  .handy-app[data-leiste="dunkel"] .zeilenliste.mit-haken tbody td:nth-child(2) a:first-child::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .handy-app[data-leiste="dunkel"] .zeilenliste:not(.mit-haken) thead {
+    display: none;
+  }
+  /* Vom Kopf der Rechnungsliste bleibt nur „alle auswählen“ */
+  .handy-app[data-leiste="dunkel"] .zeilenliste.mit-haken thead,
+  .handy-app[data-leiste="dunkel"] .zeilenliste.mit-haken thead tr {
+    display: block;
+  }
+  .handy-app[data-leiste="dunkel"] .zeilenliste.mit-haken thead th:first-child {
+    display: flex;
+    align-items: center;
+    width: auto;
+  }
+  .handy-app[data-leiste="dunkel"] .zeilenliste.mit-haken thead th:first-child::after {
+    content: "Alle auswählen";
+    margin-left: 0.75rem;
+    font-weight: 600;
+  }
+  .handy-app[data-leiste="dunkel"] .zeilenliste.mit-haken thead th:not(:first-child) {
+    display: none;
+  }
+  .handy-app[data-leiste="dunkel"] .zeilenliste td:nth-child(1)::before {
+    content: var(--vor-1, none);
+  }
+  .handy-app[data-leiste="dunkel"] .zeilenliste td:nth-child(2)::before {
+    content: var(--vor-2, none);
+  }
+  .handy-app[data-leiste="dunkel"] .zeilenliste td:nth-child(3)::before {
+    content: var(--vor-3, none);
+  }
+  .handy-app[data-leiste="dunkel"] .zeilenliste td:nth-child(4)::before {
+    content: var(--vor-4, none);
+  }
+  .handy-app[data-leiste="dunkel"] .zeilenliste td:nth-child(5)::before {
+    content: var(--vor-5, none);
+  }
+  .handy-app[data-leiste="dunkel"] .zeilenliste td:nth-child(6)::before {
+    content: var(--vor-6, none);
+  }
+  .handy-app[data-leiste="dunkel"] .zeilenliste td:nth-child(7)::before {
+    content: var(--vor-7, none);
+  }
 }
 
 /* Ladeanzeige: schmaler Balken, der von links nach rechts läuft */

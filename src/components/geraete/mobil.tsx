@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { Ausblenden, Formular, Senden } from "@/components/admin/formular";
 import { Karte } from "@/components/mobil/teile";
 import { StatusMarke } from "@/components/geraete/teile";

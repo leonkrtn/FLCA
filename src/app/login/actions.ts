@@ -6,6 +6,7 @@ import { ENV } from "@/lib/env";
 import { type Ergebnis, istEmail, text } from "@/lib/forms";
 import { sicher } from "@/lib/sicher";
 import { imLimit } from "@/lib/limit";
+import { startAmGeraet } from "@/lib/ort";
 import { db } from "@/lib/supabase/admin";
 import { sitzung } from "@/lib/supabase/server";
 import type { Rolle } from "@/lib/rollen";
@@ -30,7 +31,7 @@ export async function anmelden(_v: Ergebnis, fd: FormData): Promise<Ergebnis> {
     if (mussPasswortWechseln(data.user)) return { status: "ok", daten: { ziel: `/login/passwort-setzen?weiter=${encodeURIComponent(ziel)}` } };
     return { status: "ok", daten: { ziel } };
   });
-  if (ergebnis.status === "ok") redirect(String(ergebnis.daten?.ziel ?? "/admin"));
+  if (ergebnis.status === "ok") redirect(await startAmGeraet(String(ergebnis.daten?.ziel ?? "/admin")));
   return ergebnis;
 }
 
@@ -71,7 +72,7 @@ export async function passwortSetzen(_v: Ergebnis, fd: FormData): Promise<Ergebn
   });
   if (ergebnis.status === "ok") {
     const b = await aktuellerBenutzer();
-    redirect(sicheresZiel(fd.get("weiter"), b?.rolle ?? null));
+    redirect(await startAmGeraet(sicheresZiel(fd.get("weiter"), b?.rolle ?? null)));
   }
   return ergebnis;
 }

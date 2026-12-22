@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { notFound } from "next/navigation";
 import { MobilKopf } from "@/components/mobil/teile";
 import { LektionInhalt } from "@/components/schulung/lektion";

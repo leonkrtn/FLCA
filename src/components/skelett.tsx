@@ -16,10 +16,25 @@ export function Laedt({ children, className = "" }: { children: React.ReactNode;
   );
 }
 
-/** Seitenkopf im Admin (Titel, Unterzeile, Knopf rechts) in den Maßen von <Kopf>. */
+/** Seitenkopf im Admin (Titel, Unterzeile, Knopf rechts) in den Maßen von <Kopf>, in der Werkstatt-App wie der Kopf dort. */
 export function KopfSkelett({ knopf = true }: { knopf?: boolean }) {
   return (
-    <div className="mb-6 md:mb-8">
+    <>
+      <div className="-mx-4 mb-4 hidden md:-mx-8 app:block">
+        <MobilKopfSkelett zurueck />
+        <div className="grid gap-3 px-4 pt-4">
+          <S className="h-5 w-72 max-w-full" />
+          {knopf ? <S className="h-12 w-40" /> : null}
+        </div>
+      </div>
+      <KopfVerwaltungSkelett knopf={knopf} />
+    </>
+  );
+}
+
+function KopfVerwaltungSkelett({ knopf }: { knopf: boolean }) {
+  return (
+    <div className="mb-6 app:hidden md:mb-8">
       <div className="flex h-12 items-center justify-between gap-4">
         <S className="h-8 w-56 md:h-9" />
         {knopf ? <S className="h-12 w-40" /> : null}
@@ -138,7 +153,7 @@ export function MobilDetailSkelett() {
         </div>
         {[3, 2, 4].map((zeilen, k) => (
           <div key={k} className="karte bg-weiss px-4 py-3">
-            <S className="mb-3 h-4 w-28" />
+            <S className="mb-3 h-4 w-28 app:hidden" />
             {Array.from({ length: zeilen }, (_, i) => (
               <S key={i} className={`mt-2 h-4 ${i % 2 ? "w-1/2" : "w-5/6"}`} />
             ))}
@@ -253,7 +268,7 @@ export function ListeSkelett({ reiter = true, spalten = 6 }: { reiter?: boolean;
 export function DetailSkelett() {
   return (
     <Laedt>
-      <S className="mb-3 h-4 w-28" />
+      <S className="mb-3 h-4 w-28 app:hidden" />
       <KopfSkelett />
       <div className="grid gap-x-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div>
@@ -300,16 +315,11 @@ export function EinstellungenSkelett() {
 export function PersonSkelett() {
   return (
     <Laedt>
-      <S className="mb-3 h-4 w-28" />
-      <div className="mb-6 md:mb-8">
-        <div className="flex h-12 items-center">
-          <S className="h-8 w-56 md:h-9" />
-        </div>
-        <S className="mt-1 h-5 w-72 max-w-full" />
-        <div className="mt-3 flex gap-8">
-          <S className="h-11 w-28" />
-          <S className="h-11 w-24" />
-        </div>
+      <S className="mb-3 h-4 w-28 app:hidden" />
+      <KopfSkelett knopf={false} />
+      <div className="mb-6 flex gap-8 md:mb-8">
+        <S className="h-11 w-28" />
+        <S className="h-11 w-24" />
       </div>
       <div className="xl:grid xl:grid-cols-[11rem_minmax(0,1fr)] xl:gap-8">
         <div className="mb-6 flex gap-3 border-b border-linie pb-3 xl:mb-0 xl:flex-col xl:border-b-0 xl:pb-0">

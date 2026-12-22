@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { benutzerMitRecht } from "../auth";
 import { alsBelegFahrzeug, alsEmpfaenger, kundeLaden, kundenSuchen, type KundenTreffer } from "../kunden";
+import { amOrt } from "../ort";
 import { kvAnlegen } from "../rechnung/kostenvoranschlaege";
 import { type Gemerkt, gemerktFuer } from "../rechnung/preisgedaechtnis";
 import { entwurfAnlegen } from "../rechnung/rechnungen";
@@ -40,5 +41,5 @@ export async function belegAnlegen(art: BelegArt, ort: Ort, kundeId: string | nu
     positionen: [],
   };
   const id = art === "rechnung" ? await entwurfAnlegen({ ...inhalt, leistungsdatum: berlinDatum() }, b.id) : await kvAnlegen(inhalt, b.id);
-  redirect(`/${ort}/${PFAD[art]}/${id}`);
+  redirect(await amOrt(`/${ort}/${PFAD[art]}/${id}`));
 }

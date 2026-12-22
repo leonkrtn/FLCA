@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { notFound } from "next/navigation";
 import { Formular, Senden } from "@/components/admin/formular";
 import { Marke } from "@/components/admin/ui";
@@ -23,7 +23,7 @@ const ERGEBNIS = { bestanden: "bestanden", maengel: "mit Mängeln", nicht_bestan
 
 /**
  * Geräteakte in der Werkstatt-App: alles auf einen Blick, das Wichtigste zum Tippen (Störung, Ausgabe, Prüfung
- * oder Pflege erledigt, Update). Größere Änderungen gehen in der Verwaltung, die auch am Handy funktioniert.
+ * oder Pflege erledigt, Update). Alles Weitere (Stammdaten, Kosten, Verträge) steht unter „bearbeiten“, derselben Seite wie in der Verwaltung.
  */
 export default async function AppGeraet({ params }: { params: Promise<{ id: string }> }) {
   await benutzerMitRecht("geraete");
@@ -41,7 +41,7 @@ export default async function AppGeraet({ params }: { params: Promise<{ id: stri
   const art = afaArt(anlage);
   const kosten = kostenJeJahr(akte.positionen).reduce((s, k) => s + k.netto, 0);
   const pg = pruefgerecht(akte.aufgaben, heute);
-  const admin = `/admin/geraete/${g.id}`;
+  const bearbeiten = `/app/geraete/${g.id}/bearbeiten`;
   return (
     <>
       <MobilKopf titel={g.name} unter={`${g.inventarnummer}${akte.standort ? ` · ${akte.standort.name}` : ""}${bei ? ` · bei ${bei.profil_name}` : ""}`} zurueck="/app/geraete" />
@@ -275,8 +275,8 @@ export default async function AppGeraet({ params }: { params: Promise<{ id: stri
             )}
           </MobilBereich>
         </div>
-        <Link href={admin} className="knopf knopf-rahmen mt-2 w-full">
-          In der Verwaltung bearbeiten
+        <Link href={bearbeiten} className="knopf knopf-rahmen mt-2 w-full">
+          Bearbeiten, Kosten, Verträge
         </Link>
       </div>
     </>

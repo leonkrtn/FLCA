@@ -1,3 +1,4 @@
+import Link from "@/components/ort-link";
 import { Marke } from "@/components/admin/ui";
 import { Karte, MobilKopf, MobilReiter } from "@/components/mobil/teile";
 import { HerkunftMerken } from "@/components/mobil/zurueck";
@@ -10,7 +11,7 @@ export const metadata = { title: "Kostenvoranschläge" };
 
 export default async function AppKostenvoranschlaege() {
   await benutzerMitRecht("rechnungen");
-  // Abgelehnte und schon abgerechnete stehen nur in der Verwaltung; unterwegs zählt, was noch offen ist.
+  // Abgelehnte und schon abgerechnete stehen unter „Alle Kostenvoranschläge“; hier zählt, was noch offen ist.
   const { data } = await db()
     .from("kostenvoranschlaege")
     .select("id, nummer, status, gueltig_bis, summe_brutto_cent, empfaenger, fahrzeug, rechnung_id, erstellt_am")
@@ -45,6 +46,9 @@ export default async function AppKostenvoranschlaege() {
         ))}
       </div>
       {!liste.length ? <p className="px-4 py-10 text-center text-grau">Keine offenen Kostenvoranschläge.</p> : null}
+      <div className="p-4">
+        <Link href="/app/kostenvoranschlaege/alle?status=alle" className="knopf knopf-rahmen w-full">Alle Kostenvoranschläge</Link>
+      </div>
     </>
   );
 }

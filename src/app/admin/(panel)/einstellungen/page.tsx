@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { AutoFormular, Ausblenden, Formular, Senden } from "@/components/admin/formular";
 import { AutomatischeMails } from "@/components/admin/automatische-mails";
 import { Datenuebernahme } from "@/components/admin/datenuebernahme";
@@ -11,6 +11,7 @@ import { NummernkreisFormular } from "@/components/admin/nummernkreis";
 import { NutzungBereich } from "@/components/admin/nutzung";
 import { SystemcheckBereich } from "@/components/admin/systemcheck";
 import { Abschnitt, Auswahl, Feld, GruppenLeiste, Kopf, Leer, Marke, Schalter, Tabelle, Textfeld } from "@/components/admin/ui";
+import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import {
   apiSchluesselAnlegen,
   apiSchluesselWiderrufen,
@@ -499,7 +500,7 @@ async function ArchivBereich({ b }: { b: Benutzer }) {
                 <td className="py-2 pr-3">{a.erteilt_am ? datum(a.erteilt_am) : a.gesendet_am ? `gesendet ${datum(a.gesendet_am)}` : ""}</td>
                 <td className="zahlen py-2 pr-3 text-right">{euro(a.summe_brutto_cent)}</td>
                 <td className="py-2 pr-3">{datum(a.archiviert_am)}</td>
-                <td className="py-2 text-right">{a.pdf_pfad ? <a href={`/admin/einstellungen/archiv/${a.id}`} target="_blank" rel="noopener" className="underline">PDF</a> : <span className="text-grau">nur Daten</span>}</td>
+                <td className="py-2 text-right">{a.pdf_pfad ? <DateiKnopf art="datei" href={`/admin/einstellungen/archiv/${a.id}`} className="underline">PDF</DateiKnopf> : <span className="text-grau">nur Daten</span>}</td>
               </tr>
             ))}
           </Tabelle>

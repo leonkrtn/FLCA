@@ -1,8 +1,12 @@
 import { notFound } from "next/navigation";
 import { BelegEditor } from "@/components/admin/beleg-editor";
 import { KvAnsicht } from "@/components/admin/kv-ansicht";
+import { Absenden } from "@/components/admin/formular";
+import { Verlauf } from "@/components/admin/verlauf";
+import { Klappe } from "@/components/mobil/klappe";
 import { MobilKopf } from "@/components/mobil/teile";
 import { benutzerMitRecht } from "@/lib/auth";
+import { kvEntwurfLoeschen } from "@/lib/aktionen/kostenvoranschlaege";
 import { kundenSuchen } from "@/lib/kunden";
 import { db } from "@/lib/supabase/admin";
 import { kvLaden, kvStatusText } from "@/lib/rechnung/kostenvoranschlaege";
@@ -20,11 +24,13 @@ export default async function AppKostenvoranschlag({ params }: { params: Promise
   const k = await kvLaden(id);
   if (!k) notFound();
   const entwurf = k.status === "entwurf";
-  const [daten, zuletzt, termine, { data: termin }, wa] = await Promise.all([
+  const [daten, zuletzt, termine, { data: termin }, wa, { data: verlauf }] = await Promise.all([
     entwurf ? editorDaten(k.fahrzeug) : null,
     entwurf ? kundenSuchen("", 6) : [],
     entwurf || k.termin_id ? [] : termineFuerKv(k.kunde_id),
-    k.termin_id ? db().from("termine").select("id, nummer, beginn, leistung_name, status, auftrag_nummer").eq("id", k.termin_id).maybeSingle() : Promise.resolve({ data: null }),    kvWhatsapp(k),
+    k.termin_id ? db().from("termine").select("id, nummer, beginn, leistung_name, status, auftrag_nummer").eq("id", k.termin_id).maybeSingle() : Promise.resolve({ data: null }),
+    kvWhatsapp(k),
+    db().from("verlauf").select("text, erstellt_am").eq("bezug_typ", "kostenvoranschlag").eq("bezug_id", id).order("erstellt_am", { ascending: false }),
   ]);
   return (
     <>
@@ -43,6 +49,18 @@ export default async function AppKostenvoranschlag({ params }: { params: Promise
           <KvAnsicht k={k} ort="app" termin={termin} termine={termine} />
         )}
         {wa ? <WhatsappKnopf href={wa.href} ohneEinwilligung={wa.ohneEinwilligung} vermerken={whatsappVermerken.bind(null, "kostenvoranschlag", k.id, wa.vorlage)} className="knopf knopf-rahmen mt-4 w-full">Per WhatsApp schicken</WhatsappKnopf> : null}
+      </div>
+      <div className="grid gap-2 p-2">
+        {verlauf?.length ? (
+          <Klappe id="verlauf" titel="Verlauf">
+            <Verlauf eintraege={verlauf} />
+          </Klappe>
+        ) : null}
+        {k.status === "entwurf" ? (
+          <form action={kvEntwurfLoeschen.bind(null, k.id, "app")} className="px-2">
+            <Absenden className="min-h-11 text-sm text-grau underline">Entwurf löschen</Absenden>
+          </form>
+        ) : null}
       </div>
     </>
   );

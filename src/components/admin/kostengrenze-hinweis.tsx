@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { ueberKostengrenze } from "@/lib/auftrag-regeln";
 import { euro } from "@/lib/format";
 import { db } from "@/lib/supabase/admin";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { Marke } from "@/components/admin/ui";
 import { datum } from "@/lib/format";
 import { type Faelligkeit, type GeraetStatus, STATUS_TEXT, type Stufe } from "@/lib/geraete/regeln";

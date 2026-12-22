@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { Abschnitt, Kopf, Leer, Marke } from "@/components/admin/ui";
 import { benutzerMitRecht } from "@/lib/auth";
 import { datum, datumKurzText, datumLangText, datumZeit, euro, monatText, zeit } from "@/lib/format";

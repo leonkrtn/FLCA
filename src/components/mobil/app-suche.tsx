@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { herkunftMerken } from "./zurueck";
 import { MINDESTLAENGE, type SuchGruppe } from "@/lib/suche/regeln";
@@ -29,7 +29,7 @@ function gemerkt(): string {
 const nichts = () => () => {};
 
 /**
- * Suche der Werkstatt-App: Kunde, Kennzeichen, Termin, Rechnung, Kostenvoranschlag. Steht auf „Heute“ über dem Tag
+ * Suche der Werkstatt-App: Kunde, Kennzeichen, Termin, Rechnung, Kostenvoranschlag, Einstellung. Steht auf „Heute“ über dem Tag
  * (die Treffer ersetzen ihn, solange etwas im Feld steht) und allein auf /app/suche. Wer einen Treffer öffnet, kommt
  * mit „zurück“ auf /app/suche und findet Text und Treffer wieder (`wiederholen`).
  */
@@ -104,6 +104,13 @@ export function AppSuche({ wiederholen = false, children }: { wiederholen?: bool
                     </Link>
                   </li>
                 ))}
+                {g.alle ? (
+                  <li>
+                    <Link href={g.alle} onClick={() => treffer(g.alle!)} data-nutzung={`Suche: ${g.titel}, alle`} className="karte block bg-weiss px-4 py-3 text-sm underline active:bg-papier">
+                      Alle anzeigen
+                    </Link>
+                  </li>
+                ) : null}
               </ul>
             </section>
           ))}

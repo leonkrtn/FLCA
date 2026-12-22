@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { useMemo, useState } from "react";
 import { Formular, Senden } from "@/components/admin/formular";
 import { faehigkeitenSpeichern } from "@/lib/aktionen/team";

@@ -54,7 +54,7 @@ export async function GemerktePreise({ sp }: { sp: { ansicht?: string; q?: strin
 
       <Reiter aktiv={link(ansicht)} eintraege={Object.entries(ANSICHTEN).map(([k, t]) => ({ href: link(k), text: t, anzahl: k === "preise" ? preise.length : pakete.length }))} />
 
-      <form className="mb-6 max-w-sm" action="/admin/einstellungen">
+      <form className="mb-6 max-w-sm">
         <input type="hidden" name="bereich" value="preise" />
         {ansicht === "pakete" ? <input type="hidden" name="ansicht" value="pakete" /> : null}
         <input name="q" defaultValue={sp.q} placeholder="Suche: Marke, Modell, Bezeichnung" className="feld" aria-label="Suche" />

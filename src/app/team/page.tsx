@@ -1,7 +1,8 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { Ausblenden } from "@/components/admin/formular";
 import { Marke } from "@/components/admin/ui";
 import { AuftragKnoepfe, Uebernehmen } from "@/components/mobil/auftrag";
+import { EigeneReiter } from "@/components/mobil/eigene-reiter";
 import { Karte, MobilKopf } from "@/components/mobil/teile";
 import { Stempeln } from "@/components/mobil/stempeln";
 import { Tagesverlauf } from "@/components/mobil/tagesverlauf";
@@ -69,6 +70,7 @@ export default async function TeamHeute() {
   return (
     <>
       <MobilKopf titel={`Hallo${b.name ? ` ${b.name.split(" ")[0]}` : ""}`} unter={datumLangText(heute)} />
+      <EigeneReiter zeiten={Boolean(zeiterfassung)} />
       <div className="grid gap-2 p-2">
         {erinnerungen ? (
           <Link href="/team/notizen" className="flex items-center justify-between gap-3 bg-kreide px-4 py-3 font-semibold text-tinte">

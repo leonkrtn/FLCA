@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ort-link";
 import { AutoFormular } from "@/components/admin/formular";
 import { TaktStatus } from "@/components/admin/takt-status";
 import { Abschnitt, Feld, Marke, Schalter, Textfeld } from "@/components/admin/ui";
