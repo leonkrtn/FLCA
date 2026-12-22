@@ -67,7 +67,7 @@ export function TabLeiste({ tabs, dunkel }: { tabs: Tab[]; dunkel?: boolean }) {
 }
 
 /**
- * Das „+“: öffnet eine schmale Liste direkt darüber, das Zeichen wird zum ×. Schließt bei Tipp daneben,
+ * Das „+“: öffnet eine schmale Liste direkt darüber (rechtsbündig, es steht am rechten Rand), das Zeichen wird zum ×. Schließt bei Tipp daneben,
  * mit Escape, nach der Wahl und bei jedem Seitenwechsel (siehe offenAuf in TabLeiste). Fokus springt auf den ersten Eintrag, damit
  * es auch mit Tastatur und VoiceOver geht.
  */
@@ -110,7 +110,7 @@ function MenueTab({
           id={id}
           ref={liste}
           aria-label={tab.text}
-          className="hochfahren absolute bottom-full left-1/2 mb-3 w-52 -translate-x-1/2 overflow-hidden rounded-lg bg-weiss text-tinte shadow-xl ring-1 ring-black/5"
+          className="hochfahren absolute bottom-full right-2 mb-3 w-52 overflow-hidden rounded-lg bg-weiss text-tinte shadow-xl ring-1 ring-black/5"
         >
           {tab.menue!.map((m) => (
             <li key={m.href} className="border-b border-linie last:border-b-0">

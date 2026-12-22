@@ -55,6 +55,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           // „Ohne Termin“, „Aus der Werkstatt“ und die Suche öffnet man aus „Heute“, dort bleibt der Tab markiert
           { href: "/app", text: "Heute", icon: <Kalender />, auch: ["/app/ohne-termin", "/app/offen", "/app/suche"] },
           { href: "/app/anfragen", text: "Anfragen", icon: <Liste />, anzahl: count ?? 0 },
+          // Zähler: Anträge und Termine ohne Mitarbeiter, also was auf eine Entscheidung wartet
+          ...(team ? [{ href: "/app/team", text: "Team", icon: <Leute />, anzahl: team.antraege + team.ohneMitarbeiter }] : []),
+          { href: "/app/rechnungen", text: "Rechnungen", icon: <Dokument />, auch: ["/app/kostenvoranschlaege"] },
+          // Notizen, Mail und Geräte öffnet man aus „Mehr“, dort bleibt der Tab markiert; der Zähler zeigt ungelesene Mails
+          { href: "/app/mehr", text: "Mehr", icon: <Mehr />, auch: ["/app/notizen", "/app/mail", "/app/geraete", "/app/ablaufplaene"], anzahl: post.gesamt },
+          // Ganz rechts, unter dem Daumen (Wunsch des Betreibers)
           {
             href: "/app/neu",
             text: "Neu",
@@ -70,11 +76,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               { href: "/app/notizen/neu", text: "Notiz" },
             ],
           },
-          // Zähler: Anträge und Termine ohne Mitarbeiter, also was auf eine Entscheidung wartet
-          ...(team ? [{ href: "/app/team", text: "Team", icon: <Leute />, anzahl: team.antraege + team.ohneMitarbeiter }] : []),
-          { href: "/app/rechnungen", text: "Rechnungen", icon: <Dokument />, auch: ["/app/kostenvoranschlaege"] },
-          // Notizen, Mail und Geräte öffnet man aus „Mehr“, dort bleibt der Tab markiert; der Zähler zeigt ungelesene Mails
-          { href: "/app/mehr", text: "Mehr", icon: <Mehr />, auch: ["/app/notizen", "/app/mail", "/app/geraete", "/app/ablaufplaene"], anzahl: post.gesamt },
         ]}
       />
     </div>
