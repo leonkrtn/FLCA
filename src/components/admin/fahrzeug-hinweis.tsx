@@ -26,8 +26,8 @@ export async function FahrzeugHinweis({ fahrzeugId, kundeId, className = "" }: {
       {kundeId ? (
         <>
           {" "}
-          <Link href={`/admin/kunden/${kundeId}`} className="underline">
-            Zum Fahrzeug
+          <Link href={`/admin/fahrzeuge/${fahrzeugId}?${f.schein_pfad ? "schein=1" : "bearbeiten=1#fahrzeugdaten"}`} className="underline">
+            {f.schein_pfad ? "Vom Schein nachtragen" : "Eintragen"}
           </Link>
         </>
       ) : null}

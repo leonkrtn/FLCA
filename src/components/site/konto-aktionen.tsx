@@ -535,11 +535,9 @@ type Daten = {
 export function DatenFormular({
   daten,
   email,
-  neu,
 }: {
   daten: Daten;
   email: string;
-  neu: boolean;
 }) {
   const [zustand, aktion, laeuft] = useActionState(kontoDatenSpeichern, LEER);
   const w = (k: keyof Daten) =>
@@ -568,7 +566,6 @@ export function DatenFormular({
   );
   return (
     <form action={aktion} className="grid max-w-xl gap-4" key={zustand.versuch}>
-      {neu ? <input type="hidden" name="neu" value="1" /> : null}
       {feld("name", "Name", { required: true, autoComplete: "name" })}
       <div>
         <p className="label">E-Mail</p>
@@ -594,7 +591,7 @@ export function DatenFormular({
         disabled={laeuft}
         className="knopf knopf-rot justify-self-start"
       >
-        {laeuft ? "Wird gespeichert …" : neu ? "Weiter" : "Speichern"}
+        {laeuft ? "Wird gespeichert …" : "Speichern"}
       </button>
       <Meldung e={zustand} />
     </form>

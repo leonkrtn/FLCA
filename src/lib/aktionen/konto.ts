@@ -12,7 +12,7 @@ import { fehlendeAngaben, huMonat } from "../fahrzeug-daten";
 import { scheinAblegen, scheinImEingang } from "../fahrzeugschein";
 import { datumLangText, kennzeichen as kennzeichenFormat, zahlAusText, zeit } from "../format";
 import { type Ergebnis, istEmail, istTelefon, text, werteAus } from "../forms";
-import { aktuellesKonto, istKundenkonto, kontoPflicht, kontoVerknuepfen } from "../konto/sitzung";
+import { aktuellesKonto, angemeldet, istKundenkonto, kontoAnlegen, kontoPflicht, kontoVerknuepfen } from "../konto/sitzung";
 import { imLimit } from "../limit";
 import { mailer } from "../services/email";
 import { sicher } from "../sicher";
@@ -96,14 +96,56 @@ export async function codePruefen(weiter: string, _v: Ergebnis, fd: FormData): P
         return { status: "fehler", meldung: "Diese Adresse gehört zu einem Mitarbeiterkonto. Bitte über die Anmeldung der Verwaltung." };
       }
       const kunde = await kontoVerknuepfen(data.user.id, email);
-      // Neues Konto ohne Namen: erst die Angaben, dann weiter
-      ziel = kunde.name ? (weiter.startsWith("/") && !weiter.startsWith("//") ? weiter : "/konto") : "/konto/daten?neu=1";
+      // Neuer Kunde: erst Name und Anschrift, vorher gibt es ihn in der Kartei nicht
+      ziel = kunde?.name.trim() ? zielAus(weiter) : `/konto/anlegen?weiter=${encodeURIComponent(zielAus(weiter))}`;
       return { status: "ok" };
     },
     true,
   );
   if (ziel) redirect(ziel);
   return e;
+}
+
+/** Nur Adressen auf dieser Website, sonst ließe sich über den Link woanders hin umleiten. */
+const zielAus = (weiter: string) => (weiter.startsWith("/") && !weiter.startsWith("//") && !weiter.startsWith("/\\") ? weiter : "/konto");
+
+/** Schritt 3, nur beim ersten Mal: Name und Anschrift. Erst damit entsteht der Kunde in der Kartei. */
+export async function kontoAnlegenAktion(weiter: string, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {
+  let ziel = "";
+  const e = await sicher(
+    fd,
+    async () => {
+      const a = await angemeldet();
+      if (!a) return { status: "fehler", meldung: "Sie sind nicht mehr angemeldet. Bitte melden Sie sich neu an.", werte: werteAus(fd) };
+      if ((await imLimit("konto")) !== "ok") return { status: "fehler", meldung: "Zu viele Versuche. Bitte später noch einmal.", werte: werteAus(fd) };
+      const vorname = text(fd, "vorname", 60);
+      const nachname = text(fd, "nachname", 60);
+      const { daten, fehler } = kontaktAus(fd, `${vorname} ${nachname}`);
+      if (!vorname) fehler.vorname = "Bitte Ihren Vornamen angeben.";
+      if (!nachname) fehler.nachname = "Bitte Ihren Nachnamen angeben.";
+      if (!daten.strasse) fehler.strasse = "Bitte Straße und Hausnummer angeben.";
+      if (!daten.plz) fehler.plz = "Bitte die Postleitzahl angeben.";
+      if (!daten.ort) fehler.ort = "Bitte den Ort angeben.";
+      if (Object.keys(fehler).length) return { status: "fehler", fehler, werte: werteAus(fd), versuch: Date.now() };
+      await kontoAnlegen(a.userId, a.email, daten);
+      // Der Browser hat die Kontoseiten womöglich schon vorgeladen, noch mit der Umleitung hierher
+      revalidatePath("/konto", "layout");
+      ziel = zielAus(weiter);
+      return { status: "ok" };
+    },
+    true,
+  );
+  if (ziel) redirect(ziel);
+  return e;
+}
+
+/** Kontaktdaten aus dem Formular, mit den Prüfungen, die beim Anlegen und beim Ändern gelten. */
+function kontaktAus(fd: FormData, name: string) {
+  const daten = { name: name.trim(), telefon: text(fd, "telefon", 40), strasse: text(fd, "strasse", 120), plz: text(fd, "plz", 10), ort: text(fd, "ort", 80) };
+  const fehler: Record<string, string> = {};
+  if (daten.telefon && !istTelefon(daten.telefon)) fehler.telefon = "Bitte eine gültige Telefonnummer angeben.";
+  if (daten.plz && !/^\d{5}$/.test(daten.plz)) fehler.plz = "Bitte eine fünfstellige Postleitzahl.";
+  return { daten, fehler };
 }
 
 export async function abmelden(): Promise<void> {
@@ -113,33 +155,20 @@ export async function abmelden(): Promise<void> {
 
 /** Kontaktdaten. Die E-Mail bleibt (sie ist die Anmeldung). */
 export async function kontoDatenSpeichern(_v: Ergebnis, fd: FormData): Promise<Ergebnis> {
-  let ziel = "";
-  const e = await sicher(
+  return sicher(
     fd,
     async () => {
       const k = await kontoPflicht();
-      const daten = {
-        name: text(fd, "name", 120),
-        telefon: text(fd, "telefon", 40),
-        strasse: text(fd, "strasse", 120),
-        plz: text(fd, "plz", 10),
-        ort: text(fd, "ort", 80),
-      };
-      const fehler: Record<string, string> = {};
+      const { daten, fehler } = kontaktAus(fd, text(fd, "name", 120));
       if (!daten.name) fehler.name = "Bitte Ihren Namen angeben.";
-      if (daten.telefon && !istTelefon(daten.telefon)) fehler.telefon = "Bitte eine gültige Telefonnummer angeben.";
-      if (daten.plz && !/^\d{5}$/.test(daten.plz)) fehler.plz = "Bitte eine fünfstellige Postleitzahl.";
       if (Object.keys(fehler).length) return { status: "fehler", fehler, werte: werteAus(fd) };
       await db().from("kunden").update(daten).eq("id", k.kunde.id);
       await melden("kunde.geaendert", { kunde_id: k.kunde.id, quelle: "kundenkonto" });
       revalidatePath("/konto", "layout");
-      if (fd.get("neu") === "1") ziel = "/konto";
       return { status: "ok", meldung: "Gespeichert." };
     },
     true,
   );
-  if (ziel) redirect(ziel);
-  return e;
 }
 
 /** Neues Fahrzeug im Konto, gleich mit Fahrzeugschein (Daten trägt das Büro ab). */

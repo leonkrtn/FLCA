@@ -283,8 +283,9 @@ function anmelden() {
       return;
     }
     // Zweimal kurz hintereinander auf dieselbe Stelle, die nicht reagiert: Dort erwartet jemand einen Knopf.
-    // Textfelder reagieren immer (Cursor, Wort markieren), auch wenn kein Knopf darin steckt.
-    if (ziel.closest(TEXTFELD)) {
+    // Textfelder reagieren immer (Cursor, Wort markieren), auch wenn kein Knopf darin steckt, ebenso Flächen mit
+    // eigenen Gesten (vergrößerbares Bild: Doppelklick zoomt).
+    if (ziel.closest(TEXTFELD) || ziel.closest("[data-gesten]")) {
       letzterLeerKlick = null;
       return;
     }

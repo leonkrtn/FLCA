@@ -74,7 +74,7 @@ export default async function FahrzeugdatenSeite({ searchParams }: { searchParam
                 <td>{fehlendeAngaben(f).join(", ")}</td>
                 <td className="whitespace-nowrap">
                   {f.schein_pfad ? (
-                    <Link href={`/admin/fahrzeuge/${f.id}?bearbeiten=1#fahrzeugdaten`} className="font-semibold hover:underline">
+                    <Link href={`/admin/fahrzeuge/${f.id}?schein=1`} className="font-semibold hover:underline">
                       liegt vor ({datum(f.schein_am ?? "")})
                     </Link>
                   ) : f.schein_angefragt_am ? (
@@ -84,7 +84,9 @@ export default async function FahrzeugdatenSeite({ searchParams }: { searchParam
                   )}
                 </td>
                 <td className="text-right">
-                  {!f.schein_pfad && f.kunde?.email ? (
+                  {f.schein_pfad ? (
+                    <Link href={`/admin/fahrzeuge/${f.id}?schein=1`} data-nutzung="Schein nachtragen" className="knopf knopf-dunkel knopf-klein">Nachtragen</Link>
+                  ) : f.kunde?.email ? (
                     <Formular aktion={scheinAnfordernAktion.bind(null, f.id)}>
                       <Senden art="rahmen" klein vorab="Gesendet">
                         Anfordern
