@@ -18,6 +18,36 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-22 · Zahlungszuordnung, Rechnungspositionen und DATEV
+
+- **Stand** im Code behoben, beide Migrationen vom 22.12. vor dem Deployment ausführen.
+- **Wo** Zahlung, Eingangsrechnungen und Geräteexport.
+- **Was man sah** Eine Anzahlung konnte als Vollzahlung erscheinen. Positionen konnten nach einem Abbruch fehlen. Getrennte Konten ergaben Centdifferenzen.
+- **Ursache** Die letzte Auswahl überschrieb frühere Sitzungen. Einzelne Schreibvorgänge und Rundungen hatten unterschiedliche Grenzen.
+- **Behebung** Sitzung und Betrag prüfen, Zahlung unter Zeilensperre buchen, weitere Zahlung erstatten. Beleg samt Geräten in einer Transaktion speichern und Steuer je Satz kumuliert verteilen.
+- **Muster** Fachlich zusammengehörige Schritte gemeinsam abschließen und Wiederholungen testen.
+- **Weitere Stellen** DATEV liest alle Seiten und bricht bei fehlgeschlagenem Download eines hinterlegten Belegs ab.
+
+### 2026-12-22 · Versand und Löschungen bei Dienstfehlern
+
+- **Stand** im Code behoben.
+- **Wo** Automatik, Terminmails, Fahrzeugscheine.
+- **Was man sah** Ausgefallene Exporte und Erinnerungen galten als erledigt. Verweise auf Dateien gingen trotz Speicherfehler verloren.
+- **Ursache** Markierung vor Erfolg und ungeprüfte Fehler im Rückgabewert.
+- **Behebung** Reservierung mit Ablauf und Versandbestätigung, Pfad erst nach Löschbestätigung entfernen.
+- **Muster** Wiederanlauf nach Fehlern oder Prozessabbruch vorsehen.
+- **Weitere Stellen** Bewertungsbitten, Saison, HU, Inspektion, Bewerbungen und ersetzte Dokumente.
+
+### 2026-12-22 · Terminwechsel und abgeschnittene Suchergebnisse
+
+- **Stand** im Code behoben.
+- **Wo** Terminwahl, Verwaltung, Altbestand.
+- **Was man sah** Pausen verfälschten das Arbeitsende. Die Suche fand Datensätze jenseits der ersten Seite nicht.
+- **Ursache** Neuberechnung ohne Pausen und Filterung nach dem Zeilenlimit.
+- **Behebung** Eigenen Termin ausnehmen, geprüften Zeitraum übernehmen, Suche und Summen vor der Seitenauswahl berechnen.
+- **Muster** Für Anzeige und Speicherung dieselbe Datenbasis verwenden.
+- **Weitere Stellen** Gegenvorschläge, Mitarbeiterpausen, Rechnungslisten, Einlagerungen und Exporte. Der Typcheck erzeugt die Next-Typen auch im frischen Checkout.
+
 ### 2026-12-21 · README: drei Migrationen fehlten in der Einrichtungsliste
 
 - **Stand:** behoben

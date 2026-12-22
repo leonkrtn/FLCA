@@ -1,3 +1,4 @@
+import { PRO_SEITE, seiteVon, Seitennavigation } from "@/components/admin/seitennavigation";
 import Link from "next/link";
 import { EinlagerungFelder } from "@/components/admin/einlagerung-felder";
 import { EinlagerungFotoFeld } from "@/components/admin/einlagerung-fotos";
@@ -16,25 +17,18 @@ const min = (...w: (number | null)[]) => {
   return z.length ? Math.min(...z) : null;
 };
 
-export default async function Einlagerung({ searchParams }: { searchParams: Promise<{ q?: string; ansicht?: string; neu?: string }> }) {
+export default async function Einlagerung({ searchParams }: { searchParams: Promise<{ seite?: string; q?: string; ansicht?: string; neu?: string }> }) {
   await benutzerMitRecht("einlagerung");
-  const { q = "", ansicht = "aktiv", neu } = await searchParams;
-  let abfrage = db()
-    .from("einlagerungen")
+  const { q = "", ansicht = "aktiv", neu, seite: nr } = await searchParams;
+  const seite = seiteVon(nr);
+  const { data, count } = await db().rpc("raeder_suchen", { suche: q.trim(), aktiv: ansicht === "aktiv" }, { count: "exact" })
     .select("*, kunde:kunden(id, name, telefon), fahrzeug:fahrzeuge(kennzeichen, marke_modell)")
-    .order("lagerplatz")
-    .limit(500);
-  abfrage = ansicht === "aktiv" ? abfrage.is("ausgelagert_am", null) : abfrage.not("ausgelagert_am", "is", null);
-  const { data } = await abfrage;
+    .order("lagerplatz").order("id").range((seite - 1) * PRO_SEITE, seite * PRO_SEITE - 1);
   type Z = Record<string, string | number | null> & { kunde: { name: string } | null; fahrzeug: { kennzeichen: string } | null };
-  let liste = (data ?? []) as Z[];
-  if (q) {
-    const s = q.toLowerCase();
-    liste = liste.filter((e) => [e.kunde?.name, e.fahrzeug?.kennzeichen, e.lagerplatz as string].some((x) => x?.toLowerCase().includes(s)));
-  }
+  const liste = (data ?? []) as Z[];
   return (
     <>
-      <Kopf titel="Rädereinlagerung" unter={`${ansicht === "aktiv" ? liste.length : ""}${ansicht === "aktiv" ? " Sätze im Lager" : ""}`}>
+      <Kopf titel="Rädereinlagerung" unter={`${ansicht === "aktiv" ? count : ""}${ansicht === "aktiv" ? " Sätze im Lager" : ""}`}>
         <Link href="/admin/einlagerung?neu=1" className="knopf knopf-dunkel">Räder einlagern</Link>
       </Kopf>
       {neu ? (
@@ -79,6 +73,7 @@ export default async function Einlagerung({ searchParams }: { searchParams: Prom
       ) : (
         <Leer>Keine Einträge.</Leer>
       )}
+      <Seitennavigation seite={seite} anzahl={count ?? 0} filter={{ q, ansicht }} />
     </>
   );
 }

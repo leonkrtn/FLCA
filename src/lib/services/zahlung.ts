@@ -1,5 +1,5 @@
 import "server-only";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { ENV, KONFIGURIERT } from "../env";
 import { testmodus } from "./testmodus";
 
@@ -18,15 +18,15 @@ export type Zahlungsdienst = {
   /** Bezahlseite für einen Betrag; `ref` kommt im Webhook als client_reference_id zurück. */
   bezahlseite(a: { betragCent: number; titel: string; email: string; ref: string; zurueck: string; abbruch: string; ablaufMin: number }): Promise<Bezahlseite>;
   /** Erstattet eine Zahlung (ganz oder teilweise); gibt die Kennung der Erstattung zurück. */
-  erstatten(zahlungRef: string, betragCent: number): Promise<string>;
+  erstatten(zahlungRef: string, betragCent: number, schluessel?: string): Promise<string>;
 };
 
 const API = "https://api.stripe.com/v1";
 
-async function stripe<T>(pfad: string, felder: Record<string, string | number>): Promise<T> {
+async function stripe<T>(pfad: string, felder: Record<string, string | number>, schluessel?: string): Promise<T> {
   const res = await fetch(`${API}${pfad}`, {
     method: "POST",
-    headers: { authorization: `Bearer ${ENV.stripeSecretKey}`, "content-type": "application/x-www-form-urlencoded" },
+    headers: { ...(schluessel ? { "Idempotency-Key": schluessel } : {}), authorization: `Bearer ${ENV.stripeSecretKey}`, "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams(Object.entries(felder).map(([k, v]) => [k, String(v)])),
     cache: "no-store",
   });
@@ -43,7 +43,9 @@ const stripeDienst: Zahlungsdienst = {
       return { id: "test", url: a.zurueck };
     }
     // Stripe nimmt 30 Minuten bis 24 Stunden
-    const ablauf = Math.floor(Date.now() / 1000) + Math.min(24 * 60, Math.max(30, a.ablaufMin)) * 60;
+    // Identische Klicks innerhalb einer Minute öffnen dieselbe Stripe-Sitzung.
+    const ablauf = (Math.floor(Date.now() / 60000) + Math.min(24 * 60, Math.max(31, a.ablaufMin))) * 60;
+    const schluessel = createHash("sha256").update(JSON.stringify({ ...a, ablaufMin: ablauf })).digest("hex");
     const s = await stripe<{ id: string; url: string }>("/checkout/sessions", {
       mode: "payment",
       "line_items[0][quantity]": 1,
@@ -58,16 +60,16 @@ const stripeDienst: Zahlungsdienst = {
       cancel_url: a.abbruch,
       expires_at: ablauf,
       locale: "de",
-    });
+    }, `checkout-${schluessel}`);
     return { id: s.id, url: s.url };
   },
-  async erstatten(zahlungRef, betragCent) {
+  async erstatten(zahlungRef, betragCent, schluessel) {
     const versuche = testmodus();
     if (versuche) {
       versuche.push({ kanal: "zahlung", an: [zahlungRef], text: `Erstattung ${betragCent} Cent`, fehler: [] });
       return "test";
     }
-    const r = await stripe<{ id: string }>("/refunds", { payment_intent: zahlungRef, amount: betragCent });
+    const r = await stripe<{ id: string }>("/refunds", { payment_intent: zahlungRef, amount: betragCent }, schluessel);
     return r.id;
   },
 };
@@ -96,7 +98,7 @@ export function webhookLesen(body: string, signatur: string | null, jetzt = Date
   const e = JSON.parse(body) as { type: string; data: { object: Record<string, unknown> } };
   const o = e.data.object;
   const ref = String(o.client_reference_id ?? (o.metadata as Record<string, string> | undefined)?.zahlung ?? "");
-  if (e.type === "checkout.session.completed" && o.payment_status === "paid") {
+  if ((e.type === "checkout.session.completed" || e.type === "checkout.session.async_payment_succeeded") && o.payment_status === "paid" && o.currency === "eur") {
     return { art: "bezahlt", ref, sitzung: String(o.id), zahlungRef: String(o.payment_intent ?? ""), betragCent: Number(o.amount_total ?? 0) };
   }
   if (e.type === "checkout.session.expired") return { art: "abgelaufen", ref, sitzung: String(o.id) };

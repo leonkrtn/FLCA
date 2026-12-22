@@ -1,22 +1,11 @@
 import "server-only";
+import { alle } from "../supabase/seiten";
 import { db } from "../supabase/admin";
 import { berlin, berlinDatum } from "../zeit";
 import { type KvZeile, monateBis, monatsGrenzen, type RechnungZeile, type TerminZeile } from "./regeln";
 
 /** So viele Monate zeigt die Tabelle (der gewählte und die davor). */
 export const MONATE = 12;
-
-const SEITE = 1000;
-
-/** Alle Zeilen einer Abfrage, in Seiten zu 1000 (mehr gibt Supabase je Abfrage nicht heraus). */
-async function alle<T>(abfrage: (von: number, bis: number) => PromiseLike<{ data: unknown[] | null }>): Promise<T[]> {
-  const zeilen: T[] = [];
-  for (let ab = 0; ; ab += SEITE) {
-    const { data } = await abfrage(ab, ab + SEITE - 1);
-    zeilen.push(...((data ?? []) as T[]));
-    if (!data || data.length < SEITE) return zeilen;
-  }
-}
 
 const RECHNUNG = "status, storno_zu, rechnungsdatum, faellig_am, summe_netto_cent, summe_brutto_cent, bereits_bezahlt_cent";
 

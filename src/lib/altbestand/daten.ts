@@ -1,4 +1,5 @@
 import "server-only";
+import { alle } from "../supabase/seiten";
 import { weich } from "../fehler";
 import { DbFehler, dbRoh } from "../supabase/admin";
 import { letzteFassungen, type MitFassungen } from "./fassungen";
@@ -34,10 +35,12 @@ const SPALTEN = "id, kunde_id, nummer, korrektur, rechnungsdatum, leistungsdatum
 export async function fruehereRechnungen(kundeId: string): Promise<MitFassungen<FruehereRechnung>[]> {
   return weich(
     async () => {
-      const { data, error } = await dbRoh().from("alt_rechnungen").select(SPALTEN).eq("kunde_id", kundeId).limit(2000);
-      if (error && TABELLE_FEHLT.includes(error.code)) return [];
-      if (error) throw new DbFehler(error, { tabelle: "alt_rechnungen" });
-      return letzteFassungen((data ?? []) as FruehereRechnung[]);
+      const zeilen = await alle<FruehereRechnung>((ab, ende) => dbRoh().from("alt_rechnungen").select(SPALTEN).eq("kunde_id", kundeId)
+        .order("id").range(ab, ende).then(({ data, error }) => {
+          if (error && !TABELLE_FEHLT.includes(error.code)) throw new DbFehler(error, { tabelle: "alt_rechnungen" });
+          return { data };
+        }));
+      return letzteFassungen(zeilen);
     },
     [],
     "Frühere Rechnungen in der Kundenakte",
@@ -50,10 +53,12 @@ export type FruehereMitKunde = FruehereRechnung & { kunde: { id: string; name: s
 export async function alleFrueherenRechnungen(): Promise<MitFassungen<FruehereMitKunde>[]> {
   return weich(
     async () => {
-      const { data, error } = await dbRoh().from("alt_rechnungen").select(`${SPALTEN}, kunde:kunden(id, name)`).limit(10000);
-      if (error && TABELLE_FEHLT.includes(error.code)) return [];
-      if (error) throw new DbFehler(error, { tabelle: "alt_rechnungen" });
-      return letzteFassungen((data ?? []) as unknown as FruehereMitKunde[]);
+      const zeilen = await alle<FruehereMitKunde>((ab, ende) => dbRoh().from("alt_rechnungen").select(`${SPALTEN}, kunde:kunden(id, name)`)
+        .order("id").range(ab, ende).then(({ data, error }) => {
+          if (error && !TABELLE_FEHLT.includes(error.code)) throw new DbFehler(error, { tabelle: "alt_rechnungen" });
+          return { data };
+        }));
+      return letzteFassungen(zeilen);
     },
     [],
     "Frühere Rechnungen in der Rechnungsliste",

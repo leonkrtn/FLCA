@@ -384,3 +384,16 @@ export function inventarAusText(text: string): string | null {
   const z = /^([A-Z]+)-?(\d+)$/.exec(roh);
   return z ? `${z[1]}-${z[2].padStart(4, "0")}` : roh;
 }
+
+/** Die je Steuersatz gerundete Belegsteuer auf die Sachkonten verteilen.
+ * Differenzen der kumulierten Steuer ergeben auch bei Gutschriften exakt die Belegsumme. */
+export function kontenMitSteuer(gruppen: { konto: string; satz: number; netto: number }[]) {
+  const summen = new Map<number, number>();
+  return [...gruppen].sort((a, b) => a.konto.localeCompare(b.konto) || a.satz - b.satz).map((g) => {
+    const vorher = summen.get(g.satz) ?? 0;
+    const jetzt = vorher + g.netto;
+    summen.set(g.satz, jetzt);
+    const steuer = Math.round(jetzt * g.satz / 100) - Math.round(vorher * g.satz / 100);
+    return { ...g, brutto: g.netto + steuer };
+  });
+}

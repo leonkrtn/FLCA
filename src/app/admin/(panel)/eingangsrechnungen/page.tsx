@@ -1,45 +1,34 @@
+import { PRO_SEITE, seiteVon, Seitennavigation } from "@/components/admin/seitennavigation";
 import Link from "next/link";
-import { Abschnitt, Kopf, Leer, Marke, Reiter, Tabelle } from "@/components/admin/ui";
+import { Kopf, Leer, Marke, Reiter, Tabelle } from "@/components/admin/ui";
 import { benutzerMitRecht } from "@/lib/auth";
 import { datum, euro } from "@/lib/format";
 import { type Eingangsrechnung, erNummer } from "@/lib/geraete/daten";
 import { erStand } from "@/lib/geraete/regeln";
-import { dbRoh } from "@/lib/supabase/admin";
+import { db } from "@/lib/supabase/admin";
 import { berlinDatum, plusMonate } from "@/lib/zeit";
 
 export const metadata = { title: "Eingangsrechnungen" };
 
 type Zeile = Eingangsrechnung & { partner: { name: string } | null };
 
-export default async function Eingangsrechnungen({ searchParams }: { searchParams: Promise<{ ansicht?: string; monat?: string; q?: string }> }) {
+export default async function Eingangsrechnungen({ searchParams }: { searchParams: Promise<{ seite?: string; ansicht?: string; monat?: string; q?: string }> }) {
   await benutzerMitRecht("rechnungen");
   const sp = await searchParams;
   const heute = berlinDatum();
   const ansicht = sp.ansicht === "alle" ? "alle" : "offen";
-  const monat = /^\d{4}-\d{2}$/.test(sp.monat ?? "") ? sp.monat! : heute.slice(0, 7);
-  let q = dbRoh().from("eingangsrechnungen").select("*, partner:partner(name)").order("rechnungsdatum", { ascending: false }).limit(500);
-  if (ansicht === "offen") q = q.is("bezahlt_am", null);
-  else q = q.gte("rechnungsdatum", `${monat}-01`).lt("rechnungsdatum", plusMonate(`${monat}-01`, 1));
-  const { data, error } = await q;
-  if (error) {
-    return (
-      <>
-        <Kopf titel="Eingangsrechnungen" />
-        <Abschnitt titel="Noch nicht eingerichtet">
-          <p>Bitte im Supabase SQL-Editor die Migration <span className="font-semibold">20261208100000_geraete.sql</span> ausführen.</p>
-        </Abschnitt>
-      </>
-    );
-  }
-  const s = (sp.q ?? "").trim().toLowerCase();
-  const liste = ((data ?? []) as Zeile[]).filter((r) => !s || [r.partner?.name ?? "", r.rechnungsnummer, erNummer(r.nummer), r.notiz].some((x) => x.toLowerCase().includes(s)));
-  const summe = liste.reduce((x, r) => x + r.summe_brutto_cent, 0);
-  const ueberfaellig = liste.filter((r) => erStand(r, heute) === "ueberfaellig");
+  const monat = /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.monat ?? "") ? sp.monat! : heute.slice(0, 7);
+  const seite = seiteVon(sp.seite);
+  const { data } = await db().rpc("belege_suchen", {
+    suche: sp.q?.trim() ?? "", monat: ansicht === "alle" ? `${monat}-01` : null, heute,
+    ab: (seite - 1) * PRO_SEITE, anzahl: PRO_SEITE,
+  });
+  const { liste, anzahl, summe, ueberfaellig } = data as { liste: Zeile[]; anzahl: number; summe: number; ueberfaellig: number };
   const monate = Array.from({ length: 24 }, (_, i) => plusMonate(`${heute.slice(0, 7)}-01`, -i).slice(0, 7));
   const r = (a: string) => `/admin/eingangsrechnungen${a === "offen" ? "" : `?ansicht=${a}`}`;
   return (
     <>
-      <Kopf titel="Eingangsrechnungen" unter={ansicht === "offen" ? `${liste.length} offen · ${euro(summe)}` : `${liste.length} im ${monat.slice(5)}/${monat.slice(0, 4)} · ${euro(summe)}`}>
+      <Kopf titel="Eingangsrechnungen" unter={ansicht === "offen" ? `${anzahl} offen · ${euro(summe)}` : `${anzahl} im ${monat.slice(5)}/${monat.slice(0, 4)} · ${euro(summe)}`}>
         <Link href="/admin/eingangsrechnungen/neu" className="knopf knopf-dunkel">
           Rechnung erfassen
         </Link>
@@ -47,7 +36,7 @@ export default async function Eingangsrechnungen({ searchParams }: { searchParam
       <Reiter
         aktiv={r(ansicht)}
         eintraege={[
-          { href: r("offen"), text: "Offen", anzahl: ansicht === "offen" ? ueberfaellig.length : undefined },
+          { href: r("offen"), text: "Offen", anzahl: ansicht === "offen" ? ueberfaellig : undefined },
           { href: r("alle"), text: "Nach Monat" },
         ]}
       />
@@ -126,6 +115,7 @@ export default async function Eingangsrechnungen({ searchParams }: { searchParam
       ) : (
         <Leer>{ansicht === "offen" ? "Keine offenen Eingangsrechnungen." : "Keine Eingangsrechnungen in diesem Monat."}</Leer>
       )}
+      <Seitennavigation seite={seite} anzahl={anzahl} filter={{ q: sp.q ?? "", ansicht, monat }} />
     </>
   );
 }

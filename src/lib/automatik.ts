@@ -9,7 +9,7 @@ import { mail } from "./email/vorlagen";
 import { monatsexport } from "./rechnung/datev";
 import { monatText, zeit } from "./format";
 import { erinnerungsFenster, huMonateFaellig, serviceErinnerungen, serviceZeitraum, type Besuch } from "./kundenmails/regeln";
-import { mailer } from "./services/email";
+import { automatischSenden, versand } from "./kundenmails/versand";
 import { pushSenden } from "./services/push";
 import { db } from "./supabase/admin";
 import { erinnerungenSenden } from "./notizen";
@@ -80,13 +80,13 @@ async function terminLinkFuer(slugs: string[]): Promise<string> {
 }
 
 /** Erinnerung an einen Kunden: Text, Link zur Terminanfrage, Schlusssatz, mit Abmeldelink. */
-async function werbungSenden(kunde: KundeFuerWerbung, m: { betreff: string; text: string; schluss: string }, linkText: string, url: string): Promise<void> {
+async function werbungSenden(schluessel: string, kunde: KundeFuerWerbung, m: { betreff: string; text: string; schluss: string }, linkText: string, url: string): Promise<void> {
   const e = await einstellungen();
   const inhalt = await mail(e.firma, {
     abmelden: abmeldeLink(kunde.id),
     bausteine: [{ art: "absatz", text: m.text }, { art: "link", text: linkText, url }, ...(m.schluss ? [{ art: "absatz" as const, text: m.schluss }] : [])],
   });
-  await mailer().senden({ an: kunde.email, betreff: m.betreff, antwortAn: e.firma.email, ...inhalt });
+  await automatischSenden(schluessel, { an: kunde.email, betreff: m.betreff, antwortAn: e.firma.email, ...inhalt });
 }
 
 /** Kunden (aus dieser Liste), die Erinnerungen und Bewertungsbitten erlaubt haben. */
@@ -122,10 +122,11 @@ export async function takt(): Promise<Bericht> {
       .gte("beginn", new Date(jetzt + abStd * 3600000).toISOString())
       .lte("beginn", new Date(jetzt + bisStd * 3600000).toISOString());
     // Nach Zeitraum gefragt: Jeder Treffer hat eine Zeit.
+    let gesendet = 0;
     for (const t of (data ?? []) as GeplanterTermin[]) {
-      if (await einmalig("erinnerung", t.id)) await erinnerungSenden(t);
+      if (t.kunde?.email && await versand("erinnerung", t.id, (key) => erinnerungSenden(t, key)) === "gesendet") gesendet++;
     }
-    return data?.length ?? 0;
+    return gesendet;
   });
 
   // Notizen: fällige Erinnerungen per Push (der Takt läuft jede Minute, so genau ist die Erinnerung)
@@ -146,20 +147,24 @@ export async function takt(): Promise<Bericht> {
     const erlaubt = await mitEinwilligung(termine.map((t) => t.kunde?.id));
     let gesendet = 0;
     for (const t of termine) {
-      await db().from("termine").update({ bewertung_am: new Date().toISOString() }).eq("id", t.id);
-      if (!t.kunde?.email || !erlaubt.has(t.kunde.id)) continue;
-      if (!(await einmalig("bewertung", `${t.kunde.id}:${berlinDatum().slice(0, 4)}`))) continue;
-      const m = mailTexte(e, "bewertung", { name: t.kunde.name, leistung: t.leistung_name });
+      const kunde = t.kunde;
+      if (!kunde?.email || !erlaubt.has(kunde.id)) {
+        await db().from("termine").update({ bewertung_am: new Date().toISOString() }).eq("id", t.id);
+        continue;
+      }
+      const bezug = `${kunde.id}:${berlinDatum().slice(0, 4)}`;
+      const m = mailTexte(e, "bewertung", { name: kunde.name, leistung: t.leistung_name });
       const inhalt = await mail(e.firma, {
-        abmelden: abmeldeLink(t.kunde.id),
+        abmelden: abmeldeLink(kunde.id),
         bausteine: [
           { art: "absatz", text: m.text },
           { art: "link", text: "Hier geht es [direkt zur Bewertung bei Google].", url: e.firma.googleBewertungLink },
           { art: "absatz", text: m.schluss },
         ],
       });
-      await mailer().senden({ an: t.kunde.email, betreff: m.betreff, antwortAn: e.firma.email, ...inhalt });
-      gesendet++;
+      const erfolgreich = await versand("bewertung", bezug, (key) => automatischSenden(key, { an: kunde.email, betreff: m.betreff, antwortAn: e.firma.email, ...inhalt }));
+      if (erfolgreich === "gesendet") gesendet++;
+      if (erfolgreich === "gesendet" || erfolgreich === "erledigt") await db().from("termine").update({ bewertung_am: new Date().toISOString() }).eq("id", t.id);
     }
     return gesendet;
   });
@@ -208,7 +213,7 @@ export async function takt(): Promise<Bericht> {
       for (const z of (data ?? []) as unknown as { kunde: { id: string; name: string; email: string; erinnerung_mail_ok_am: string | null } | null; fahrzeug: { kennzeichen: string } | null }[]) {
         // Werbung für den Radwechsel: nur mit Einwilligung in Erinnerungen (Kundenbildschirm oder Kundenakte)
         if (!z.kunde?.email || !z.kunde.erinnerung_mail_ok_am) continue;
-        if (!(await einmalig("saison", `${jahr}-${faellig}:${z.kunde.id}`))) continue;
+        const kunde = z.kunde;
         const m = mailTexte(e, "radwechsel", {
           name: z.kunde.name,
           reifen: saison === "winter" ? "Winterreifen" : "Sommerreifen",
@@ -222,8 +227,7 @@ export async function takt(): Promise<Bericht> {
             { art: "link", text: "Sie können sich gleich [einen freien Termin für den Wechsel aussuchen].", url: link },
           ],
         });
-        await mailer().senden({ an: z.kunde.email, betreff: m.betreff, antwortAn: e.firma.email, ...inhalt });
-        gesendet++;
+        if (await versand("saison", `${jahr}-${faellig}:${kunde.id}`, (key) => automatischSenden(key, { an: kunde.email, betreff: m.betreff, antwortAn: e.firma.email, ...inhalt })) === "gesendet") gesendet++;
       }
       return gesendet;
     });
@@ -250,10 +254,9 @@ export async function takt(): Promise<Bericht> {
       const link = await terminLinkFuer(["hu-vorbereitung"]);
       let gesendet = 0;
       for (const f of fahrzeuge) {
-        if (mitTermin.has(f.id) || !(await einmalig("hu", `${f.id}:${f.hu_faellig}`))) continue;
+        if (mitTermin.has(f.id)) continue;
         const m = mailTexte(e, "hu", { name: f.kunde!.name, fahrzeug: fahrzeugAngabe(f), fuer_fahrzeug: fuerFahrzeug(f), hu_monat: monatText(`${f.hu_faellig}-01`) });
-        await werbungSenden(f.kunde!, m, "Sie können sich gleich [einen freien Termin aussuchen].", link);
-        gesendet++;
+        if (await versand("hu", `${f.id}:${f.hu_faellig}`, (key) => werbungSenden(key, f.kunde!, m, "Sie können sich gleich [einen freien Termin aussuchen].", link)) === "gesendet") gesendet++;
       }
       return gesendet;
     });
@@ -289,11 +292,10 @@ export async function takt(): Promise<Bericht> {
       let gesendet = 0;
       for (const b of faellig) {
         const kunde = kunden.get(b.kunde_id);
-        if (!kunde || !(await einmalig("service", `${b.fahrzeug_id ?? b.kunde_id}:${b.id}`))) continue;
+        if (!kunde) continue;
         const fz = zeilen.find((t) => t.id === b.id)?.fahrzeug ?? null;
         const m = mailTexte(e, "inspektion", { name: kunde.name, fahrzeug: fahrzeugAngabe(fz), fuer_fahrzeug: fuerFahrzeug(fz), letzter_besuch: `im ${monatText(b.tag!)}` });
-        await werbungSenden(kunde, m, "Wenn es so weit ist, können Sie sich [hier einen freien Termin aussuchen].", link);
-        gesendet++;
+        if (await versand("service", `${b.fahrzeug_id ?? b.kunde_id}:${b.id}`, (key) => werbungSenden(key, kunde, m, "Wenn es so weit ist, können Sie sich [hier einen freien Termin aussuchen].", link)) === "gesendet") gesendet++;
       }
       return gesendet;
     });
@@ -304,12 +306,15 @@ export async function takt(): Promise<Bericht> {
       // Fällig ab dem 1. und an jedem weiteren Tag, bis der Vormonat raus ist: Fiel der Takt am 1. aus, wird
       // nachgeholt. Doppelt geht nichts raus, automatik_log hält den Monat fest.
       const vormonat = plusMonate(`${heute.slice(0, 7)}-01`, -1).slice(0, 7);
-      if (!(await einmalig("datev", vormonat))) return "schon gesendet";
-      const { zip, anzahl, eingang } = await monatsexport(vormonat, d);
-      const m = mailTexte(e, "datev", { monat: `${vormonat.slice(5)}/${vormonat.slice(0, 4)}`, anzahl: String(anzahl) });
-      const inhalt = await mail(e.firma, { bausteine: [{ art: "absatz", text: m.text }] });
-      const r = await mailer().senden({ an: d.email, betreff: m.betreff, antwortAn: e.firma.email, ...inhalt, anhaenge: [{ dateiname: `${e.firma.name.replace(/\W+/g, "-")}-${vormonat}.zip`, inhalt: zip, typ: "application/zip" }] });
-      return r.ok ? `${anzahl} Rechnungen${eingang ? ` und ${eingang} Eingangsrechnungen` : ""} gesendet` : `nicht gesendet: ${r.fehler}`;
+      let inhaltBericht = "";
+      const stand = await versand("datev", vormonat, async (key) => {
+        const { zip, anzahl, eingang } = await monatsexport(vormonat, d);
+        const m = mailTexte(e, "datev", { monat: `${vormonat.slice(5)}/${vormonat.slice(0, 4)}`, anzahl: String(anzahl) });
+        const inhalt = await mail(e.firma, { bausteine: [{ art: "absatz", text: m.text }] });
+        await automatischSenden(key, { an: d.email, betreff: m.betreff, antwortAn: e.firma.email, ...inhalt, anhaenge: [{ dateiname: `${e.firma.name.replace(/\W+/g, "-")}-${vormonat}.zip`, inhalt: zip, typ: "application/zip" }] });
+        inhaltBericht = `${anzahl} Rechnungen${eingang ? ` und ${eingang} Eingangsrechnungen` : ""} gesendet`;
+      });
+      return inhaltBericht || stand;
     });
 
     await schritt("aufraeumen", async () => {
@@ -319,7 +324,10 @@ export async function takt(): Promise<Bericht> {
       // Bewerbungen 6 Monate nach Zusage/Absage löschen, samt Lebenslauf
       const { data: alt } = await db().from("bewerbungen").select("id, lebenslauf_pfad").lt("abgeschlossen_am", halbesJahr);
       const dateien = (alt ?? []).map((b) => b.lebenslauf_pfad).filter(Boolean) as string[];
-      if (dateien.length) await db().storage.from("bewerbungen").remove(dateien);
+      if (dateien.length) {
+        const { error } = await db().storage.from("bewerbungen").remove(dateien);
+        if (error) throw error;
+      }
       if (alt?.length) await db().from("bewerbungen").delete().in("id", alt.map((b) => b.id));
       await db().from("webhook_zustellungen").delete().eq("status", "ok").lt("aktualisiert_am", new Date(jetzt - 30 * 86400000).toISOString());
       await db().from("ereignisse").delete().lt("erstellt_am", halbesJahr);

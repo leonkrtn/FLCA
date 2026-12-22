@@ -1,4 +1,5 @@
 import "server-only";
+import { alle } from "../supabase/seiten";
 import { zipSync } from "fflate";
 import type { Einstellungen } from "../einstellungen";
 import { db } from "../supabase/admin";
@@ -81,13 +82,13 @@ export async function monatsexport(monat: string, d: Einstellungen["automatik"][
   const [j, m] = monat.split("-").map(Number);
   const bis = new Date(Date.UTC(j, m, 1)).toISOString().slice(0, 10);
 
-  const [{ data: gestellt }, { data: bezahlt }] = await Promise.all([
-    db().from("rechnungen").select("*, kunde:kunden(nummer)").not("nummer", "is", null).gte("rechnungsdatum", von).lt("rechnungsdatum", bis).order("nummer"),
-    db().from("rechnungen").select("*").not("bezahlt_am", "is", null).gte("bezahlt_am", von).lt("bezahlt_am", bis).order("bezahlt_am"),
+  const [gestellt, bezahlt] = await Promise.all([
+    alle<Rechnung>((ab, ende) => db().from("rechnungen").select("*, kunde:kunden(nummer)").not("nummer", "is", null).gte("rechnungsdatum", von).lt("rechnungsdatum", bis).order("nummer").order("id").range(ab, ende)),
+    alle<Rechnung>((ab, ende) => db().from("rechnungen").select("*").not("bezahlt_am", "is", null).gte("bezahlt_am", von).lt("bezahlt_am", bis).order("bezahlt_am").order("id").range(ab, ende)),
   ]);
 
   const buchungen: Buchung[] = [];
-  for (const r of (gestellt ?? []) as Rechnung[]) {
+  for (const r of gestellt) {
     buchungen.push({
       cent: r.summe_brutto_cent,
       konto: d.debitorSammel,
@@ -97,7 +98,7 @@ export async function monatsexport(monat: string, d: Einstellungen["automatik"][
       text: r.empfaenger?.firma || r.empfaenger?.name || "Rechnung",
     });
   }
-  for (const r of (bezahlt ?? []) as Rechnung[]) {
+  for (const r of bezahlt) {
     // Korrektur: Was schon auf das Original gezahlt wurde, ist dort als Zahlung gebucht; hier nur der Rest.
     const cent = zahlungseingang(r);
     if (!cent) continue;
@@ -115,7 +116,7 @@ export async function monatsexport(monat: string, d: Einstellungen["automatik"][
   const dateien: Record<string, Uint8Array> = {
     [`EXTF_Buchungsstapel_${monat}.csv`]: new Uint8Array(Buffer.from(csv, "latin1")),
   };
-  for (const r of (gestellt ?? []) as Rechnung[]) {
+  for (const r of gestellt) {
     dateien[`Rechnungen/${dateiname(r)}`] = new Uint8Array(await pdfErzeugen(r));
   }
   // Eingangsrechnungen des Monats im selben Paket (eigener Buchungsstapel). Dynamisch geladen: Die Geräteverwaltung
@@ -125,5 +126,5 @@ export async function monatsexport(monat: string, d: Einstellungen["automatik"][
     throw fehler;
   });
   Object.assign(dateien, eingang.dateien);
-  return { zip: Buffer.from(zipSync(dateien)), anzahl: (gestellt ?? []).length, eingang: eingang.anzahl };
+  return { zip: Buffer.from(zipSync(dateien)), anzahl: gestellt.length, eingang: eingang.anzahl };
 }

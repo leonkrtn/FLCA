@@ -5,7 +5,7 @@ import { ENV } from "./env";
 import { melden } from "./ereignisse";
 import { fahrzeugAngabe, fuerFahrzeug, mailTexte } from "./email/texte";
 import { mail } from "./email/vorlagen";
-import { fehlerMelden } from "./fehler";
+import { fehlerMelden, weich } from "./fehler";
 import { kennzeichen as kennzeichenFormat } from "./format";
 import { mailer } from "./services/email";
 import { db } from "./supabase/admin";
@@ -51,6 +51,11 @@ export async function scheinImEingang(pfad: string): Promise<boolean> {
   return Boolean(data?.length);
 }
 
+async function entfernen(pfade: string[]) {
+  const { error } = await db().storage.from("fahrzeugscheine").remove(pfade);
+  if (error) throw error;
+}
+
 /**
  * Hängt einen hochgeladenen Schein an das Fahrzeug (ein älterer wird ersetzt). Hat das Fahrzeug schon alle
  * Angaben, braucht es den Schein nicht: dann wird er gleich wieder gelöscht.
@@ -58,7 +63,7 @@ export async function scheinImEingang(pfad: string): Promise<boolean> {
 export async function scheinAblegen(fahrzeugId: string, pfad: string, quelle: "anfrage" | "konto" | "link" | "kostenvoranschlag" | "auftrag", brauchtIhn = true): Promise<boolean> {
   if (!(await scheinImEingang(pfad))) return false;
   if (!brauchtIhn) {
-    await db().storage.from("fahrzeugscheine").remove([pfad]);
+    await entfernen([pfad]);
     return false;
   }
   const ziel = `fahrzeug/${pfad.slice(8)}`;
@@ -69,7 +74,7 @@ export async function scheinAblegen(fahrzeugId: string, pfad: string, quelle: "a
   }
   const { data: alt } = await db().from("fahrzeuge").select("schein_pfad").eq("id", fahrzeugId).maybeSingle();
   await db().from("fahrzeuge").update({ schein_pfad: ziel, schein_am: new Date().toISOString(), schein_token: null }).eq("id", fahrzeugId);
-  if (alt?.schein_pfad && alt.schein_pfad !== ziel) await db().storage.from("fahrzeugscheine").remove([alt.schein_pfad as string]);
+  if (alt?.schein_pfad && alt.schein_pfad !== ziel) await weich(() => entfernen([alt.schein_pfad as string]), undefined, "Ersetzten Fahrzeugschein löschen");
   await melden("fahrzeugschein.hochgeladen", { fahrzeug_id: fahrzeugId, quelle });
   return true;
 }
@@ -117,20 +122,40 @@ export async function scheinZumFahrzeug(f: FahrzeugBezug, pfad: string, quelle: 
 /** Angaben übertragen: Schein löschen (Knopf in der Kundenakte). */
 export async function scheinLoeschen(fahrzeugId: string): Promise<void> {
   const { data } = await db().from("fahrzeuge").select("schein_pfad").eq("id", fahrzeugId).maybeSingle();
-  if (data?.schein_pfad) await db().storage.from("fahrzeugscheine").remove([data.schein_pfad as string]);
-  await db().from("fahrzeuge").update({ schein_pfad: null, schein_am: null }).eq("id", fahrzeugId);
+  if (data?.schein_pfad) await scheinEntfernen(fahrzeugId, data.schein_pfad as string);
+}
+
+async function scheinEntfernen(fahrzeugId: string, pfad: string) {
+  await entfernen([pfad]);
+  // Während des Löschens könnte ein neuer Schein am Fahrzeug hinterlegt worden sein.
+  await db().from("fahrzeuge").update({ schein_pfad: null, schein_am: null }).eq("id", fahrzeugId).eq("schein_pfad", pfad);
 }
 
 /** Für den Takt: Scheine nach der Aufbewahrungsfrist und liegengebliebene Uploads aus dem Eingang löschen. */
 export async function scheineAufraeumen(): Promise<number> {
   const grenze = new Date(Date.now() - AUFBEWAHRUNG_TAGE * 86400000).toISOString();
   const { data: alt } = await db().from("fahrzeuge").select("id, schein_pfad").not("schein_pfad", "is", null).lt("schein_am", grenze).limit(200);
-  for (const f of alt ?? []) await scheinLoeschen(f.id as string);
-  const { data: eingang } = await db().storage.from("fahrzeugscheine").list("eingang", { limit: 500, sortBy: { column: "created_at", order: "asc" } });
+  let geloescht = 0;
+  for (const f of alt ?? []) {
+    try {
+      await scheinEntfernen(f.id, f.schein_pfad);
+      geloescht++;
+    } catch (error) {
+      await fehlerMelden(error, "Fahrzeugschein löschen");
+    }
+  }
+  const { data: reste } = await db().from("schein_loeschliste").select("pfad").limit(200);
+  const pfade = (reste ?? []).map((r) => r.pfad as string);
+  if (pfade.length) {
+    await entfernen(pfade);
+    await db().from("schein_loeschliste").delete().in("pfad", pfade);
+  }
+  const { data: eingang, error } = await db().storage.from("fahrzeugscheine").list("eingang", { limit: 500, sortBy: { column: "created_at", order: "asc" } });
+  if (error) throw error;
   const tag = Date.now() - 86400000;
   const weg = (eingang ?? []).filter((d) => d.created_at && new Date(d.created_at).getTime() < tag).map((d) => `eingang/${d.name}`);
-  if (weg.length) await db().storage.from("fahrzeugscheine").remove(weg);
-  return (alt?.length ?? 0) + weg.length;
+  if (weg.length) await entfernen(weg);
+  return geloescht + weg.length;
 }
 
 /**

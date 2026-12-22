@@ -96,36 +96,22 @@ export async function eingangsrechnungSpeichern(id: string | null, _v: Ergebnis,
       const kopie = await anhangKopieren(await zugang(b), kopf.mail_id, mailNr, { bucket: "geraete", pfad: (endung) => `eingang/${berlinDatum().slice(0, 7)}/${randomUUID()}.${endung}` });
       if (kopie) kopf.pdf_pfad = kopie.pfad;
     }
-    let rid = id;
-    if (rid) {
-      const { data: alt } = await db().from("eingangsrechnungen").select("pdf_pfad").eq("id", rid).maybeSingle();
-      await db().from("eingangsrechnungen").update(kopf).eq("id", rid);
-      if (alt?.pdf_pfad && alt.pdf_pfad !== kopf.pdf_pfad) await db().storage.from("geraete").remove([alt.pdf_pfad as string]);
-      await db().from("eingangsrechnung_positionen").delete().eq("rechnung_id", rid);
-    } else {
-      const { data } = await db().from("eingangsrechnungen").insert({ ...kopf, erstellt_von: b.id }).select("id, nummer").single();
-      rid = data!.id as string;
-      await melden("eingangsrechnung.angelegt", { eingangsrechnung_id: rid, nummer: data!.nummer, brutto_cent: s.brutto, partner_id });
-    }
-    // Neue Geräte aus Positionen anlegen (je Name eines, auch wenn mehrere Positionen dazugehören)
-    const neueGeraete = new Map<string, string>();
-    for (const p of positionen.filter((x) => x.neu_name)) {
-      if (neueGeraete.has(p.neu_name)) continue;
-      const ak = positionen.filter((x) => x.neu_name === p.neu_name && x.kostenart === "anschaffung").reduce((sum, x) => sum + x.netto_cent, 0);
-      const { data } = await db().from("geraete").insert({ name: p.neu_name, anschaffung_am: rechnungsdatum, inbetriebnahme_am: rechnungsdatum, ek_netto_cent: ak || null, lieferant_id: partner_id, erstellt_von: b.id }).select("id, inventarnummer").single();
-      neueGeraete.set(p.neu_name, data!.id as string);
-      await melden("geraet.angelegt", { geraet_id: data!.id, inventarnummer: data!.inventarnummer, name: p.neu_name });
-    }
-    await db()
-      .from("eingangsrechnung_positionen")
-      .insert(positionen.map(({ neu_name, neu, ...p }) => ({ ...p, geraet_id: neu ? neueGeraete.get(neu_name)! : p.geraet_id, rechnung_id: rid })));
-    // Kaufpreis an bestehenden Geräten ohne Kaufpreis nachtragen
-    const anschaffung = new Map<string, number>();
-    for (const p of positionen) if (p.geraet_id && p.kostenart === "anschaffung") anschaffung.set(p.geraet_id, (anschaffung.get(p.geraet_id) ?? 0) + p.netto_cent);
-    for (const [gid, ak] of anschaffung) {
-      const { data: g } = await db().from("geraete").select("ek_netto_cent, anschaffung_am, lieferant_id").eq("id", gid).maybeSingle();
-      if (!g || g.ek_netto_cent != null) continue;
-      await db().from("geraete").update({ ek_netto_cent: ak, anschaffung_am: g.anschaffung_am ?? rechnungsdatum, lieferant_id: g.lieferant_id ?? partner_id }).eq("id", gid);
+    const { data } = await db().rpc("eingangsrechnung_speichern", {
+      p_id: id, p_kopf: kopf, p_positionen: positionen, p_von: b.id,
+    });
+    const { id: rid, nummer, alt, geraete } = data as {
+      id: string; nummer: number; alt: string | null; geraete: Record<string, { id: string; inventarnummer: string }>;
+    };
+    // Speicher und Benachrichtigungen erst nach dem Commit. Kein erneutes Anlegen bei einem Folgefehler.
+    if (alt && alt !== kopf.pdf_pfad) await weich(async () => {
+      const { error } = await db().storage.from("geraete").remove([alt]);
+      if (error) throw error;
+    }, undefined, "Alten Rechnungsbeleg entfernen");
+    if (!id) await weich(() => melden("eingangsrechnung.angelegt", {
+      eingangsrechnung_id: rid, nummer, brutto_cent: s.brutto, partner_id,
+    }), undefined, "Eingangsrechnung melden");
+    for (const [name, g] of Object.entries(geraete)) {
+      await weich(() => melden("geraet.angelegt", { geraet_id: g.id, inventarnummer: g.inventarnummer, name }), undefined, "Gerät melden");
     }
     neuAufbauen();
     if (!id) ziel = `/admin/eingangsrechnungen/${rid}`;

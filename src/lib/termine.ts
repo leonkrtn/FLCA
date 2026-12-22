@@ -13,10 +13,10 @@ import { type Baustein, mail } from "./email/vorlagen";
 import { mailer } from "./services/email";
 import { pushSenden } from "./services/push";
 import { belegungenAm, belegungenMitPerson, leistungNamen, planPersonen, planungAktiv } from "./mitarbeiter";
-import { besteFreiePerson, freieSlotsMitPersonen, konflikte, type PersonSlot, type PlanPerson, type Umverteilung, umverteilungVorschlagen } from "./planung";
-import { arbeitsende, type Belegung, freieSlots, type Slot } from "./slots";
+import { arbeitsfenster, schnitt, besteFreiePerson, freieSlotsMitPersonen, konflikte, type PersonSlot, type PlanPerson, type Umverteilung, umverteilungVorschlagen } from "./planung";
+import { arbeitsende, dauerOhnePausen, type Belegung, freieSlots, type Slot } from "./slots";
 import { db, DbFehler, dbRoh, pruefe } from "./supabase/admin";
-import { berlin, berlinDatum, berlinUhrzeit, minuten, plusTage, uhrzeit as uhrzeitAus, wochentag } from "./zeit";
+import { berlin, berlinDatum, berlinUhrzeit, minuten, plusTage, istDatum, uhrzeit as uhrzeitAus, wochentag } from "./zeit";
 import { tagWort } from "./kundenmails/regeln";
 import { markeModellTrennen } from "./rechnung/aehnlich";
 import type { AuftragFelder } from "./auftrag-regeln";
@@ -288,7 +288,7 @@ async function slotsImBereich(bedarf: Bedarf, start: string, bisDatum: string, e
 }
 
 /** Freie Startzeiten für eine oder mehrere Leistungen in einem Datumsbereich. */
-export async function freieTermine(bedarf: Bedarf, vonDatum: string, tage: number, e?: Einstellungen): Promise<Tagesangebot[]> {
+export async function freieTermine(bedarf: Bedarf, vonDatum: string, tage: number, e?: Einstellungen, ausser?: string): Promise<Tagesangebot[]> {
   const einst = e ?? (await einstellungen());
   const heute = berlinDatum();
   const letzter = plusTage(heute, einst.buchung.maxTage);
@@ -296,7 +296,7 @@ export async function freieTermine(bedarf: Bedarf, vonDatum: string, tage: numbe
   const ende = plusTage(start, tage);
   const bisDatum = ende > letzter ? plusTage(letzter, 1) : ende;
   if (start > letzter) return [];
-  const [slots, geraete] = await Promise.all([slotsImBereich(bedarf, start, bisDatum, einst), planGrundlage()]);
+  const [slots, geraete] = await Promise.all([slotsImBereich(bedarf, start, bisDatum, einst, ausser), planGrundlage()]);
   return [...slots].map(([datum, liste]) => {
     const frei = liste.map((s) => zeit(s.beginn));
     // Gerät defekt: an dem Tag auch keine Anfrage zur belegten Zeit
@@ -329,10 +329,11 @@ function zeitraumInOeffnung(bedarf: Bedarf, datum: string, uhr: string, e: Einst
 }
 
 /** Zeitraum für einen frei gewählten Termin (Admin), auch außerhalb des Rasters. */
-export function zeitraum(datum: string, uhrzeit: string, dauerMin: number, pufferMin: number): Slot {
+function zeitraum(datum: string, uhrzeit: string, dauerMin: number, e: Einstellungen, fenster = fensterAm(e, datum)): Slot {
   const beginn = berlin(datum, uhrzeit);
-  const ende = new Date(beginn.getTime() + dauerMin * 60000);
-  return { beginn, ende, bis: new Date(ende.getTime() + pufferMin * 60000) };
+  const endeMin = arbeitsende(fenster, minuten(uhrzeit), dauerMin);
+  const ende = endeMin === null ? new Date(beginn.getTime() + dauerMin * 60000) : berlin(datum, uhrzeitAus(endeMin));
+  return { beginn, ende, bis: new Date(ende.getTime() + e.buchung.pufferMin * 60000) };
 }
 
 // ---------------------------------------------------------------------------
@@ -473,6 +474,7 @@ async function kundenMail(
   art: "eingang" | "eingang_eng" | "gegenvorschlag" | "bestaetigt" | "abgelehnt" | "zeit_abgelehnt" | "storniert" | "zeit_abgesagt" | "verschoben" | "erinnerung" | "abholung",
   /** Nur bei „bestaetigt“: verlangte Anzahlung mit Zahlungslink */
   zahlung?: { token: string; anzahlung_cent: number; faellig_bis: string | null } | null,
+  schluessel?: string,
 ) {
   if (!t.kunde?.email) return;
   const e = await einstellungen();
@@ -530,6 +532,7 @@ async function kundenMail(
   const abholung = art === "abholung" && t.abholung_am ? new Date(t.abholung_am) : null;
   const kalBeginn = abholung ?? new Date(t.beginn);
   const ergebnis = await mailer().senden({
+    schluessel,
     an: t.kunde.email,
     betreff: m.betreff,
     text,
@@ -556,6 +559,7 @@ async function kundenMail(
       : undefined,
   });
   // Eine Kundenmail, die nicht rausgeht, gehört ins Fehlerprotokoll (Einstellungen → Fehler), nicht nur ins Log.
+  if (!ergebnis.ok && schluessel) throw new Error(ergebnis.fehler);
   if (!ergebnis.ok) await fehlerMelden(new Error(`Mail „${art}“ zu Termin ${t.id} nicht versendet: ${ergebnis.fehler}`), "Terminmail an den Kunden");
 }
 
@@ -931,7 +935,7 @@ export async function terminEintragen(
   const gewaehlt = await terminLeistungen(e.leistungIds);
   const frei = e.leistungName?.trim() ?? "";
   const dauer = e.dauerMin ?? (gewaehlt.length ? gesamtDauer(gewaehlt) : 60);
-  const slot = zeitraum(e.datum, e.uhrzeit, dauer, einst.buchung.pufferMin);
+  const slot = zeitraum(e.datum, e.uhrzeit, dauer, einst);
   const plan = { ...slot, leistungIds: gewaehlt.map((l) => l.id) };
   const mitarbeiter = e.mitarbeiter === "auto" || e.mitarbeiter === undefined ? await automatischePerson(plan) : e.mitarbeiter;
   // Vor Kunde und Fahrzeug: Passt die Person nicht, soll noch nichts angelegt sein.
@@ -1155,6 +1159,23 @@ async function umplanenRpc(id: string, z: Zeitraum, person: string | null, kapaz
   if (error) dbFehler(error, true);
 }
 
+async function planFenster(e: Einstellungen, tag: string, profil: string | null) {
+  const offen = fensterAm(e, tag);
+  if (!profil) return offen;
+  const person = (await planPersonen(tag, tag, false)).find((p) => p.id === profil);
+  return person ? schnitt(offen, arbeitsfenster(person, tag)) : offen;
+}
+
+export async function verschiebeBedarf(t: GeplanterTermin, e: Einstellungen): Promise<Bedarf> {
+  const beginn = new Date(t.beginn);
+  const ende = new Date(t.ende);
+  const datum = berlinDatum(beginn);
+  const start = minuten(berlinUhrzeit(beginn));
+  const dauer = Math.round((ende.getTime() - beginn.getTime()) / 60000);
+  const fenster = await planFenster(e, datum, t.zugewiesen_an);
+  return { dauer_min: dauerOhnePausen(fenster, start, start + dauer), ids: leistungIdsVon(t) };
+}
+
 /**
  * Zeit und/oder Mitarbeiter eines offenen Termins ändern (Verschieben, Zuteilen, Ziehen im Kalender). Die Dauer
  * bleibt. Passt die Person nicht, gibt es eine PlanungsWarnung, außer bei `trotzdem`. Der Kunde bekommt nur
@@ -1165,20 +1186,25 @@ export async function umplanen(
   ziel: { datum?: string; uhrzeit?: string; mitarbeiter?: string | null },
   vonBenutzer: string | null,
   trotzdem = false,
+  reserviert?: Slot,
 ): Promise<Termin> {
   const geladen = await terminLaden(id);
   if (!geladen) throw new TerminFehler("Termin nicht gefunden.");
   if (geladen.status === "ungeplant") throw new TerminFehler("Dieser Auftrag hat noch keinen Termin. Bitte einplanen.");
   if (!["angefragt", "bestaetigt"].includes(geladen.status)) throw new TerminFehler("Nur offene Termine lassen sich umplanen.");
   const termin = geplant(geladen);
-  const { buchung } = await einstellungen();
+  const e = await einstellungen();
+  const { buchung } = e;
   const alt = new Date(termin.beginn);
   const datum = ziel.datum ?? berlinDatum(alt);
   const uhr = ziel.uhrzeit ?? berlinUhrzeit(alt);
-  const dauer = Math.round((new Date(termin.ende).getTime() - alt.getTime()) / 60000);
   const zeitGeaendert = datum !== berlinDatum(alt) || uhr !== berlinUhrzeit(alt);
-  const z = zeitGeaendert ? zeitraum(datum, uhr, dauer, buchung.pufferMin) : { beginn: alt, ende: new Date(termin.ende), bis: new Date(termin.belegt_bis) };
   const person = ziel.mitarbeiter === undefined ? termin.zugewiesen_an : ziel.mitarbeiter;
+  let z = { beginn: alt, ende: new Date(termin.ende), bis: new Date(termin.belegt_bis) };
+  if (zeitGeaendert) {
+    await geraetePruefen(leistungIdsVon(termin), datum, trotzdem);
+    z = reserviert ?? zeitraum(datum, uhr, (await verschiebeBedarf(termin, e)).dauer_min, e, await planFenster(e, datum, person));
+  }
   const personGeaendert = person !== termin.zugewiesen_an;
   if (!zeitGeaendert && !personGeaendert) return termin;
 
@@ -1226,10 +1252,11 @@ export async function einplanen(
   const termin = await terminLaden(id);
   if (!termin) throw new TerminFehler("Termin nicht gefunden.");
   if (termin.status !== "ungeplant") throw new TerminFehler("Dieser Auftrag hat schon einen Termin.");
-  const { buchung } = await einstellungen();
+  const einst = await einstellungen();
+  const { buchung } = einst;
   const leistungen = await terminLeistungen(leistungIdsVon(termin));
   const dauer = ziel.dauerMin ?? (leistungen.length ? gesamtDauer(leistungen) : 60);
-  const slot = zeitraum(ziel.datum, ziel.uhrzeit, dauer, buchung.pufferMin);
+  const slot = zeitraum(ziel.datum, ziel.uhrzeit, dauer, einst);
   const plan = { ...slot, leistungIds: leistungIdsVon(termin), id };
   const automatisch = ziel.mitarbeiter === "auto" || ziel.mitarbeiter === undefined;
   const person = automatisch ? await automatischePerson(plan) : (ziel.mitarbeiter ?? null);
@@ -1302,18 +1329,16 @@ export async function kundeVerschieben(id: string, kundeId: string, datum: strin
   if (new Date(t.beginn).getTime() - Date.now() < e.buchung.stornoFristStd * 3600000) {
     throw new TerminFehler(`Verschieben geht online nur bis ${e.buchung.stornoFristStd} Stunden vorher. Bitte rufen Sie uns an.`);
   }
-  // Dieselbe Dauer wie die Anzeige freier Zeiten (/api/termine/frei?termin=)
-  const leistungen = await terminLeistungen(leistungIdsVon(t));
-  const dauer = leistungen.length ? gesamtDauer(leistungen) : Math.round((new Date(t.ende).getTime() - new Date(t.beginn).getTime()) / 60000);
-  const z = zeitraumInOeffnung({ dauer_min: dauer, ids: leistungIdsVon(t) }, datum, uhr, e);
-  if (!z || z.beginn.getTime() < Date.now() + e.buchung.vorlaufStd * 3600000) throw new TerminFehler("Diese Zeit ist leider nicht möglich. Bitte eine andere wählen.");
-  let person: string | null | undefined;
-  if (await planungAktiv()) {
-    person = await automatischePerson({ ...z, leistungIds: leistungIdsVon(t), id });
-    if (!person) throw new TerminFehler("Zu dieser Zeit ist leider niemand frei. Bitte eine andere Zeit wählen.");
+  if (!istDatum(datum) || datum < berlinDatum() || datum > plusTage(berlinDatum(), e.buchung.maxTage)) {
+    throw new TerminFehler("Bitte einen Tag im Buchungszeitraum wählen.");
   }
+  // Genau den angebotenen Slot mit allen Pausen, Geräteausfällen und dem Puffer übernehmen.
+  const bedarf = await verschiebeBedarf(t, e);
+  const slots = await slotsImBereich(bedarf, datum, plusTage(datum, 1), e, id);
+  const slot = slots.get(datum)?.find((s) => zeit(s.beginn) === uhr);
+  if (!slot) throw new TerminFehler("Diese Zeit ist leider nicht mehr frei. Bitte eine andere wählen.");
   try {
-    return await umplanen(id, { datum, uhrzeit: uhr, ...(person !== undefined && { mitarbeiter: person }) }, null);
+    return await umplanen(id, { datum, uhrzeit: uhr, mitarbeiter: slot.kandidaten[0]?.profil }, null, false, slot);
   } catch (fehler) {
     if (fehler instanceof PlanungsWarnung) throw new TerminFehler("Zu dieser Zeit ist leider niemand frei. Bitte eine andere Zeit wählen.");
     throw fehler;
@@ -1331,9 +1356,7 @@ export async function kundeVerschieben(id: string, kundeId: string, datum: strin
 export async function anfrageLage(termin: Termin): Promise<{ frei: boolean; text: string; vorschlaege: { datum: string; uhrzeit: string }[] }> {
   const t = geplant(termin);
   const e = await einstellungen();
-  const leistungen = await terminLeistungen(leistungIdsVon(t));
-  const dauer = Math.round((new Date(t.ende).getTime() - new Date(t.beginn).getTime()) / 60000);
-  const bedarf = { dauer_min: leistungen.length ? gesamtDauer(leistungen) : dauer, ids: leistungen.map((l) => l.id) };
+  const bedarf = await verschiebeBedarf(t, e);
   const wunsch = new Date(t.beginn);
   const start = berlinDatum(wunsch) < berlinDatum() ? berlinDatum() : berlinDatum(wunsch);
   const slots = await slotsImBereich(bedarf, start, plusTage(start, 7), e, t.id);
@@ -1365,14 +1388,12 @@ export async function gegenvorschlag(id: string, datum: string, uhr: string, nac
   if (geladen.status !== "angefragt") throw new TerminFehler("Einen Gegenvorschlag gibt es nur für offene Anfragen.");
   const termin = geplant(geladen);
   const e = await einstellungen();
-  const leistungen = await terminLeistungen(leistungIdsVon(termin));
-  const dauer = Math.round((new Date(termin.ende).getTime() - new Date(termin.beginn).getTime()) / 60000);
-  const bedarf = { dauer_min: leistungen.length ? gesamtDauer(leistungen) : dauer, ids: leistungen.map((l) => l.id) };
+  const bedarf = await verschiebeBedarf(termin, e);
   // Freie Zeit: mit Pausen und passendem Mitarbeiter wie auf der Website. Sonst nur mit Bestätigung.
   const slot = (await slotsImBereich(bedarf, datum, plusTage(datum, 1), e, id)).get(datum)?.find((x) => zeit(x.beginn) === uhr);
   if (!slot && !trotzdem) throw new PlanungsWarnung([`Am ${datumLangText(berlin(datum))} um ${uhr} Uhr ist eigentlich nichts frei.`]);
   const k = slot?.kandidaten[0];
-  const z = slot ? { beginn: slot.beginn, ende: k?.ende ?? slot.ende, bis: k?.bis ?? slot.bis } : zeitraum(datum, uhr, bedarf.dauer_min, e.buchung.pufferMin);
+  const z = slot ? { beginn: slot.beginn, ende: k?.ende ?? slot.ende, bis: k?.bis ?? slot.bis } : zeitraum(datum, uhr, bedarf.dauer_min, e);
   await umplanenRpc(id, z, k?.profil ?? null, e.buchung.kapazitaet, trotzdem);
   await db()
     .from("termine")
@@ -1629,7 +1650,7 @@ export async function abholungSenden(id: string, datum: string, uhrzeit: string,
 }
 
 /** Erinnerung vor dem Termin (aus dem Takt aufgerufen, Vorlauf unter Einstellungen → Automatische Mails). */
-export async function erinnerungSenden(t: GeplanterTermin): Promise<void> {
-  await kundenMail(t, "erinnerung");
+export async function erinnerungSenden(t: GeplanterTermin, schluessel: string): Promise<void> {
+  await kundenMail(t, "erinnerung", null, schluessel);
   await db().from("termine").update({ erinnerung_am: new Date().toISOString() }).eq("id", t.id);
 }
