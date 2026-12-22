@@ -1,3 +1,4 @@
+import { AuswahlFeld } from "@/components/auswahl-feld";
 import Link from "next/link";
 
 /**
@@ -217,14 +218,14 @@ export function Auswahl({ label, name, wert, optionen, className = "", leer }: {
     <div className={className}>
       <label className="block">
         <span className="label">{label}</span>
-        <select name={name} defaultValue={wert ?? ""} className="feld">
+        <AuswahlFeld name={name} defaultValue={wert ?? ""} className="feld">
           {leer !== undefined ? <option value="">{leer}</option> : null}
           {optionen.map(([w, t]) => (
             <option key={w} value={w}>
               {t}
             </option>
           ))}
-        </select>
+        </AuswahlFeld>
       </label>
     </div>
   );

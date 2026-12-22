@@ -1,3 +1,4 @@
+import { AuswahlFeld } from "@/components/auswahl-feld";
 import Link from "next/link";
 import { Absenden, Formular, Senden } from "@/components/admin/formular";
 import { Abschnitt, Auswahl, Feld, Leer, Marke, Schalter, Tabelle, Textfeld } from "@/components/admin/ui";
@@ -662,13 +663,13 @@ function VertragFelder({ v, partner, geraete, aktuell }: { v?: Vertrag; partner:
       <Textfeld label="Notiz" name="notiz" wert={v?.notiz} zeilen={2} className="sm:col-span-2" />
       <label className="block sm:col-span-2">
         <span className="label">Gilt für Geräte</span>
-        <select name="geraet_ids" multiple defaultValue={ids} className="feld min-h-32">
+        <AuswahlFeld name="geraet_ids" multiple defaultValue={ids} className="feld min-h-32">
           {geraete.map((x) => (
             <option key={x.id} value={x.id}>
               {x.name} ({x.inventarnummer})
             </option>
           ))}
-        </select>
+        </AuswahlFeld>
         <span className="mt-1 block text-sm text-grau">Mehrere mit gedrückter Strg-/Cmd-Taste, am iPhone einfach antippen.</span>
       </label>
       <div className="sm:col-span-2">

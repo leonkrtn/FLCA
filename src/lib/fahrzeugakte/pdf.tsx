@@ -8,6 +8,7 @@ import { KRAFTSTOFFE } from "../fahrzeug-daten";
 import { datum, euro } from "../format";
 import { pdfPuffer } from "../pdf-schrift";
 import type { Fahrzeugakte } from "./daten";
+import { kmAktuell } from "./regeln";
 
 /**
  * Fahrzeughistorie als PDF, etwa für den Kunden beim Verkauf. Der Halter steht nicht darauf: Das Blatt geht oft an
@@ -46,7 +47,7 @@ const km = (n: number) => `${n.toLocaleString("de-DE")} km`;
 export async function historiePdf(a: Fahrzeugakte, firma: Einstellungen["firma"]): Promise<Buffer> {
   const f = a.fahrzeug;
   const mitPreisen = a.kostenCent !== null;
-  const letzter = a.km[a.km.length - 1];
+  const letzter = kmAktuell(a.km, f.km_stand);
   const angaben: [string, string][] = (
     [
       ["Fahrzeug", f.marke_modell],
@@ -54,7 +55,7 @@ export async function historiePdf(a: Fahrzeugakte, firma: Einstellungen["firma"]
       ["HSN / TSN", [f.hsn, f.tsn].filter(Boolean).join(" / ")],
       ["Erstzulassung", f.erstzulassung],
       ["Motor", [f.motorcode, f.leistung_kw ? `${f.leistung_kw} kW` : "", KRAFTSTOFFE.find(([w]) => w && w === f.kraftstoff)?.[1] ?? ""].filter(Boolean).join(", ")],
-      ["Letzter Kilometerstand", letzter ? `${km(letzter.km)} am ${datum(letzter.tag)}` : ""],
+      ["Letzter Kilometerstand", letzter ? `${km(letzter.km)}${letzter.tag ? ` am ${datum(letzter.tag)}` : ""}` : ""],
     ] as [string, string][]
   ).filter(([, w]) => w);
   const zurueck = a.maengel.filter((m) => m.offen && m.stand === "zurückgestellt");

@@ -1,5 +1,6 @@
 "use client";
 
+import { AuswahlFeld } from "@/components/auswahl-feld";
 import { useState } from "react";
 import type { Ergebnis } from "@/lib/forms";
 import { Formular, Senden } from "./formular";
@@ -61,13 +62,13 @@ export function TerminAktionen({
             </label>
             <label className="grid gap-1 text-sm">
               <span className="label">Mitarbeiter</span>
-              <select name="mitarbeiter" defaultValue={person ?? "auto"} className="feld">
+              <AuswahlFeld name="mitarbeiter" defaultValue={person ?? "auto"} className="feld">
                 <option value="auto">wer frei ist</option>
                 <option value="">niemand</option>
                 {team.map((p) => (
                   <option key={p.id} value={p.id}>{p.name || "ohne Namen"}</option>
                 ))}
-              </select>
+              </AuswahlFeld>
             </label>
             <label className="col-span-2 flex items-center gap-2 text-sm text-grau">
               <input type="checkbox" name="ueberbuchen" className="size-4 accent-tinte" /> auch wenn die Werkstatt voll ist oder die Person nicht passt

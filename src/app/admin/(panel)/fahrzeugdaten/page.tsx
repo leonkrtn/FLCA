@@ -67,14 +67,14 @@ export default async function FahrzeugdatenSeite({ searchParams }: { searchParam
             {liste.map((f) => (
               <tr key={f.id}>
                 <td>
-                  <span className="zahlen font-semibold">{f.kennzeichen}</span>
+                  <Link href={`/admin/fahrzeuge/${f.id}?bearbeiten=1#fahrzeugdaten`} className="zahlen font-semibold hover:underline">{f.kennzeichen}</Link>
                   {f.marke_modell ? <span className="block text-grau">{f.marke_modell}</span> : null}
                 </td>
                 <td>{f.kunde ? <Link href={`/admin/kunden/${f.kunde.id}`} className="hover:underline">{f.kunde.name}</Link> : null}</td>
                 <td>{fehlendeAngaben(f).join(", ")}</td>
                 <td className="whitespace-nowrap">
                   {f.schein_pfad ? (
-                    <Link href={`/admin/kunden/${f.kunde?.id}`} className="font-semibold hover:underline">
+                    <Link href={`/admin/fahrzeuge/${f.id}?bearbeiten=1#fahrzeugdaten`} className="font-semibold hover:underline">
                       liegt vor ({datum(f.schein_am ?? "")})
                     </Link>
                   ) : f.schein_angefragt_am ? (

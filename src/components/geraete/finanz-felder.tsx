@@ -1,5 +1,6 @@
 "use client";
 
+import { AuswahlFeld } from "@/components/auswahl-feld";
 import { useState } from "react";
 import { AFA_NAMEN, type AfaMethode, afaArt, GRENZE_GWG, GRENZE_SAMMELPOSTEN, GRENZE_SOFORT, methodeUngueltig } from "@/lib/geraete/afa";
 import { ANSCHAFFUNGSARTEN } from "@/lib/geraete/regeln";
@@ -54,14 +55,14 @@ export function FinanzFelder({ w, partner, ndVorschlag }: { w: FinanzWerte; part
   const gilt = afaArt(anlage);
   const ungueltig = methodeUngueltig(anlage);
   const partnerWahl = (name: string, wert: string | null) => (
-    <select name={name} defaultValue={wert ?? ""} className="feld">
+    <AuswahlFeld name={name} defaultValue={wert ?? ""} className="feld">
       <option value="">–</option>
       {partner.map((p) => (
         <option key={p.id} value={p.id}>
           {p.name}
         </option>
       ))}
-    </select>
+    </AuswahlFeld>
   );
   return (
     <div className="grid gap-6">
@@ -141,11 +142,11 @@ export function FinanzFelder({ w, partner, ndVorschlag }: { w: FinanzWerte; part
               <input name="rate" defaultValue={w.rate} inputMode="decimal" className="feld zahlen" />
             </L>
             <L label="je">
-              <select name="rate_intervall" defaultValue={w.rate_intervall} className="feld">
+              <AuswahlFeld name="rate_intervall" defaultValue={w.rate_intervall} className="feld">
                 <option value="monat">Monat</option>
                 <option value="quartal">Quartal</option>
                 <option value="jahr">Jahr</option>
-              </select>
+              </AuswahlFeld>
             </L>
           </div>
           <L label="Beginn">
@@ -176,11 +177,11 @@ export function FinanzFelder({ w, partner, ndVorschlag }: { w: FinanzWerte; part
                 <input name="kuendigungsfrist_wert" defaultValue={w.kuendigungsfrist_wert} inputMode="numeric" className="feld zahlen" />
               </L>
               <L label="Einheit">
-                <select name="kuendigungsfrist_einheit" defaultValue={w.kuendigungsfrist_einheit} className="feld">
+                <AuswahlFeld name="kuendigungsfrist_einheit" defaultValue={w.kuendigungsfrist_einheit} className="feld">
                   <option value="tag">Tage</option>
                   <option value="woche">Wochen</option>
                   <option value="monat">Monate</option>
-                </select>
+                </AuswahlFeld>
               </L>
             </div>
           )}

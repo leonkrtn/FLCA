@@ -103,7 +103,7 @@ function Zeilen({ titel, liste }: { titel: string; liste: AkteEintrag["arbeiten"
  * beschriftet sind nur erster und letzter Stand, die übrigen nennt der Hinweis beim Darüberfahren und die Tabelle.
  */
 export function KmVerlauf({ punkte }: { punkte: KmPunkt[] }) {
-  if (!punkte.length) return <p className="text-sm text-grau">Noch kein Kilometerstand erfasst.</p>;
+  if (!punkte.length) return <p className="text-sm text-grau">Noch kein Stand aus Besuchen oder Rechnungen.</p>;
   const [B, H, R] = [560, 150, 10];
   const zeiten = punkte.map((p) => Date.parse(p.tag));
   const werte = punkte.map((p) => p.km);

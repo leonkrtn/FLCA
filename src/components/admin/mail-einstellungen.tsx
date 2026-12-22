@@ -1,3 +1,4 @@
+import { AuswahlFeld } from "@/components/auswahl-feld";
 import { AutoFormular, Ausblenden, Formular, Senden } from "@/components/admin/formular";
 import { Abschnitt, Feld, Marke, Schalter, Textfeld } from "@/components/admin/ui";
 import { Editor } from "@/components/mail/editor";
@@ -227,11 +228,11 @@ function FarbWahl({ wert }: { wert: string }) {
   return (
     <label className="block">
       <span className="label">Farbe</span>
-      <select name="farbe" defaultValue={wert} className="feld">
+      <AuswahlFeld name="farbe" defaultValue={wert} className="feld">
         {Object.entries(KATEGORIE_FARBEN).map(([k, f]) => (
           <option key={k} value={k}>{f.name}</option>
         ))}
-      </select>
+      </AuswahlFeld>
     </label>
   );
 }
