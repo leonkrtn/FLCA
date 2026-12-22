@@ -6,6 +6,7 @@ import type { Metadata, Viewport } from "next";
 import { Brief, Kalender, Liste, Mehr, Uhr, Person } from "@/components/icons";
 import { TabLeiste } from "@/components/mobil/leiste";
 import { PushAbgleich } from "@/components/mobil/push-abgleich";
+import { VerlaufMerken } from "@/components/mobil/zurueck";
 import { benutzerMitRecht } from "@/lib/auth";
 import { erinnerungenNachholen } from "@/lib/automatik";
 import { einstellungen } from "@/lib/einstellungen";
@@ -37,6 +38,7 @@ export default async function TeamLayout({ children }: { children: React.ReactNo
       <Auffrischen />
       {nutzung.aktiv ? <NutzungErfassen /> : null}
       <NachTastatur />
+      <VerlaufMerken />
       <PushAbgleich />
       <TabLeiste
         tabs={[

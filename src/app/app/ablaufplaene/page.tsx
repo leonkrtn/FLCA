@@ -1,7 +1,6 @@
 import Link from "@/components/ort-link";
 import { Marke } from "@/components/admin/ui";
 import { Karte, MobilKopf, MobilReiter } from "@/components/mobil/teile";
-import { HerkunftMerken } from "@/components/mobil/zurueck";
 import { personName, planNummer, plaeneListe } from "@/lib/ablauf/daten";
 import { benutzerMitRecht } from "@/lib/auth";
 import { datumKurzText } from "@/lib/format";
@@ -14,11 +13,9 @@ export default async function AppAblaufplaene({ searchParams }: { searchParams: 
   const { ansicht: a = "offen", q = "" } = await searchParams;
   const ansicht = a === "erledigt" || a === "alle" ? a : "offen";
   const { plaene, unmigriert } = await plaeneListe(ansicht, q.trim());
-  const hier = `/app/ablaufplaene?${new URLSearchParams({ ansicht, ...(q && { q }) })}`;
   return (
     <>
       <MobilKopf titel="Ablaufpläne" unter={`${plaene.length} ${{ offen: "offen", erledigt: "abgeschlossen", alle: "gesamt" }[ansicht]}`} zurueck="/app/mehr" aktion={<Link href="/app/ablaufplaene/neu" className="knopf knopf-dunkel knopf-klein">Neu</Link>} />
-      <HerkunftMerken href={hier} />
       <MobilReiter
         aktiv={`/app/ablaufplaene?ansicht=${ansicht}`}
         eintraege={[

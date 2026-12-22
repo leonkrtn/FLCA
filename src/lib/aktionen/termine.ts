@@ -12,7 +12,7 @@ import { kvMitTerminVerknuepfen } from "../rechnung/kostenvoranschlaege";
 import { entwurfAusTermin } from "../rechnung/rechnungen";
 import { db, DbFehler } from "../supabase/admin";
 import { datum } from "../format";
-import { listeLesen } from "../herkunft";
+import { rueckwegLesen } from "../herkunft";
 import { kalenderHref, kalLesen, mitKal } from "../kalender-ansicht";
 import {
   abholungSenden,
@@ -131,9 +131,9 @@ export async function loeschenAktion(ziel: "/admin/termine" | "/app", id: string
     await loeschen(id, b.id);
     neuLaden();
     const kal = ziel === "/admin/termine" ? kalLesen(fd.get("kal")) : null;
-    // In der App zurück in die Liste, aus der man kam (geprüft, das Feld kommt aus dem Browser)
-    const liste = ziel === "/app" ? listeLesen(fd.get("herkunft")) : null;
-    redirect(await amOrt(kal ? kalenderHref(kal) : (liste ?? ziel)));
+    // In der App zurück auf die Seite, von der man kam (geprüft, das Feld kommt aus dem Browser)
+    const herkunft = ziel === "/app" ? rueckwegLesen(fd.get("herkunft")) : null;
+    redirect(await amOrt(kal ? kalenderHref(kal) : (herkunft ?? ziel)));
   });
 }
 

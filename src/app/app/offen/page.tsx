@@ -1,7 +1,6 @@
 import { MeldungZeile } from "@/components/admin/werkstatt-meldungen";
 import { Marke } from "@/components/admin/ui";
 import { Karte, MobilKopf } from "@/components/mobil/teile";
-import { HerkunftMerken } from "@/components/mobil/zurueck";
 import { benutzerMitRecht } from "@/lib/auth";
 import { euro } from "@/lib/format";
 import { zusatzOffen } from "@/lib/uebersicht/daten";
@@ -17,7 +16,6 @@ export default async function Offen() {
   return (
     <>
       <MobilKopf titel="Aus der Werkstatt" unter="Befunde, Teile und Zusatzarbeiten" zurueck="/app" />
-      <HerkunftMerken href="/app/offen" />
       <div className="grid gap-2 p-2">
         <h2 className="px-2 pt-2 font-semibold">Befunde und Teile</h2>
         {meldungen.length ? (

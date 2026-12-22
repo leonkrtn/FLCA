@@ -18,6 +18,23 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-22 · Werkstatt-App: „zurück“ von einer Rechnung des Kunden führt zu „Rechnungen“
+
+- **Stand:** behoben
+- **Wo:** `src/lib/herkunft.ts`, `src/components/mobil/zurueck.tsx`, alle Unterseiten der Werkstatt-App und der Team-App
+- **Was man sah:** Kundenakte geöffnet, dort eine Rechnung, dann „zurück“: Man stand unter „Rechnungen“ statt beim
+  Kunden. Gemeldet vom Betreiber.
+- **Ursache:** Gemerkt wurde nur die zuletzt offene Liste aus einer festen Aufzählung, nie eine Akte. Kam man von Kunde,
+  Fahrzeug oder Termin, blieb der feste Ersatz der Seite. Unterseiten ohne `herkunft` hatten ohnehin ein festes Ziel.
+- **Behebung:** `VerlaufMerken` im Layout merkt jede besuchte Seite samt Filter, „zurück“ geht einen Schritt zurück.
+  Formulare und gelöschte Datensätze werden übersprungen, ein Tab der Leiste beginnt neu. Das feste Ziel gilt nur noch
+  für direkt geöffnete Seiten (Push, Link).
+- **Muster:** wie im Eintrag „Kalender: Zurück, Eintragen und Löschen landeten bei ‚Termine‘“ (2026-11-22), dazu: eine
+  Aufzählung der Seiten, für die eine Regel gilt. Was darin fehlt, fällt still auf den Ersatz zurück.
+- **Weitere Stellen:** mitbehoben: alle Unterseiten in `/app` und `/team` (ein Auftrag aus „Woche“ führte zu „Heute“) und
+  „Entwurf löschen“ bei Rechnung und Kostenvoranschlag (landete in der Liste). Gelassen: Verwaltung am Rechner, dort
+  nennt der Link sein Ziel („← Rechnungen“).
+
 ### 2026-12-22 · Seiten der Verwaltung führen aus der Werkstatt-App hinaus
 
 - **Stand:** behoben

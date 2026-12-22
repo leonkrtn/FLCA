@@ -6,6 +6,7 @@ import { Absenden } from "@/components/admin/formular";
 import { Verlauf } from "@/components/admin/verlauf";
 import { Klappe } from "@/components/mobil/klappe";
 import { MobilKopf } from "@/components/mobil/teile";
+import { HerkunftFeld } from "@/components/mobil/zurueck";
 import { benutzerMitRecht } from "@/lib/auth";
 import { entwurfLoeschen } from "@/lib/aktionen/rechnungen";
 import { kundenSuchen } from "@/lib/kunden";
@@ -33,7 +34,7 @@ export default async function AppRechnung({ params }: { params: Promise<{ id: st
   ]);
   return (
     <>
-      <MobilKopf titel={r.storno_zu ? `Stornorechnung ${r.nummer}` : r.nummer ? `Rechnung ${r.nummer}` : korrektur ? `Korrektur zu ${korrektur.original}` : "Rechnungsentwurf"} unter={r.storno_zu ? stornoStand(r) : RECHNUNG_STATUS[r.status]} zurueck={r.termin_id ? `/app/termine/${r.termin_id}` : "/app/rechnungen"} herkunft="direkt" />
+      <MobilKopf titel={r.storno_zu ? `Stornorechnung ${r.nummer}` : r.nummer ? `Rechnung ${r.nummer}` : korrektur ? `Korrektur zu ${korrektur.original}` : "Rechnungsentwurf"} unter={r.storno_zu ? stornoStand(r) : RECHNUNG_STATUS[r.status]} zurueck={r.termin_id ? `/app/termine/${r.termin_id}` : "/app/rechnungen"} />
       <div className="bg-weiss p-4">
         {korrektur ? <KorrekturHinweis k={korrektur} basis="/app/rechnungen" /> : null}
         {r.status === "entwurf" && r.termin_id ? <KostengrenzeHinweis terminId={r.termin_id} summe={r.summe_brutto_cent} basis="/app" /> : null}
@@ -60,6 +61,7 @@ export default async function AppRechnung({ params }: { params: Promise<{ id: st
         ) : null}
         {r.status === "entwurf" ? (
           <form action={entwurfLoeschen.bind(null, r.id, "/app/rechnungen")} className="px-2">
+            <HerkunftFeld />
             <Absenden className="min-h-11 text-sm text-grau underline">Entwurf löschen</Absenden>
           </form>
         ) : null}

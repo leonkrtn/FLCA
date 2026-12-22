@@ -2,7 +2,7 @@
 
 import Link from "@/components/ort-link";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { herkunftMerken } from "./zurueck";
+import { zwischenhalt } from "./zurueck";
 import { MINDESTLAENGE, type SuchGruppe } from "@/lib/suche/regeln";
 
 /** So lange nach dem letzten Tastendruck, bis der Server gefragt wird (am Handy tippt man langsamer als am Rechner). */
@@ -61,9 +61,9 @@ export function AppSuche({ wiederholen = false, children }: { wiederholen?: bool
 
   const laedt = genug && antwort.q !== suche;
   // Vor dem Öffnen eines Treffers: „zurück“ führt dann auf die Suche, auch wenn man auf „Heute“ gesucht hat
-  const treffer = (href: string) => {
+  const treffer = () => {
     merken(suche);
-    herkunftMerken("/app/suche", href);
+    zwischenhalt("/app/suche");
   };
 
   return (
@@ -98,7 +98,7 @@ export function AppSuche({ wiederholen = false, children }: { wiederholen?: bool
                 {g.treffer.map((t, i) => (
                   <li key={`${t.href}-${i}`}>
                     {/* Der Text ist ein Datensatz: In die App-Nutzung geht nur die Art des Treffers. */}
-                    <Link href={t.href} onClick={() => treffer(t.href)} data-nutzung={`Suche: ${g.titel}`} className="karte block bg-weiss px-4 py-3 active:bg-papier">
+                    <Link href={t.href} onClick={treffer} data-nutzung={`Suche: ${g.titel}`} className="karte block bg-weiss px-4 py-3 active:bg-papier">
                       <span className="block truncate font-semibold">{t.titel}</span>
                       {t.zusatz ? <span className="zahlen block truncate text-sm text-grau">{t.zusatz}</span> : null}
                     </Link>
@@ -106,7 +106,7 @@ export function AppSuche({ wiederholen = false, children }: { wiederholen?: bool
                 ))}
                 {g.alle ? (
                   <li>
-                    <Link href={g.alle} onClick={() => treffer(g.alle!)} data-nutzung={`Suche: ${g.titel}, alle`} className="karte block bg-weiss px-4 py-3 text-sm underline active:bg-papier">
+                    <Link href={g.alle} onClick={treffer} data-nutzung={`Suche: ${g.titel}, alle`} className="karte block bg-weiss px-4 py-3 text-sm underline active:bg-papier">
                       Alle anzeigen
                     </Link>
                   </li>

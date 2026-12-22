@@ -141,7 +141,6 @@ export default async function AppTermin({ params }: { params: Promise<{ id: stri
         titel={t.leistung_name}
         unter={t.beginn && t.ende ? `${datumLangText(t.beginn)}, ${zeit(t.beginn)}–${zeit(t.ende)} Uhr` : "noch ohne Termin"}
         zurueck="/app"
-        herkunft
         aktion={<Marke ton={TERMIN_TON[t.status]}>{STATUS_TEXT[t.status]}</Marke>}
       />
       <div className="grid gap-2 p-2">

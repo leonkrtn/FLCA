@@ -1,10 +1,8 @@
 "use client";
 
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { MobilKopf } from "@/components/mobil/teile";
-import { HerkunftMerken } from "@/components/mobil/zurueck";
 import Link, { useOrt } from "@/components/ort-link";
-import { listeLesen } from "@/lib/herkunft";
 
 type Angaben = { titel: string; unter?: React.ReactNode; children?: React.ReactNode; zurueck?: { href: string; text: string } };
 
@@ -46,21 +44,18 @@ const standardZurueck = (pfad: string) => (pfad.endsWith("/alle") ? pfad.slice(0
 /**
  * Derselbe Kopf in der App: oben der klebende Kopf aller App-Seiten, Unterzeile und Knöpfe darunter im Inhalt. Dort
  * dürfen sie umbrechen; im Kopf selbst wäre bei drei Knöpfen vom Titel nichts mehr übrig.
- * Seiten aus dem Menü führen mit „zurück“ zu „Mehr“, Detailseiten zur Liste, aus der man kam.
+ * „zurück“ führt zur Seite, von der man kam; direkt geöffnet zu „Mehr“, bei Detailseiten zu ihrer Liste.
  */
 function KopfInDerApp({ titel, unter, children, zurueck }: Angaben) {
   const { ziel } = useOrt();
   const pfad = usePathname();
-  const suche = useSearchParams().toString();
-  const hier = suche ? `${pfad}?${suche}` : pfad;
   const nach = zurueck ? ziel(zurueck.href) : standardZurueck(pfad);
   return (
     <>
       {/* Der Seitenrand gehört der Hülle (px-4 in (verwaltung)/layout.tsx); der Kopf reicht bis an die Kante. */}
       <div className="contents [&>header]:-mx-4 md:[&>header]:-mx-8 md:[&>header]:px-8">
-        <MobilKopf titel={titel} zurueck={nach} herkunft={listeLesen(nach) ? true : undefined} />
+        <MobilKopf titel={titel} zurueck={nach} />
       </div>
-      {listeLesen(pfad) ? <HerkunftMerken href={hier} /> : null}
       <div className={`grid gap-3 pt-4 ${unter || children ? "mb-4" : ""}`}>
         {unter ? <div className="text-sm text-grau">{unter}</div> : null}
         {children ? <div className="flex flex-wrap gap-2">{children}</div> : null}
