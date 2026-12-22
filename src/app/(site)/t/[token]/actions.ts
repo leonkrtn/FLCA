@@ -8,6 +8,7 @@ import { imLimit } from "@/lib/limit";
 import { stornieren, terminPerToken, TerminFehler, vorschlagAntworten } from "@/lib/termine";
 import { scheinFuerAuftragNoetig, scheinImEingang, scheinZumFahrzeug } from "@/lib/fahrzeugschein";
 import { weich } from "@/lib/fehler";
+import { zusatzEntscheiden } from "@/lib/zusatz/daten";
 
 export async function kundeStorniert(token: string, _v: Ergebnis): Promise<Ergebnis> {
   return sicher(null, async () => {
@@ -69,5 +70,34 @@ export async function auftragOnlineErteilen(token: string, _v: Ergebnis, fd: For
     revalidatePath("/admin", "layout");
     revalidatePath("/app", "layout");
     return { status: "ok", meldung: "Danke, Ihr Auftrag ist bei uns. Eine Bestätigung mit dem PDF kommt per E-Mail." };
+  }, true);
+}
+
+/** Der Kunde entscheidet über Zusatzarbeiten, jede für sich (Felder `arbeit_<id>` = ja | nein). */
+export async function zusatzOnlineAntworten(token: string, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {
+  return sicher(fd, async () => {
+    if ((await imLimit("storno")) !== "ok") return { status: "fehler", meldung: "Bitte versuchen Sie es später noch einmal oder rufen Sie an." };
+    const t = await terminPerToken(token);
+    if (!t) return { status: "fehler", meldung: "Termin nicht gefunden." };
+    const wahl = (w: string) => [...fd.entries()].filter(([k, v]) => /^arbeit_[0-9a-f-]{36}$/.test(k) && v === w).map(([k]) => k.slice("arbeit_".length));
+    const [zugesagt, abgelehnt] = [wahl("ja"), wahl("nein")];
+    const name = text(fd, "name", 120);
+    if (!zugesagt.length && !abgelehnt.length) return { status: "fehler", meldung: "Bitte wählen Sie bei jeder Arbeit Ja oder Nein.", werte: { name } };
+    if (!name) return { status: "fehler", meldung: "Bitte Ihren Namen eintragen." };
+    if (zugesagt.length) {
+      if (!ja(fd, "einverstanden")) return { status: "fehler", meldung: "Bitte bestätigen Sie, dass Sie die ausgewählten Arbeiten beauftragen.", werte: { name } };
+      if (!ja(fd, "vorab")) return { status: "fehler", meldung: "Bitte bestätigen Sie, dass wir vor Ablauf der Widerrufsfrist beginnen sollen.", werte: { name } };
+    }
+    try {
+      await zusatzEntscheiden(t.id, { ja: zugesagt, nein: abgelehnt, name, wie: "online", vorab: zugesagt.length > 0 });
+    } catch (error) {
+      if (error instanceof TerminFehler) return { status: "fehler", meldung: error.message };
+      throw error;
+    }
+    revalidatePath(`/t/${token}`);
+    revalidatePath("/admin", "layout");
+    revalidatePath("/app", "layout");
+    revalidatePath("/team", "layout");
+    return { status: "ok", meldung: zugesagt.length ? `Danke, wir machen uns an die Arbeit.${t.kunde?.email ? " Eine Bestätigung kommt per E-Mail." : ""}` : "Danke für Ihre Antwort. Wir lassen diese Arbeiten vorerst sein." };
   }, true);
 }

@@ -9,20 +9,25 @@ export const metadata = { title: "Kostenvoranschläge" };
 
 const ANSICHTEN = [["alle", "Alle"], ["entwurf", "Entwürfe"], ["offen", "Offen"], ["angenommen", "Angenommen"], ["abgelehnt", "Abgelehnt"]] as const;
 
-export default async function KostenvoranschlagListe({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+export default async function KostenvoranschlagListe({ searchParams }: { searchParams: Promise<{ status?: string; q?: string }> }) {
   await benutzerMitRecht("rechnungen");
-  const { status = "alle" } = await searchParams;
+  const { status = "alle", q = "" } = await searchParams;
+  const suche = q.trim();
   // Archivierte (Termin gelöscht) stehen unter Einstellungen → Archiv, nicht im Alltag.
-  let q = db().from("kostenvoranschlaege").select("*").is("archiviert_am", null).order("erstellt_am", { ascending: false }).limit(300);
-  if (status !== "alle") q = q.eq("status", status);
-  const { data } = await q;
-  const liste = (data ?? []) as Kostenvoranschlag[];
+  let abfrage = (suche ? db().rpc("kostenvoranschlaege_suchen", { suche }) : db().from("kostenvoranschlaege")).select("*").is("archiviert_am", null).order("erstellt_am", { ascending: false }).limit(300);
+  if (status !== "alle") abfrage = abfrage.eq("status", status);
+  const { data } = await abfrage;
+  const liste = (data ?? []) as unknown as Kostenvoranschlag[];
   return (
     <>
       <Kopf titel="Kostenvoranschläge" unter="Abschließen vergibt die Nummer, der Kunde nimmt über seinen Link an. Angenommene werden per Knopf zur Rechnung.">
         <Link href="/admin/kostenvoranschlaege/neu" className="knopf knopf-dunkel">Neuer Kostenvoranschlag</Link>
       </Kopf>
       <Reiter aktiv={`/admin/kostenvoranschlaege?status=${status}`} eintraege={ANSICHTEN.map(([k, t]) => ({ href: `/admin/kostenvoranschlaege?status=${k}`, text: t }))} />
+      <form className="mb-4 max-w-sm">
+        <input type="hidden" name="status" value={status} />
+        <input name="q" defaultValue={q} placeholder="Suche: Nr., Name, Kennzeichen" className="feld" aria-label="Suche" />
+      </form>
       {liste.length ? (
         <div className="bg-weiss p-4 md:p-6">
           <Tabelle kopf={["Nummer", "Datum", "Empfänger", "Kennzeichen", "Gültig bis", "Status", { text: "Betrag", zahl: true }]}>
@@ -46,7 +51,7 @@ export default async function KostenvoranschlagListe({ searchParams }: { searchP
         </div>
       ) : (
         <div className="bg-weiss">
-          <Leer>Keine Kostenvoranschläge.</Leer>
+          <Leer>{suche ? "Nichts passt zur Suche." : "Keine Kostenvoranschläge."}</Leer>
         </div>
       )}
     </>

@@ -44,7 +44,7 @@ export async function auftragEntwurfSpeichernAktion(id: string, _v: Ergebnis, fd
     const roh = JSON.parse(String(fd.get("daten") ?? "{}")) as Record<string, unknown>;
     const grenze = roh.kostengrenze_cent == null || roh.kostengrenze_cent === "" ? null : Math.round(Number(roh.kostengrenze_cent));
     if (grenze !== null && (!Number.isFinite(grenze) || grenze < 0)) return { status: "fehler", meldung: "Bitte die Kostengrenze prüfen." };
-    const t = await auftragSpeichern(id, { positionen: positionenAus(roh.positionen), kostengrenze_cent: grenze }, b.id);
+    const t = await auftragSpeichern(id, { positionen: positionenAus(roh.positionen), kostengrenze_cent: grenze, zusatzStand: zahl(fd, "zusatz_stand") }, b.id);
     neuLaden(id);
     if (fd.get("weiter") === "zurueck") ziel = `/${fd.get("ort") === "app" ? "app" : "admin"}/termine/${id}`;
     const warnung = grenzeText(t);

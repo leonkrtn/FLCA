@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { Formular, Senden } from "@/components/admin/formular";
 import { Marke } from "@/components/admin/ui";
+import { FotoReihe } from "@/components/admin/zusatz-bereich";
 import { meldungStatus } from "@/lib/aktionen/team";
+import { zusatzAnlegenAktion } from "@/lib/aktionen/zusatz";
 import { arbeitsMinuten } from "@/lib/auftrag-regeln";
 import { weich } from "@/lib/fehler";
 import { datumKurzText, datumZeit, zeit } from "@/lib/format";
 import { auftragZeiten, type Meldung, MELDUNG_STATUS, MELDUNG_TEXT, meldungenZumTermin } from "@/lib/werkstatt";
 import { stunden } from "@/lib/zeiterfassung";
+import { zusatzFotos, zusatzZumTermin } from "@/lib/zusatz/daten";
 
 /** Knöpfe zum Abarbeiten einer Meldung: Teile erst bestellt, dann da; Befunde gleich erledigt. */
 export function MeldungKnoepfe({ m }: { m: Meldung }) {
@@ -24,7 +27,7 @@ export function MeldungKnoepfe({ m }: { m: Meldung }) {
   );
 }
 
-export function MeldungZeile({ m, mitTermin = false, basis = "/admin" }: { m: Meldung; mitTermin?: boolean; basis?: string }) {
+export function MeldungZeile({ m, mitTermin = false, basis = "/admin", fotos = [], anbieten = false }: { m: Meldung; mitTermin?: boolean; basis?: string; fotos?: { id: string; url: string }[]; anbieten?: boolean }) {
   return (
     <li className="flex flex-wrap items-start justify-between gap-3 py-3">
       <div className="min-w-0">
@@ -34,6 +37,7 @@ export function MeldungZeile({ m, mitTermin = false, basis = "/admin" }: { m: Me
         </p>
         <p className="text-sm text-grau">
           {m.profil?.name ?? "?"} · {datumZeit(m.erstellt_am)} · {MELDUNG_STATUS[m.status]}
+          {m.minuten ? ` · geschätzt ${stunden(m.minuten)}` : ""}
           {mitTermin && m.termin ? (
             <>
               {" · "}
@@ -44,8 +48,16 @@ export function MeldungZeile({ m, mitTermin = false, basis = "/admin" }: { m: Me
             </>
           ) : null}
         </p>
+        <FotoReihe fotos={fotos} />
       </div>
-      <MeldungKnoepfe m={m} />
+      <div className="flex flex-wrap gap-2">
+        {anbieten && m.status !== "erledigt" ? (
+          <Formular aktion={zusatzAnlegenAktion.bind(null, m.termin_id, m.id, basis === "/app" ? "app" : "admin")}>
+            <Senden klein art="rahmen" vorab="Wird angelegt">Dem Kunden anbieten</Senden>
+          </Formular>
+        ) : null}
+        <MeldungKnoepfe m={m} />
+      </div>
     </li>
   );
 }
@@ -60,6 +72,9 @@ export async function AusDerWerkstatt({ terminId, basis = "/admin", titel }: { t
     weich(auftragZeiten([terminId]), [], "Arbeitszeit am Termin"),
   ]);
   if (!meldungen.length && !zeiten.length) return null;
+  // Fotos zur Meldung und „Dem Kunden anbieten“ gibt es erst mit der Migration für Zusatzarbeiten
+  const zusatz = meldungen.length ? await weich(zusatzZumTermin(terminId), null, "Zusatzarbeiten zu den Meldungen") : null;
+  const fotos = zusatz ? await weich(zusatzFotos(terminId), [], "Fotos zu den Meldungen") : [];
   return (
     <div className="grid gap-4">
       {titel ? <h2 className="font-semibold">{titel}</h2> : null}
@@ -79,7 +94,7 @@ export async function AusDerWerkstatt({ terminId, basis = "/admin", titel }: { t
       {meldungen.length ? (
         <ul className="divide-y divide-linie">
           {meldungen.map((m) => (
-            <MeldungZeile key={m.id} m={m} basis={basis} />
+            <MeldungZeile key={m.id} m={m} basis={basis} fotos={fotos.filter((f) => f.meldung_id === m.id)} anbieten={Boolean(zusatz) && !zusatz?.some((z) => z.meldung_id === m.id && z.status !== "zurueckgezogen")} />
           ))}
         </ul>
       ) : null}

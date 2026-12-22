@@ -491,6 +491,17 @@ html:has(.handy-app.grund-weiss) {
   }
 }
 
+/* Verwaltung: Höhe des flachen Kopfs mit der Suche. Schmaler gibt es ihn nicht, dann ist sie null. Klebendes und
+   bildschirmhohe Ansichten rechnen damit; außerhalb der Verwaltung gilt der Wert aus :root. */
+:root {
+  --kopf: 0px;
+}
+@media (min-width: 64rem) {
+  .mit-kopf {
+    --kopf: 3rem;
+  }
+}
+
 /* Platzhalter beim Laden: ruhiges Pulsieren in der Linienfarbe, passt hell wie dunkel. */
 .skelett {
   background: var(--color-linie);

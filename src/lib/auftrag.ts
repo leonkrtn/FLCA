@@ -1,6 +1,6 @@
 import "server-only";
 import { after } from "next/server";
-import { type Annahme, annahmeZeilen, auftragStand, bruttoVon, type ErteiltWie, erteiltText, freigabeText, grenzeText, positionenAusLeistungen, ueberKostengrenze } from "./auftrag-regeln";
+import { type Annahme, annahmeZeilen, auftragStand, bruttoVon, type ErteiltWie, erteiltText, freigabeText, freigegebenBis, grenzeText, positionenAusLeistungen, ueberKostengrenze } from "./auftrag-regeln";
 import { einstellungen } from "./einstellungen";
 import { ENV } from "./env";
 import { melden, verlauf } from "./ereignisse";
@@ -16,7 +16,9 @@ import { pushSenden } from "./services/push";
 import { db, DbFehler, dbRoh } from "./supabase/admin";
 import { type Termin, TerminFehler, terminLaden } from "./termine";
 import { berlinDatum } from "./zeit";
-import { fehlerMelden } from "./fehler";
+import { fehlerMelden, weich } from "./fehler";
+import { zusatzZumTermin } from "./zusatz/daten";
+import { entscheidungText } from "./zusatz/regeln";
 import { widerrufText } from "./rechtstexte-standard";
 
 /**
@@ -153,16 +155,25 @@ export async function auftragAusKv(terminId: string, kv: KvKurz, vonBenutzer: st
 }
 
 /** Positionen und Kostengrenze aus dem Editor. Geht auch nach der Erteilung (Ergänzungen, ohne Nachtrag). */
-export async function auftragSpeichern(terminId: string, a: { positionen: Position[]; kostengrenze_cent: number | null }, vonBenutzer: string): Promise<Termin> {
+export async function auftragSpeichern(terminId: string, a: { positionen: Position[]; kostengrenze_cent: number | null; zusatzStand?: number | null }, vonBenutzer: string): Promise<Termin> {
   const summe = bruttoVon(a.positionen);
-  const { data, error } = await db()
+  let q = db()
     .from("termine")
     .update({ auftrag_positionen: a.positionen, auftrag_summe_brutto_cent: summe, auftrag_kostengrenze_cent: a.kostengrenze_cent })
     .eq("id", terminId)
-    .not("auftrag_nummer", "is", null)
-    .select("id");
+    .not("auftrag_nummer", "is", null);
+  // Der Kunde kann eine Zusatzarbeit genehmigen, während der Editor offen ist. Ein Speichern aus dem alten Stand
+  // würde sie wieder aus dem Auftrag werfen; die Bedingung steht deshalb im Update selbst.
+  if (a.zusatzStand != null) q = q.eq("auftrag_zusatz_anzahl", a.zusatzStand);
+  const { data, error } = await q.select("id");
   if (error) throw new DbFehler(error);
-  if (!data?.length) throw new TerminFehler("Zu diesem Termin gibt es keinen Werkstattauftrag.");
+  if (!data?.length) {
+    const da = await terminLaden(terminId);
+    if (da?.auftrag_nummer && a.zusatzStand != null && da.auftrag_zusatz_anzahl !== a.zusatzStand) {
+      throw new TerminFehler("Nicht gespeichert: Der Kunde hat inzwischen eine Zusatzarbeit genehmigt, sie steht schon im Auftrag. Bitte die Seite neu laden und die Änderung wiederholen.");
+    }
+    throw new TerminFehler("Zu diesem Termin gibt es keinen Werkstattauftrag.");
+  }
   const t = (await terminLaden(terminId))!;
   const warnung = grenzeText(t);
   await verlauf("termin", terminId, `Werkstattauftrag geändert: ${euro(summe)}${warnung ? " (über der Kostengrenze)" : ""}`, vonBenutzer);
@@ -284,7 +295,8 @@ export function auftragDateiname(t: Pick<Termin, "auftrag_nummer">): string {
 
 /** Das PDF des Auftrags: dasselbe Layout wie Rechnung und Kostenvoranschlag. `vorschau` zeigt ungespeicherte Positionen. */
 export async function auftragPdf(t: AuftragTermin, vorschau?: { positionen: Position[]; kostengrenze_cent: number | null }): Promise<Buffer> {
-  const e = await einstellungen();
+  // Positionen, die der Kunde erst später genehmigt hat, stehen nicht unter seiner ersten Erteilung: eigener Vermerk
+  const [e, zusatz] = await Promise.all([einstellungen(), weich(zusatzZumTermin(t.id), null, "Zusatzarbeiten auf dem Auftrag")]);
   const k = t.kundeVoll;
   const f = t.fahrzeugVoll;
   return rechnungPdf({
@@ -307,9 +319,9 @@ export async function auftragPdf(t: AuftragTermin, vorschau?: { positionen: Posi
       termin: t.beginn ? `${datumZeit(t.beginn)} Uhr` : "wird noch vereinbart",
       telefon: k?.telefon ?? t.kunde?.telefon ?? "",
       beschreibung: t.auftrag_beschreibung ?? "",
-      kostengrenze_cent: vorschau ? vorschau.kostengrenze_cent : (t.auftrag_kostengrenze_cent ?? null),
+      kostengrenze_cent: freigegebenBis(vorschau ? { ...t, auftrag_kostengrenze_cent: vorschau.kostengrenze_cent } : t),
       annahme: annahmeZeilen(t.annahme, null, f),
-      erteilt: erteiltText(t),
+      erteilt: [erteiltText(t), ...(zusatz ?? []).filter((z) => z.status === "genehmigt").map((z) => `Ergänzt: ${z.titel}, ${entscheidungText(z).replace(/^G/, "g")}`)].filter(Boolean).join(". "),
       ortDatum: t.auftrag_erteilt_am ? `${e.firma.ort}, ${datum(t.auftrag_erteilt_am)}` : "",
       name: t.auftrag_erteilt_name ?? "",
       unterschrift: t.unterschrift,

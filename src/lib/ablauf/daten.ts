@@ -122,14 +122,18 @@ export async function scansLaden(planId: string): Promise<AblaufScan[]> {
 export type PlanZeile = Ablaufplan & { gesamt: number; offen: number };
 
 /** Liste für die Verwaltung. `unmigriert`: Die Tabellen gibt es noch nicht. */
-export async function plaeneListe(ansicht: "offen" | "erledigt" | "alle"): Promise<{ plaene: PlanZeile[]; unmigriert: boolean }> {
-  let q = dbRoh().from("ablaufplaene").select(`${PLAN_FELDER}, punkte:ablauf_punkte(erledigt_am)`).order("erstellt_am", { ascending: false }).limit(300);
+export async function plaeneListe(ansicht: "offen" | "erledigt" | "alle", suche = ""): Promise<{ plaene: PlanZeile[]; unmigriert: boolean }> {
+  // Gesucht wird in der Datenbank über alle Pläne, nicht auf den ersten 300 (Fehlerbuch)
+  let q = (suche ? dbRoh().rpc("ablaufplaene_suchen", { suche }) : dbRoh().from("ablaufplaene"))
+    .select(`${PLAN_FELDER}, punkte:ablauf_punkte(erledigt_am)`)
+    .order("erstellt_am", { ascending: false })
+    .limit(300);
   if (ansicht === "offen") q = q.is("erledigt_am", null);
   if (ansicht === "erledigt") q = q.not("erledigt_am", "is", null);
   const { data, error } = await q;
   if (error && TABELLE_FEHLT.includes(error.code)) return { plaene: [], unmigriert: true };
   if (error) throw new DbFehler(error, { tabelle: "ablaufplaene" });
-  const plaene = ((data ?? []) as (Ablaufplan & { punkte: { erledigt_am: string | null }[] })[]).map(({ punkte, ...p }) => ({
+  const plaene = ((data ?? []) as unknown as (Ablaufplan & { punkte: { erledigt_am: string | null }[] })[]).map(({ punkte, ...p }) => ({
     ...p,
     gesamt: punkte.length,
     offen: punkte.filter((x) => !x.erledigt_am).length,

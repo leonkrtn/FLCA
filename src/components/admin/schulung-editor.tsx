@@ -234,7 +234,7 @@ export function SchulungEditor({ start, bilder: bilderStart, kategorieName, vorn
       </div>
 
       {/* Vorschau: so breit wie ein iPhone, beim Scrollen der Seite bleibt sie stehen */}
-      <aside className="xl:sticky xl:top-6" aria-label="Vorschau in der Team-App">
+      <aside className="xl:sticky xl:top-[calc(var(--kopf)+1.5rem)]" aria-label="Vorschau in der Team-App">
         <p className="label">Vorschau in der Team-App</p>
         <div className="mx-auto w-full max-w-[380px] overflow-hidden rounded-[2.25rem] border-[10px] border-graphit bg-weiss shadow-xl">
           <div className="border-b border-linie bg-weiss px-4 pb-3 pt-6">

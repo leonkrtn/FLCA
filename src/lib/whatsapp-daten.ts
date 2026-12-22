@@ -62,6 +62,18 @@ export async function terminWhatsapp(t: Termin): Promise<WhatsappLink | null> {
   }, t.kunde?.telefon);
 }
 
+/** Freigabelink für Zusatzarbeiten; `offen` sind die, über die der Kunde noch entscheiden soll. */
+export async function zusatzWhatsapp(t: Termin, offen: { titel: string; summe_brutto_cent: number }[]): Promise<WhatsappLink | null> {
+  if (!offen.length) return null;
+  return bauen(await kontakt(t.kunde?.id), "zusatz", {
+    name: t.kunde?.name,
+    fahrzeug: fahrzeugText(t.fahrzeug),
+    arbeiten: offen.map((z) => z.titel).join(", "),
+    betrag: euro(offen.reduce((s, z) => s + Number(z.summe_brutto_cent), 0)),
+    link: `${ENV.siteUrl}/t/${t.token}#zusatz`,
+  }, t.kunde?.telefon);
+}
+
 const belegFahrzeug = (f: Rechnung["fahrzeug"] | null | undefined) => fahrzeugText({ kennzeichen: f?.kennzeichen, marke_modell: [f?.marke, f?.modell].filter(Boolean).join(" ") });
 
 export async function kvWhatsapp(k: Kostenvoranschlag): Promise<WhatsappLink | null> {

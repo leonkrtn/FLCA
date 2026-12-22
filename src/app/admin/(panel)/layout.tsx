@@ -6,6 +6,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { abmelden } from "@/app/login/actions";
 import { Logo } from "@/components/logo";
+import { KopfSuche } from "@/components/admin/kopf-suche";
 import { AdminNav, EinstellungenSymbol, KontoMenue, type NavEintrag } from "@/components/admin/nav";
 import { benutzerMitRecht } from "@/lib/auth";
 import { erinnerungenNachholen } from "@/lib/automatik";
@@ -142,10 +143,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     const kinder = x.kinder.filter(sichtbar).map(({ href, text, anzahl }) => ({ href, text, anzahl }));
     return kinder.length ? [{ href: kinder[0].href, text: x.text, gruppe: x.gruppe, kinder }] : [];
   });
+  // Menüpunkte für die Suche im Kopf; ein Unterpunkt heißt dort mit seinem Bereich („Eingang · Rechnungen“)
+  const seiten = eintraege.flatMap((x) => (x.kinder ? x.kinder.map((k) => ({ href: k.href, text: k.text, gruppe: x.text === k.text ? x.gruppe : x.text })) : [{ href: x.href, text: x.text, gruppe: x.gruppe }]));
   const einstellungenEintrag = eintraege.find((n) => n.href === "/admin/einstellungen");
 
   return (
-    <div className="min-h-dvh bg-boden lg:pl-60">
+    <div className="mit-kopf min-h-dvh bg-boden lg:pl-60">
       {/* Reicht die Seite einmal unter die Statusleiste (Web-App mit viewport-fit=cover), hält der Kopf so viel
           Abstand, wie die Statusleiste hoch ist; im Browser bleibt es beim normalen Abstand.
           Am großen Bildschirm ist die Leiste fest (fixed, oben bis unten) statt sticky mit h-dvh: Sticky federte beim
@@ -168,6 +171,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </div>
         </div>
       </aside>
+      {/* Flacher Kopf mit der Suche, nur am Rechner (Wunsch des Betreibers). Seine Höhe steht als --kopf in globals.css,
+          damit Klebendes und bildschirmhohe Ansichten (Mail) darunter Platz lassen. */}
+      <header className="sticky top-0 z-20 hidden h-(--kopf) items-center border-b border-linie bg-weiss px-10 lg:flex">
+        <KopfSuche seiten={seiten} />
+      </header>
       <main className="min-w-0 px-4 py-6 md:px-8 lg:px-10 lg:py-10">
         <div className="mx-auto max-w-[1200px] has-[.vollbreite]:max-w-none">{children}</div>
         <Auffrischen />

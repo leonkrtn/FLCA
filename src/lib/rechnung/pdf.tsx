@@ -1,24 +1,16 @@
 import "server-only";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { Document, Font, Image, Page, renderToBuffer, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import logoMasse from "@/assets/logo-pfade.json";
 import { datum, euro, euroGenau } from "../format";
+import { pdfPuffer } from "../pdf-schrift";
 import { fahrzeugText } from "./aehnlich";
 import { berechne, einzelpreisAnzeige, rabattText, zeilenbetrag } from "./berechnung";
 import { girocode } from "./girocode";
 import type { RechnungsDaten } from "./zugferd";
 
 const wurzel = process.cwd();
-
-Font.register({
-  family: "Barlow",
-  fonts: [
-    { src: path.join(wurzel, "src/fonts/barlow-400.ttf"), fontWeight: 400 },
-    { src: path.join(wurzel, "src/fonts/barlow-600.ttf"), fontWeight: 600 },
-  ],
-});
-Font.registerHyphenationCallback((wort) => [wort]);
 
 // Schwarzes PNG des Logos (aus logo-pfade.json gerendert, 1200 px breit, damit es im Druck scharf bleibt).
 const logo = readFileSync(path.join(wurzel, "src/assets/logo-schwarz.png"));
@@ -404,5 +396,5 @@ export async function rechnungPdf(r: PdfDaten): Promise<Buffer> {
     </Document>
   );
 
-  return renderToBuffer(dokument);
+  return pdfPuffer(dokument);
 }

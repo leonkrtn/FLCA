@@ -6,10 +6,11 @@ import { AnnahmeFormular, AuftragBereich, KvAmTerminBereich } from "@/components
 import { Absenden, Formular, Senden } from "@/components/admin/formular";
 import { NotizenAbschnitt } from "@/components/admin/notizen";
 import { TerminAktionen } from "@/components/admin/termin-aktionen";
+import { ZusatzBereich } from "@/components/admin/zusatz-bereich";
 import { AusDerWerkstatt } from "@/components/admin/werkstatt-meldungen";
 import { OffenePraemie } from "@/components/admin/einloesung-knoepfe";
 import { FormulareBereich } from "@/components/admin/formulare-bereich";
-import { FahrzeugHinweis } from "@/components/admin/fahrzeug-hinweis";
+import { FahrzeugHinweis, ZurueckgestelltHinweis } from "@/components/admin/fahrzeug-hinweis";
 import { TerminKundeAendern } from "@/components/admin/termin-kunde-aendern";
 import { TerminLoeschen } from "@/components/admin/termin-loeschen";
 import { Abschnitt, Auswahl, Kopf, Marke, Textfeld } from "@/components/admin/ui";
@@ -64,6 +65,8 @@ export default async function TerminDetail({ params, searchParams }: { params: P
     zahlungZumTermin(id),
   ]);
   const stand = auftragStand(t);
+  // Vorab ausgewertet: Ohne erteilten Auftrag und ohne Einträge gibt es auch die Überschrift nicht
+  const zusatz = await ZusatzBereich({ t, ort: "admin" });
   const entwurf = z.rechnungen.find((r) => r.status === "entwurf" && !r.storno_zu);
   const angebotPreise = Object.entries(t.angebot_preise ?? {});
   // Namen stehen nur als Text am Termin; je Leistung den Namen aus der Preisliste holen
@@ -113,6 +116,8 @@ export default async function TerminDetail({ params, searchParams }: { params: P
               <dt className="text-grau">Fahrzeug</dt>
               <dd>
                 {t.fahrzeug ? [t.fahrzeug.kennzeichen, t.fahrzeug.marke_modell].filter(Boolean).join(", ") : "–"}
+                {t.fahrzeug && darf(b.rolle, "kunden") ? <> · <Link href={`/admin/fahrzeuge/${t.fahrzeug.id}`} className="underline">Fahrzeugakte</Link></> : null}
+                <ZurueckgestelltHinweis fahrzeugId={t.fahrzeug?.id} terminId={t.id} akte={darf(b.rolle, "kunden")} className="mt-1" />
                 <FahrzeugHinweis fahrzeugId={t.fahrzeug?.id} kundeId={darf(b.rolle, "kunden") ? t.kunde?.id : null} className="mt-1" />
               </dd>
               {angebotPreise.length ? (
@@ -169,6 +174,12 @@ export default async function TerminDetail({ params, searchParams }: { params: P
           <Abschnitt titel="Werkstattauftrag">
             <AuftragBereich t={t} ort="admin" kal={kal} />
           </Abschnitt>
+
+          {zusatz ? (
+            <Abschnitt titel="Zusatzarbeiten" id="zusatz">
+              {zusatz}
+            </Abschnitt>
+          ) : null}
 
           {["abgelehnt", "storniert"].includes(t.status) ? null : (
             <Abschnitt titel="Formulare">

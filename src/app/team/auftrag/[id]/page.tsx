@@ -18,6 +18,8 @@ import { GETRIEBE, KRAFTSTOFFE } from "@/lib/fahrzeug-daten";
 import { auftragZeiten, fahrzeugAkte, MELDUNG_STATUS, MELDUNG_TEXT, meldungenZumTermin } from "@/lib/werkstatt";
 import { planNummer, planZumTermin } from "@/lib/ablauf/daten";
 import { stunden } from "@/lib/zeiterfassung";
+import { zusatzZumTermin } from "@/lib/zusatz/daten";
+import { ZUSATZ_TON } from "@/lib/zusatz/regeln";
 
 export const metadata = { title: "Auftrag" };
 
@@ -40,7 +42,7 @@ export default async function TeamAuftrag({ params }: { params: Promise<{ id: st
   if (b.rolle === "mitarbeiter" && t.zugewiesen_an !== b.id && !frei) notFound();
   const eigen = t.zugewiesen_an === b.id || b.rolle !== "mitarbeiter";
 
-  const [akte, zeiten, meldungen, zusatz, anleitungen, ablauf] = await Promise.all([
+  const [akte, zeiten, meldungen, zusatz, anleitungen, ablauf, zusatzRoh] = await Promise.all([
     fahrzeugAkte(t.fahrzeug?.id ?? null, t.id),
     weich(auftragZeiten([t.id]), [], "Auftragszeiten am Auftrag"),
     weich(meldungenZumTermin(t.id), [], "Meldungen am Auftrag"),
@@ -48,8 +50,11 @@ export default async function TeamAuftrag({ params }: { params: Promise<{ id: st
     // Lektionen der Schulung zu den Leistungen dieses Auftrags
     weich(lektionenZuLeistungen(leistungIdsVon(t)), [], "Anleitungen am Auftrag"),
     eigen ? weich(planZumTermin(t.id), null, "Ablaufplan am Auftrag") : Promise.resolve(null),
+    eigen ? weich(zusatzZumTermin(t.id), null, "Zusatzarbeiten am Auftrag") : Promise.resolve(null),
   ]);
   const meine = zeiten.filter((z) => z.profil_id === b.id);
+  // Entwürfe und Zurückgezogenes sind Sache des Büros; hier zählt, was der Kunde dazu sagt
+  const zusatzarbeiten = (zusatzRoh ?? []).filter((z) => ["offen", "genehmigt", "abgelehnt"].includes(z.status));
   const laufend = meine.find((z) => !z.ende);
   const f = akte.fahrzeug;
   const positionen = (t.auftrag_positionen ?? []).filter((p) => !p.rabatt);
@@ -126,7 +131,7 @@ export default async function TeamAuftrag({ params }: { params: Promise<{ id: st
             <ul className="mt-2 space-y-1">
               {positionen.map((p, i) => (
                 <li key={i} className="flex gap-3">
-                  <span className="zahlen w-12 shrink-0 text-grau">{String(p.menge).replace(".", ",")} {p.einheit}</span>
+                  <span className="zahlen w-20 shrink-0 text-grau">{String(p.menge).replace(".", ",")} {p.einheit}</span>
                   <span className="min-w-0">{p.text}</span>
                 </li>
               ))}
@@ -187,6 +192,19 @@ export default async function TeamAuftrag({ params }: { params: Promise<{ id: st
             <Karte>
               <MeldungFormular id={t.id} />
             </Karte>
+            {zusatzarbeiten.length ? (
+              <Karte>
+                <h3 className="font-semibold">Zusatzarbeiten beim Kunden</h3>
+                <ul className="mt-1 divide-y divide-linie">
+                  {zusatzarbeiten.map((z) => (
+                    <li key={z.id} className="flex items-start justify-between gap-3 py-2">
+                      <span className="min-w-0">{z.titel}</span>
+                      <Marke ton={ZUSATZ_TON[z.status]}>{z.status === "genehmigt" ? "machen" : z.status === "abgelehnt" ? "nicht machen" : "wartet auf Kunden"}</Marke>
+                    </li>
+                  ))}
+                </ul>
+              </Karte>
+            ) : null}
             {meldungen.map((m) => (
               <Karte key={m.id}>
                 <div className="flex items-start justify-between gap-3">
@@ -206,7 +224,13 @@ export default async function TeamAuftrag({ params }: { params: Promise<{ id: st
 
             <h2 className="px-2 pt-4 font-semibold">Fotos</h2>
             <Karte>
-              <FotoKnopf id={t.id} />
+              <div className="knopfreihe">
+                <FotoKnopf id={t.id} art="vorher" text="Vorher" />
+                <FotoKnopf id={t.id} art="nachher" text="Nachher" />
+              </div>
+              <div className="mt-2 grid">
+                <FotoKnopf id={t.id} text="Anderes Foto" />
+              </div>
               {zusatz?.fotos.filter((x) => x.art !== "vorschaden").length ? (
                 <div className="mt-3 grid grid-cols-3 gap-1">
                   {zusatz.fotos.filter((x) => x.art !== "vorschaden").map((x) => (
@@ -254,6 +278,17 @@ export default async function TeamAuftrag({ params }: { params: Promise<{ id: st
               </ul>
             </Karte>
           </>
+        ) : null}
+        {eigen && t.fahrzeug ? (
+          <Karte href={`/team/auftrag/${t.id}/akte`}>
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="font-semibold">Fahrzeugakte</h2>
+                <p className="text-sm text-grau">Frühere Arbeiten, Teile, Fotos, km-Stände</p>
+              </div>
+              <span aria-hidden>→</span>
+            </div>
+          </Karte>
         ) : null}
       </div>
     </>

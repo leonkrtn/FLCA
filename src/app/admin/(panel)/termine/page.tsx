@@ -23,7 +23,9 @@ export default async function TerminListe({ searchParams }: { searchParams: Prom
   const ansicht = (a in ANSICHTEN ? a : "anfragen") as keyof typeof ANSICHTEN;
   const jetzt = new Date().toISOString();
 
-  let abfrage = db().from("termine").select(TERMIN_FELDER).limit(200);
+  const suche = q.trim();
+  // Gesucht wird in der Datenbank über alle Termine, nicht auf den ersten 200 (Fehlerbuch)
+  let abfrage = (suche ? db().rpc("termine_suchen", { suche }) : db().from("termine")).select(TERMIN_FELDER).limit(200);
   if (ansicht === "anfragen") abfrage = abfrage.eq("status", "angefragt").order("beginn");
   if (ansicht === "kommend") abfrage = abfrage.eq("status", "bestaetigt").gte("ende", jetzt).order("beginn");
   // Offene Werkstattaufträge: angelegt, Termin noch nicht abgeschlossen oder noch gar nicht eingeplant (am Ende)
@@ -31,11 +33,7 @@ export default async function TerminListe({ searchParams }: { searchParams: Prom
   if (ansicht === "vergangen") abfrage = abfrage.lt("beginn", jetzt).order("beginn", { ascending: false });
   if (ansicht === "alle") abfrage = abfrage.order("beginn", { ascending: false });
   const { data } = await abfrage;
-  let termine = (data ?? []) as Termin[];
-  if (q) {
-    const s = q.toLowerCase();
-    termine = termine.filter((t) => [t.kunde?.name, t.kunde?.telefon, t.fahrzeug?.kennzeichen, t.leistung_name].some((x) => x?.toLowerCase().includes(s)));
-  }
+  const termine = (data ?? []) as unknown as Termin[];
   const { count: anfragen } = await db().from("termine").select("id", { count: "exact", head: true }).eq("status", "angefragt");
 
   return (
@@ -85,7 +83,7 @@ export default async function TerminListe({ searchParams }: { searchParams: Prom
           </Tabelle>
         </div>
       ) : (
-        <Leer>{ansicht === "anfragen" ? "Keine offenen Anfragen." : ansicht === "auftraege" ? "Keine offenen Werkstattaufträge." : "Keine Termine."}</Leer>
+        <Leer>{suche ? "Nichts passt zur Suche." : ansicht === "anfragen" ? "Keine offenen Anfragen." : ansicht === "auftraege" ? "Keine offenen Werkstattaufträge." : "Keine Termine."}</Leer>
       )}
     </>
   );

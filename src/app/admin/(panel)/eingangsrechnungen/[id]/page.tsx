@@ -86,7 +86,7 @@ export default async function Eingangsrechnung({ params }: { params: Promise<{ i
         </div>
         {vorschau ? (
           <div className="hidden 2xl:block">
-            <div className="sticky top-6 h-[calc(100dvh-3rem)] overflow-hidden rounded-lg bg-weiss">
+            <div className="sticky top-[calc(var(--kopf)+1.5rem)] h-[calc(100dvh-var(--kopf)-3rem)] overflow-hidden rounded-lg bg-weiss">
               {istPdf ? (
                 <iframe src={vorschau} title="Beleg" className="size-full" />
               ) : (

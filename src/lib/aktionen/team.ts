@@ -688,18 +688,25 @@ export async function auftragStatus(terminId: string, _v: Ergebnis, fd: FormData
   });
 }
 
+/** Pfad, wie ihn `uploadAdresse` vergibt; etwas anderes gehört nicht in die Tabelle. */
+const FOTO_PFAD = /^[a-z0-9-]+\/[0-9a-f-]{36}\.(jpg|png|webp|heic)$/;
+
 /** Foto zu einem Auftrag (Pfad kommt aus dem direkten Upload in den privaten Speicher). */
-export async function fotoHinzufuegen(terminId: string, pfad: string, art: "arbeit" | "vorschaden" = "arbeit"): Promise<Ergebnis> {
+export async function fotoHinzufuegen(terminId: string, pfad: string, art: "arbeit" | "vorschaden" | "vorher" | "nachher" = "arbeit"): Promise<Ergebnis> {
   return sicher(null, async () => {
     const b = await benutzerMitRecht("werkstatt");
-    if (!/^[a-z0-9-]+\/[0-9a-f-]{36}\.(jpg|png|webp|heic)$/.test(pfad)) return { status: "fehler", meldung: "Ungültige Datei." };
+    if (!FOTO_PFAD.test(pfad)) return { status: "fehler", meldung: "Ungültige Datei." };
     if (b.rolle === "mitarbeiter") {
       const { data } = await db().from("termine").select("id").eq("id", terminId).eq("zugewiesen_an", b.id).maybeSingle();
       if (!data) return { status: "fehler", meldung: "Das ist nicht Ihr Auftrag." };
     }
     // Vorschäden gehören zur Annahme und kommen von Büro oder Inhaber (Handy-App), nicht aus der Team-App.
     if (art === "vorschaden" && b.rolle === "mitarbeiter") return { status: "fehler", meldung: "Keine Berechtigung." };
-    await db().from("termin_fotos").insert({ termin_id: terminId, pfad, erstellt_von: b.id, ...(art === "vorschaden" && { art }) });
+    const zeile = { termin_id: terminId, pfad, erstellt_von: b.id };
+    const { error } = await dbRoh().from("termin_fotos").insert({ ...zeile, ...(art !== "arbeit" && { art }) });
+    // „vorher“ und „nachher“ kennt die Datenbank erst seit 20261223100000; vorher lieber ohne Einordnung als kein Foto
+    if (error?.code === "23514" && art !== "vorschaden") await db().from("termin_fotos").insert(zeile);
+    else if (error) throw new DbFehler(error, { tabelle: "termin_fotos" });
     revalidatePath("/team", "layout");
     revalidatePath(`/admin/termine/${terminId}`);
     revalidatePath(`/app/termine/${terminId}`);
@@ -734,7 +741,10 @@ export async function auftragZeit(terminId: string, _v: Ergebnis, fd: FormData):
   });
 }
 
-/** Befund oder Teil aus der Werkstatt ans Büro (Team-App). Das Büro bekommt einen Push. */
+/**
+ * Befund oder Teil aus der Werkstatt ans Büro (Team-App), auf Wunsch mit Fotos und geschätzter Arbeitszeit. Das Büro
+ * bekommt einen Push und macht daraus eine Zusatzarbeit für den Kunden (src/lib/zusatz).
+ */
 export async function meldungAnlegen(terminId: string, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {
   return sicher(fd, async () => {
     const b = await benutzerMitRecht("werkstatt");
@@ -744,8 +754,22 @@ export async function meldungAnlegen(terminId: string, _v: Ergebnis, fd: FormDat
     if (!inhalt) return { status: "fehler", meldung: art === "teil" ? "Welches Teil wird gebraucht?" : "Was ist aufgefallen?" };
     const menge = art === "teil" ? Math.min(Math.max(zahl(fd, "menge") ?? 1, 0.01), 9999) : 1;
     const dringend = ja(fd, "dringend");
-    const { error } = await dbRoh().from("auftrag_meldungen").insert({ termin_id: terminId, profil_id: b.id, art, text: inhalt, menge, dringend });
+    const stundenZahl = zahl(fd, "stunden");
+    if (stundenZahl !== null && (stundenZahl <= 0 || stundenZahl > 100)) return { status: "fehler", meldung: "Bitte die geschätzten Stunden prüfen, z. B. 1,5." };
+    const fotos = fd.getAll("foto").map(String).filter((p) => FOTO_PFAD.test(p)).slice(0, 12);
+    const { data: neue, error } = await dbRoh()
+      .from("auftrag_meldungen")
+      .insert({ termin_id: terminId, profil_id: b.id, art, text: inhalt, menge, dringend, ...(stundenZahl && { minuten: Math.max(1, Math.round(stundenZahl * 60)) }) })
+      .select("id")
+      .single();
     if (error) throw new DbFehler(error, { tabelle: "auftrag_meldungen" });
+    if (fotos.length) {
+      const zeilen = fotos.map((pfad) => ({ termin_id: terminId, pfad, erstellt_von: b.id }));
+      const { error: fotoFehler } = await dbRoh().from("termin_fotos").insert(zeilen.map((z) => ({ ...z, art: "mangel", meldung_id: neue.id })));
+      // Ohne die Migration 20261223100000 fehlen Spalte und Art: Das Foto hängt dann nur am Auftrag
+      if (fotoFehler && ["23514", "42703", "PGRST204"].includes(fotoFehler.code)) await db().from("termin_fotos").insert(zeilen);
+      else if (fotoFehler) throw new DbFehler(fotoFehler, { tabelle: "termin_fotos" });
+    }
     const t = await terminLaden(terminId);
     const wer = b.name || b.email;
     await Promise.all([

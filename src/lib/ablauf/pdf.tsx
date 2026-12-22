@@ -1,25 +1,15 @@
 import "server-only";
-import path from "node:path";
-import { Document, Font, Image, Line, Page, renderToBuffer, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
+import { Document, Image, Line, Page, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
 import QRCode from "qrcode";
 import { ENV } from "../env";
 import { datum, datumLangText, zeit } from "../format";
+import { pdfPuffer } from "../pdf-schrift";
 import { type BlattSeite, KASTEN, KUERZEL_X, LINKS, MARKE, MARKEN, NOTIZ_ABSTAND, NOTIZ_ZEILEN, QR, qrInhalt, RECHTS, SEITE, START_Y, TEXT_X, umbrechen, ZEILE } from "./blatt";
 
 /**
  * Ausdruck eines Ablaufplans. Alles steht an festen Stellen aus `blatt.ts` (in mm), nichts fließt: Nur so liegen
  * die Kästen im Scan genau dort, wo das gespeicherte Layout sie erwartet.
  */
-
-const wurzel = process.cwd();
-Font.register({
-  family: "Barlow",
-  fonts: [
-    { src: path.join(wurzel, "src/fonts/barlow-400.ttf"), fontWeight: 400 },
-    { src: path.join(wurzel, "src/fonts/barlow-600.ttf"), fontWeight: 600 },
-  ],
-});
-Font.registerHyphenationCallback((wort) => [wort]);
 
 const mm = (x: number) => x * 2.8346;
 const tinte = "#141414";
@@ -60,7 +50,7 @@ export async function ablaufPdf(druckId: string, kopf: DruckKopf, seiten: BlattS
       .join(" · "),
   ].filter(Boolean);
 
-  return renderToBuffer(
+  return pdfPuffer(
     <Document title={`Ablaufplan ${kopf.nummer}`} author="FLC Automotive">
       {seiten.map((seite, i) => (
         <Page key={seite.nummer} size="A4" style={s.seite}>

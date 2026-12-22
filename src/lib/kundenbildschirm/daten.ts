@@ -11,6 +11,7 @@ import { TerminFehler } from "../termine";
 import { berlin, berlinDatum, plusTage, ZONE } from "../zeit";
 import type { Sprache, TextSchluessel } from "./texte";
 import { type Stamm, STAMMFELDER, stammVerdecken, stammZusammenfuehren } from "./verdecken";
+import { freigegebenBis } from "../auftrag-regeln";
 
 /**
  * Kundenbildschirm: Kunden tragen ihre Daten selbst ein und unterschreiben den Werkstattauftrag. Das Gerät
@@ -355,7 +356,7 @@ export async function bildschirmAuftrag(terminId: string): Promise<BildschirmAuf
     netto: s.netto,
     steuer: s.steuer,
     brutto: s.brutto,
-    kostengrenze: t.auftrag_kostengrenze_cent ?? null,
+    kostengrenze: freigegebenBis(t),
   };
 }
 

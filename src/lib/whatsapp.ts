@@ -16,6 +16,7 @@ export type WhatsappVorlage =
   | "erinnerung"
   | "freigabe"
   | "kostengrenze"
+  | "zusatz"
   | "rueckfrage"
   | "fertig"
   | "bewertung"
@@ -34,6 +35,7 @@ export const WHATSAPP_VORLAGEN: { schluessel: WhatsappVorlage; titel: string; wa
   { schluessel: "erinnerung", titel: "Erinnerung", wann: "Bestätigter Termin morgen oder heute, noch nicht begonnen" },
   { schluessel: "freigabe", titel: "Auftrag freigeben", wann: "Werkstattauftrag zur Freigabe beim Kunden" },
   { schluessel: "kostengrenze", titel: "Kostengrenze überschritten", wann: "Auftrag liegt über der Kostengrenze" },
+  { schluessel: "zusatz", titel: "Zusatzarbeiten freigeben", wann: "Zusatzarbeiten liegen beim Kunden, Knopf am Werkstattauftrag" },
   { schluessel: "rueckfrage", titel: "Rückfrage zum Fahrzeug", wann: "Auto steht in der Werkstatt" },
   { schluessel: "fertig", titel: "Auto fertig", wann: "Auftrag fertig gemeldet oder am Tag des Termins erledigt" },
   { schluessel: "bewertung", titel: "Bitte um Bewertung", wann: "Erledigt, ab dem Tag nach dem Termin" },
@@ -54,6 +56,7 @@ export const WHATSAPP_STANDARD: Record<WhatsappVorlage, string> = {
   freigabe: "Hallo {name}, der Werkstattauftrag für Ihr Fahrzeug {fahrzeug} ist vorbereitet. Bitte geben Sie ihn hier frei, dann legen wir los: {link}",
   kostengrenze:
     "Hallo {name}, an Ihrem Fahrzeug {fahrzeug} ist mehr zu tun als gedacht. Damit läge der Auftrag bei {betrag}, über der vereinbarten Grenze von {grenze}. Sollen wir das machen? Bei Fragen erreichen Sie uns unter {telefon}.",
+  zusatz: "Hallo {name}, an Ihrem Fahrzeug {fahrzeug} ist uns noch etwas aufgefallen: {arbeiten}. Alles zusammen würde {betrag} kosten. Hier sehen Sie Fotos und Preise und können jede Arbeit einzeln freigeben oder ablehnen: {link}",
   rueckfrage: "Hallo {name}, kurze Rückfrage zu Ihrem Fahrzeug {fahrzeug}: ",
   fertig: "Hallo {name}, Ihr Fahrzeug {fahrzeug} ist fertig und kann abgeholt werden.\n\nViele Grüße\n{firma}",
   bewertung: "Hallo {name}, danke für Ihren Besuch! Wenn Sie zufrieden waren, freuen wir uns sehr über eine kurze Bewertung: {bewertung}",
@@ -93,6 +96,7 @@ export const WHATSAPP_PLATZHALTER: [string, string][] = [
   ["nummer", "Nummer von Kostenvoranschlag oder Rechnung"],
   ["betrag", "Betrag (Auftrag, Kostenvoranschlag, offener Rechnungsbetrag)"],
   ["grenze", "Kostengrenze des Auftrags"],
+  ["arbeiten", "Zusatzarbeiten, um die es geht"],
   ["bis", "Zahlbar bis"],
   ["adresse", "Adresse der Werkstatt"],
   ["telefon", "Telefon der Werkstatt"],

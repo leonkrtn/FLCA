@@ -89,11 +89,47 @@ export function Uebernehmen({ id }: { id: string }) {
   );
 }
 
-/** Befund melden oder Teil anfordern: geht als Push ans Büro. */
+/** Lädt ein Foto direkt in den privaten Speicher. Gibt den Pfad zurück oder die Meldung, warum es nicht ging. */
+async function fotoLaden(f: File): Promise<{ pfad: string } | { meldung: string }> {
+  const a = await uploadAdresse("auftragsfotos", "auftraege", f.type || "image/jpeg");
+  if (!a.ok) return { meldung: a.meldung };
+  const body = new FormData();
+  body.append("cacheControl", "3600");
+  body.append("", f);
+  const res = await fetch(a.url, { method: "PUT", body }).catch(() => null);
+  return res?.ok ? { pfad: a.pfad } : { meldung: "Upload fehlgeschlagen. Bitte noch einmal versuchen." };
+}
+
+/**
+ * Befund melden oder Teil anfordern: geht als Push ans Büro. Fotos laden sofort hoch, damit das Absenden nicht wartet;
+ * mit der Meldung gehen nur ihre Pfade mit.
+ */
 export function MeldungFormular({ id }: { id: string }) {
   const [art, setArt] = useState<"befund" | "teil">("befund");
+  const [fotos, setFotos] = useState<{ pfad: string; bild: string }[]>([]);
+  const [hinweis, setHinweis] = useState("");
+  const [laedt, setLaedt] = useState(false);
+  async function dazu(dateien: FileList | null) {
+    if (!dateien?.length) return;
+    setLaedt(true);
+    setHinweis("");
+    for (const f of [...dateien].slice(0, 12)) {
+      const r = await fotoLaden(f);
+      if ("meldung" in r) setHinweis(r.meldung);
+      else setFotos((x) => [...x, { pfad: r.pfad, bild: URL.createObjectURL(f) }]);
+    }
+    setLaedt(false);
+  }
+  const senden = async (v: Ergebnis, fd: FormData) => {
+    const e = await meldungAnlegen(id, v, fd);
+    if (e.status === "ok") setFotos([]);
+    return e;
+  };
   return (
-    <Formular aktion={meldungAnlegen.bind(null, id)} zuruecksetzen className="grid gap-3">
+    <Formular aktion={senden} zuruecksetzen className="grid gap-3">
+      {fotos.map((f) => (
+        <input key={f.pfad} type="hidden" name="foto" value={f.pfad} />
+      ))}
       <input type="hidden" name="art" value={art} />
       <div className="grid grid-cols-2 gap-1 rounded-sm bg-boden p-1" role="radiogroup" aria-label="Art der Meldung">
         {(
@@ -124,31 +160,58 @@ export function MeldungFormular({ id }: { id: string }) {
             <span className="label">Menge</span>
             <input name="menge" inputMode="decimal" defaultValue="1" className="feld" />
           </label>
-        ) : null}
+        ) : (
+          <label className="block w-36">
+            <span className="label">Stunden, geschätzt</span>
+            <input name="stunden" inputMode="decimal" className="feld" placeholder="z. B. 1,5" />
+          </label>
+        )}
         <label className="flex min-h-12 cursor-pointer items-center gap-3">
           <input type="checkbox" name="dringend" className="size-5 accent-tinte" />
           <span className="font-semibold">Dringend</span>
         </label>
       </div>
+      {fotos.length ? (
+        <div className="grid grid-cols-4 gap-1">
+          {fotos.map((f, i) => (
+            <button key={f.pfad} type="button" onClick={() => setFotos((x) => x.filter((y) => y !== f))} className="relative aspect-square overflow-hidden rounded-sm bg-boden" aria-label={`Foto ${i + 1} entfernen`}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- Vorschau aus der Kamera */}
+              <img src={f.bild} alt="" className="size-full object-cover" />
+              <span className="absolute inset-x-0 bottom-0 bg-graphit/75 py-0.5 text-center text-xs text-weiss">Entfernen</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <label className="knopf knopf-rahmen cursor-pointer">
+        <Kamera /> {laedt ? "Wird hochgeladen …" : fotos.length ? "Weiteres Foto" : "Foto dazu"}
+        <input
+          type="file"
+          accept="image/*"
+          capture="environment"
+          disabled={laedt}
+          className="sr-only"
+          onChange={(e) => {
+            void dazu(e.target.files);
+            // Sonst löst dasselbe Foto beim zweiten Mal nichts aus
+            e.target.value = "";
+          }}
+        />
+      </label>
+      {hinweis ? <p className="text-sm text-rot">{hinweis}</p> : null}
       <Senden vorab="Gesendet">{art === "teil" ? "Teil anfordern" : "Befund senden"}</Senden>
     </Formular>
   );
 }
 
-/** Foto vom Fahrzeug aus der Kamera, direkt in den privaten Speicher. `art`: Arbeit oder Vorschaden bei der Annahme. */
-export function FotoKnopf({ id, art = "arbeit", text = "Foto aufnehmen" }: { id: string; art?: "arbeit" | "vorschaden"; text?: string }) {
+/** Foto vom Fahrzeug aus der Kamera, direkt in den privaten Speicher. `art`: Arbeit, vorher/nachher oder Vorschaden bei der Annahme. */
+export function FotoKnopf({ id, art = "arbeit", text = "Foto aufnehmen" }: { id: string; art?: "arbeit" | "vorschaden" | "vorher" | "nachher"; text?: string }) {
   const [foto, setFoto] = useState("");
   async function hochladen(f: File | undefined) {
     if (!f) return;
     setFoto("Wird hochgeladen …");
-    const a = await uploadAdresse("auftragsfotos", "auftraege", f.type || "image/jpeg");
-    if (!a.ok) return setFoto(a.meldung);
-    const body = new FormData();
-    body.append("cacheControl", "3600");
-    body.append("", f);
-    const res = await fetch(a.url, { method: "PUT", body }).catch(() => null);
-    if (!res?.ok) return setFoto("Upload fehlgeschlagen.");
-    const e = await fotoHinzufuegen(id, a.pfad, art);
+    const r = await fotoLaden(f);
+    if ("meldung" in r) return setFoto(r.meldung);
+    const e = await fotoHinzufuegen(id, r.pfad, art);
     setFoto(e.meldung ?? "");
   }
   return (

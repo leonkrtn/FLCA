@@ -16,9 +16,7 @@ export default async function AblaufListe({ searchParams }: { searchParams: Prom
   await benutzerMitRecht("termine");
   const { ansicht: a = "offen", q = "" } = await searchParams;
   const ansicht = (a in ANSICHTEN ? a : "offen") as keyof typeof ANSICHTEN;
-  const { plaene, unmigriert } = await plaeneListe(ansicht);
-  const s = q.toLowerCase();
-  const liste = s ? plaene.filter((p) => [planNummer(p), p.titel, p.termin?.fahrzeug?.kennzeichen, p.termin?.kunde?.name, personName(p)].some((x) => x?.toLowerCase().includes(s))) : plaene;
+  const { plaene: liste, unmigriert } = await plaeneListe(ansicht, q.trim());
 
   return (
     <>
