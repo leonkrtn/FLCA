@@ -1,9 +1,10 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { einstellungen } from "@/lib/einstellungen";
 import { KONFIGURIERT } from "@/lib/env";
 import { db } from "@/lib/supabase/admin";
 import { aktuellesKonto } from "@/lib/konto/sitzung";
 import { kvPerToken } from "@/lib/rechnung/kostenvoranschlaege";
-import { bedarfAusPositionen, freieTermine, gesamtDauer, istGeplant, leistungIdsVon, MAX_LEISTUNGEN, terminLaden, terminLeistungen } from "@/lib/termine";
+import { bedarfAusPositionen, freieTermine, gesamtDauer, istGeplant, verschiebeBedarf, MAX_LEISTUNGEN, terminLaden } from "@/lib/termine";
 import { istDatum } from "@/lib/zeit";
 
 /**
@@ -26,10 +27,9 @@ export async function GET(request: NextRequest) {
     const konto = await aktuellesKonto();
     const t = konto && /^[0-9a-f-]{36}$/.test(terminId) ? await terminLaden(terminId) : null;
     if (!t || !konto || t.kunde?.id !== konto.kunde.id || !istGeplant(t)) return NextResponse.json({ fehler: "Nicht gefunden" }, { status: 404 });
-    const leistungen = await terminLeistungen(leistungIdsVon(t));
-    // Ohne Leistungen aus der Preisliste zählt die bisherige Dauer des Termins
-    const dauer = leistungen.length ? gesamtDauer(leistungen) : Math.round((new Date(t.ende).getTime() - new Date(t.beginn).getTime()) / 60000);
-    return NextResponse.json({ tage: await freieTermine({ dauer_min: dauer, ids: leistungen.map((l) => l.id) }, von, tage) }, { headers: { "cache-control": "no-store" } });
+    const e = await einstellungen();
+    const tageNeu = await freieTermine(await verschiebeBedarf(t, e), von, tage, e, t.id);
+    return NextResponse.json({ tage: tageNeu }, { headers: { "cache-control": "no-store" } });
   }
 
   if (kvToken) {

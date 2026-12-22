@@ -8,6 +8,8 @@ import { mailPruefen, Warnung } from "../systemcheck/regeln";
 import { testmodus } from "./testmodus";
 
 export type Mail = {
+  /** Automatische Wiederholungen verwaltet der Takt. */
+  schluessel?: string;
   an: string | string[];
   betreff: string;
   /** Nur Mails aus dem Postfach (Editor) haben HTML; automatische Mails gehen als reiner Text */
@@ -46,7 +48,7 @@ const resend: Mailer = {
         text: mail.text,
         replyTo: mail.antwortAn,
         attachments: mail.anhaenge?.map((a) => ({ filename: a.dateiname, content: a.inhalt, contentType: a.typ })),
-      });
+      }, mail.schluessel ? { idempotencyKey: mail.schluessel } : undefined);
       if (error) {
         await fehlerMelden(new Error(`Resend: ${error.message}`), "E-Mail senden");
         return { ok: false, fehler: error.message };
@@ -115,7 +117,7 @@ const probe: Mailer = {
 const mitAblage: Mailer = {
   async senden(mail) {
     const ergebnis = await resend.senden(mail);
-    if (!mail.abgelegt) {
+    if (!mail.abgelegt && (ergebnis.ok || !mail.schluessel)) {
       // Dynamisch, weil das Postfach selbst über diese Datei sendet
       await weich(async () => (await import("../mail/postfach")).versandAblegen(mail, ergebnis), undefined, "Gesendete Mail ablegen");
     }

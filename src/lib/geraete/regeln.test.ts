@@ -3,6 +3,7 @@ import {
   ausfallVon,
   erStand,
   erSummen,
+  kontenMitSteuer,
   type FaelligGeraet,
   faelligkeiten,
   geraetStatus,
@@ -234,4 +235,13 @@ describe("rechnungsnummerSchluessel", () => {
     expect(rechnungsnummerSchluessel("4711")).not.toBe(rechnungsnummerSchluessel("4712"));
     expect(rechnungsnummerSchluessel(" - ")).toBe("");
   });
+});
+
+it("verteilt die Belegsteuer ohne Centdifferenz auf mehrere Konten", () => {
+  const posten = [1003, 1003].map((netto, i) => ({ konto: String(i), netto, satz: 19 }));
+  expect(kontenMitSteuer(posten).reduce((summe, p) => summe + p.brutto, 0)).toBe(2387);
+  const gemischt = [...posten, { konto: "3", netto: -720, satz: 19 }, { konto: "4", netto: 404, satz: 7 }];
+  const beleg = erSummen(gemischt.map((g) => ({ netto_cent: g.netto, mwst_satz: g.satz })));
+  expect(kontenMitSteuer(gemischt).reduce((summe, p) => summe + p.brutto, 0)).toBe(beleg.brutto);
+  expect(kontenMitSteuer(gemischt)).toEqual(kontenMitSteuer([...gemischt].reverse()));
 });

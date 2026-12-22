@@ -68,3 +68,16 @@ export function freieSlots(p: SlotParameter): Slot[] {
   }
   return slots;
 }
+
+/** Arbeitszeit eines bestehenden Termins ohne eingeschlossene Pausen.
+ * Außerhalb des Plans darf das Büro weiterhin eigene Zeiten vergeben. */
+export function dauerOhnePausen(fenster: Fenster[], start: number, ende: number): number {
+  const bereiche = [...fenster].sort(([a], [b]) => a.localeCompare(b));
+  let dauer = ende - start;
+  for (let i = 1; i < bereiche.length; i++) {
+    const von = minuten(bereiche[i - 1][1]);
+    const bis = minuten(bereiche[i][0]);
+    if (start < von && ende > bis) dauer -= Math.max(0, bis - von);
+  }
+  return dauer;
+}

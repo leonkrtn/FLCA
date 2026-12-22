@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Fenster } from "./einstellungen";
-import { arbeitsende, belegungMax, freieSlots } from "./slots";
+import { dauerOhnePausen, arbeitsende, belegungMax, freieSlots } from "./slots";
 import { berlin, berlinUhrzeit } from "./zeit";
 
 const werktag: Fenster[] = [["08:30", "13:00"], ["14:00", "18:00"]];
@@ -63,4 +63,12 @@ describe("freieSlots", () => {
     const slots = freieSlots({ ...basis, fruehestens: berlin("2026-12-01", "15:00") });
     expect(berlinUhrzeit(slots[0].beginn)).toBe("15:00");
   });
+});
+
+it("behält beim Verschieben über Mittag die Arbeitsdauer bei", () => {
+  const dauer = dauerOhnePausen(werktag, 600, 660);
+  const ende = arbeitsende(werktag, 750, dauer)!;
+  expect(ende).toBe(870);
+  expect(dauerOhnePausen(werktag, 750, ende)).toBe(60);
+  expect(arbeitsende(werktag, 900, dauerOhnePausen(werktag, 750, ende))).toBe(960);
 });

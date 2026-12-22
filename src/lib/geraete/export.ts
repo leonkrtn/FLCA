@@ -1,11 +1,12 @@
 import "server-only";
+import { alle } from "../supabase/seiten";
 import { zipSync } from "fflate";
 import { einstellungen, type Einstellungen } from "../einstellungen";
 import { type Buchung, buchungsstapel } from "../rechnung/datev";
 import { db } from "../supabase/admin";
 import { afaArt, type SpiegelZeile, spiegelSumme, spiegelZeile } from "./afa";
 import { anlageVon, type Eingangsrechnung, einrichtung, erNummer, type ErPositionZeile, type Geraet, type Kategorie } from "./daten";
-import type { Kostenart } from "./regeln";
+import { kontenMitSteuer, type Kostenart } from "./regeln";
 
 /**
  * Exporte für den Steuerberater: Eingangsrechnungen als DATEV-Buchungsstapel (mit PDFs), Abschreibungen eines
@@ -35,12 +36,11 @@ type ErMit = Eingangsrechnung & { partner: { name: string; kreditor_nr: string }
 export async function eingangBuchungen(von: string, bis: string, e?: Einstellungen): Promise<{ buchungen: Buchung[]; rechnungen: ErMit[] }> {
   const einst = e ?? (await einstellungen());
   const k = einst.geraete.konten;
-  const [{ data: r }, { data: z }, { kategorien }] = await Promise.all([
-    db().from("eingangsrechnungen").select("*, partner:partner(name, kreditor_nr), positionen:eingangsrechnung_positionen(*)").gte("rechnungsdatum", von).lt("rechnungsdatum", bis).order("rechnungsdatum"),
-    db().from("eingangsrechnungen").select("*, partner:partner(name, kreditor_nr)").gte("bezahlt_am", von).lt("bezahlt_am", bis).order("bezahlt_am"),
+  const [rechnungen, z, { kategorien }] = await Promise.all([
+    alle<ErMit>((ab, ende) => db().from("eingangsrechnungen").select("*, partner:partner(name, kreditor_nr), positionen:eingangsrechnung_positionen(*)").gte("rechnungsdatum", von).lt("rechnungsdatum", bis).order("rechnungsdatum").order("id").range(ab, ende)),
+    alle<ErMit>((ab, ende) => db().from("eingangsrechnungen").select("*, partner:partner(name, kreditor_nr)").gte("bezahlt_am", von).lt("bezahlt_am", bis).order("bezahlt_am").order("id").range(ab, ende)),
     einrichtung(),
   ]);
-  const rechnungen = (r ?? []) as ErMit[];
   const gids = [...new Set(rechnungen.flatMap((x) => x.positionen.map((p) => p.geraet_id)).filter((x): x is string => Boolean(x)))];
   const { data: g } = gids.length ? await db().from("geraete").select("*").in("id", gids) : { data: [] };
   const geraete = new Map(((g ?? []) as Geraet[]).map((x) => [x.id, x]));
@@ -58,13 +58,12 @@ export async function eingangBuchungen(von: string, bis: string, e?: Einstellung
       alt.netto += Number(p.netto_cent);
       gruppen.set(schl, alt);
     }
-    for (const gr of gruppen.values()) {
-      const brutto = gr.netto + Math.round((gr.netto * gr.satz) / 100);
+    for (const { brutto, ...gr } of kontenMitSteuer([...gruppen.values()])) {
       if (!brutto) continue;
       buchungen.push({ cent: brutto, konto: gr.konto, gegenkonto: kreditor, bu: bu(gr.satz), datum: x.rechnungsdatum, beleg: x.rechnungsnummer || erNummer(x.nummer), beleg2: erNummer(x.nummer), text: name });
     }
   }
-  for (const x of (z ?? []) as ErMit[]) {
+  for (const x of z) {
     if (!x.summe_brutto_cent) continue;
     buchungen.push({
       cent: x.summe_brutto_cent,
@@ -94,8 +93,9 @@ export async function eingangDateien(monat: string, e?: Einstellungen): Promise<
   };
   for (const x of rechnungen) {
     if (!x.pdf_pfad) continue;
-    const { data } = await db().storage.from("geraete").download(x.pdf_pfad);
-    if (data) dateien[`Eingangsrechnungen/${dateiname(x)}`] = new Uint8Array(await data.arrayBuffer());
+    const { data, error } = await db().storage.from("geraete").download(x.pdf_pfad);
+    if (error || !data) throw error ?? new Error("Beleg fehlt.");
+    dateien[`Eingangsrechnungen/${dateiname(x)}`] = new Uint8Array(await data.arrayBuffer());
   }
   return { dateien, anzahl: rechnungen.length };
 }

@@ -122,7 +122,10 @@ export async function bezahlenStarten(token: string, art: "anzahlung" | "voll", 
     abbruch: zahlungLink(z),
     ablaufMin: z.faellig_bis ? Math.floor((new Date(z.faellig_bis).getTime() - Date.now()) / 60000) : 24 * 60,
   });
-  await db().from("zahlungen").update({ sitzung_id: seite.id, art: voll ? "voll" : "anzahlung", betrag_cent: betrag }).eq("id", z.id).eq("status", "offen");
+  // Eine spätere Auswahl darf den früheren Checkout nicht umdeuten.
+  await db().from("zahlung_sitzungen").upsert({
+    zahlung_id: z.id, sitzung_id: seite.id, art: voll ? "voll" : "anzahlung", betrag_cent: betrag,
+  }, { onConflict: "sitzung_id", ignoreDuplicates: true });
   if (voll) await verlauf("termin", t.id, "Vorauszahlung: Kunde verlangt ausdrücklich den Beginn vor Ablauf der Widerrufsfrist", null);
   return seite.url;
 }
@@ -133,26 +136,26 @@ export async function bezahlenStarten(token: string, art: "anzahlung" | "voll", 
  */
 export async function zahlungsEreignis(ev: ZahlungsEreignis): Promise<void> {
   if (ev.art !== "bezahlt" || !/^[0-9a-f-]{36}$/.test(ev.ref)) return;
-  const { data: z } = await db().from("zahlungen").select("*").eq("id", ev.ref).maybeSingle();
-  if (!z) return;
-  const zahlung = z as Zahlung;
-  if (zahlung.status === "offen") {
-    const { data } = await db()
-      .from("zahlungen")
-      .update({ status: "bezahlt", bezahlt_am: new Date().toISOString(), zahlung_ref: ev.zahlungRef, betrag_cent: ev.betragCent || zahlung.betrag_cent, sitzung_id: ev.sitzung })
-      .eq("id", zahlung.id)
-      .eq("status", "offen")
-      .select("id");
-    if (!data?.length) return;
-    if (zahlung.termin_id) await verlauf("termin", zahlung.termin_id, `${euro(ev.betragCent)} online bezahlt`, null);
-    await melden("zahlung.eingegangen", { termin_id: zahlung.termin_id, kunde_id: zahlung.kunde_id, betrag_cent: ev.betragCent });
-    await weich(() => zahlungBestaetigen({ ...zahlung, betrag_cent: ev.betragCent || zahlung.betrag_cent }), undefined, "Zahlungsbestätigung an den Kunden");
+  const { data: aktion } = await db().rpc("zahlung_verbuchen", {
+    p_id: ev.ref, p_sitzung: ev.sitzung, p_ref: ev.zahlungRef, p_cent: ev.betragCent,
+  });
+  if (aktion === "bekannt") return;
+  const { data } = await db().from("zahlungen").select("*").eq("id", ev.ref).single();
+  const z = data as Zahlung;
+  if (aktion === "erstatten") {
+    // Zweite Zahlung oder abgelaufene Forderung. Den ersten Zahlungseingang nie überschreiben.
+    const dienst = zahlungsdienst();
+    if (!dienst) throw new ZahlungFehler("Zahlungsdienst für Erstattung fehlt.");
+    const ref = await dienst.erstatten(ev.zahlungRef, ev.betragCent, `rueckgabe-${ev.zahlungRef}`);
+    await db().from("zahlung_sitzungen").update({ erstattung_ref: ref }).eq("sitzung_id", ev.sitzung);
+    if (z.termin_id) await verlauf("termin", z.termin_id, `${euro(ev.betragCent)} erstattet (Forderung bereits erledigt)`, null);
+    await melden("zahlung.erstattet", { termin_id: z.termin_id, kunde_id: z.kunde_id, betrag_cent: ev.betragCent });
     return;
   }
-  if (zahlung.status === "verfallen" && !zahlung.zahlung_ref) {
-    await db().from("zahlungen").update({ status: "bezahlt", zahlung_ref: ev.zahlungRef, betrag_cent: ev.betragCent, bezahlt_am: new Date().toISOString() }).eq("id", zahlung.id);
-    await erstatten({ ...zahlung, status: "bezahlt", zahlung_ref: ev.zahlungRef, betrag_cent: ev.betragCent }, "Bezahlt nach Ablauf der Frist");
-  }
+  if (aktion !== "voll" && aktion !== "anzahlung") throw new ZahlungFehler("Unbekanntes Buchungsergebnis.");
+  if (z.termin_id) await verlauf("termin", z.termin_id, `${euro(ev.betragCent)} online bezahlt`, null);
+  await melden("zahlung.eingegangen", { termin_id: z.termin_id, kunde_id: z.kunde_id, betrag_cent: ev.betragCent });
+  await weich(() => zahlungBestaetigen({ ...z, art: aktion, betrag_cent: ev.betragCent }), undefined, "Zahlungsbestätigung an den Kunden");
 }
 
 /**
