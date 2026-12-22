@@ -108,11 +108,11 @@ export type Einstellungen = {
     einleitung: string;
     fusstext: string;
   };
-  /** Ein- bzw. Ausstempeln in der Team-App nur in der Nähe der Werkstatt (Standort des Handys) */
+  /** Einstempeln in der Team-App nur in der Nähe der Werkstatt, Ausstempeln von weiter weg mit Bestätigung (Standort des Handys) */
   standort: {
     /** Einstempeln nur vor Ort */
     nurVorOrt: boolean;
-    /** Ausstempeln nur vor Ort (eigener Schalter: wer es vergisst, kann sonst von unterwegs nachholen) */
+    /** Ausstempeln außerhalb nur mit Bestätigung und Mitteilung an den Inhaber (eigener Schalter; aus = überall ohne Rückfrage) */
     ausNurVorOrt: boolean;
     lat: number | null;
     lng: number | null;

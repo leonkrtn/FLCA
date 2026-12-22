@@ -47,9 +47,18 @@ export async function zeitStarten(terminId: string, profil: string): Promise<voi
   await db().from("auftrag_zeiten").insert({ termin_id: terminId, profil_id: profil });
 }
 
-/** Laufende Auftragszeit der Person stoppen (optional nur, wenn sie zu diesem Termin gehört). */
-export async function zeitStoppen(profil: string, terminId?: string): Promise<void> {
-  let q = db().from("auftrag_zeiten").update({ ende: new Date().toISOString() }).eq("profil_id", profil).is("ende", null);
+/**
+ * Laufende Auftragszeit der Person stoppen (optional nur, wenn sie zu diesem Termin gehört). `bis`: rückwirkend,
+ * wenn beim Ausstempeln eine frühere Uhrzeit angegeben wurde; nie vor dem Start der Uhr (Prüfung in der Tabelle).
+ */
+export async function zeitStoppen(profil: string, terminId?: string, bis?: Date): Promise<void> {
+  let ende = new Date();
+  if (bis) {
+    const laufend = await laufendeZeit(profil);
+    if (!laufend) return;
+    ende = new Date(Math.max(bis.getTime(), new Date(laufend.beginn).getTime()));
+  }
+  let q = db().from("auftrag_zeiten").update({ ende: ende.toISOString() }).eq("profil_id", profil).is("ende", null);
   if (terminId) q = q.eq("termin_id", terminId);
   await q;
 }

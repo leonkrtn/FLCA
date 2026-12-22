@@ -46,6 +46,7 @@ export default async function Zeiten({ searchParams }: { searchParams: Promise<{
               <span className="text-right">{stunden(nettoMinuten(z))}</span>
             </div>
             {z.pause_minuten || z.pause_seit ? <p className="text-xs text-grau">ohne {z.pause_minuten ?? 0} min Pause{z.pause_seit ? " (Pause läuft)" : ""}</p> : null}
+            {z.notiz ? <p className="text-xs text-grau">{z.notiz}</p> : null}
           </Karte>
         ))}
       </div>

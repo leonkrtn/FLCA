@@ -129,7 +129,7 @@ export const teamOffen = cache(async (): Promise<{ antraege: number; ohneMitarbe
   return { antraege, ohneMitarbeiter };
 });
 
-export type TeamPerson = { id: string; name: string; telefon: string; stand: Anwesenheit; auftrag: { id: string; text: string } | null; termine: number };
+export type TeamPerson = { id: string; name: string; telefon: string; stand: Anwesenheit; auftrag: { id: string; text: string } | null; termine: number; /** Vermerk am letzten Zeiteintrag, etwa „außerhalb ausgestempelt“ */ vermerk: string };
 
 /**
  * Das Team heute (Werkstatt-App, Recht „team“): wer da ist, woran gerade gearbeitet wird, wie viele Termine anstehen.
@@ -167,11 +167,12 @@ export async function teamHeute(b: Pick<Benutzer, "id" | "rolle">, jetzt = new D
         stand: anwesenheit({ abw: abwesenheitAm(p, heute), fenster: arbeitsfenster(p, heute), stempel: eigene }, jetzt),
         auftrag: auftrag ? { id: auftrag.id, text: [auftrag.leistung_name, auftrag.fahrzeug?.kennzeichen].filter(Boolean).join(" · ") } : null,
         termine: (termine ?? []).filter((t) => t.zugewiesen_an === p.id).length,
+        vermerk: eigene?.at(-1)?.notiz ?? "",
       };
     })
     .filter((p) => p.zeigen)
     .sort((x, y) => rang[x.stand.gruppe] - rang[y.stand.gruppe] || x.name.localeCompare(y.name, "de"))
-    .map(({ id, name, telefon, stand, auftrag, termine }) => ({ id, name, telefon, stand, auftrag, termine }));
+    .map(({ id, name, telefon, stand, auftrag, termine, vermerk }) => ({ id, name, telefon, stand, auftrag, termine, vermerk }));
 }
 
 /** Planbar: Mitarbeiter immer, Inhaber und Büro nur, wenn die Werkstatt sie dazu schaltet. */

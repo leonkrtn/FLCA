@@ -32,10 +32,13 @@ export async function startNachricht(p: { name: string; email: string; telefon: 
   };
 }
 
-/** Zeile „Stempeln nur in der Werkstatt“ für die Startnachricht, je nachdem, welche Richtung geprüft wird. */
+/** Zeile zum Standort beim Stempeln für die Startnachricht, je nachdem, welche Richtung geprüft wird. */
 function standortHinweis(ein: boolean, aus: boolean): string {
   if (!ein && !aus) return "";
-  const was = ein && aus ? "Ein- und Ausstempeln" : ein ? "Einstempeln" : "Ausstempeln";
-  const wann = ein && aus ? "dabei jeweils" : `beim ${was}`;
-  return `- ${was} geht nur in der Werkstatt. Dafür prüft die App ${wann} einmal den Abstand zur Werkstatt. Gespeichert wird nur dieser Abstand, nie dein Standort, und es wird nicht laufend geortet. Versuchst du es von weiter weg, bekommt der Inhaber eine Mitteilung mit Name und Abstand.`;
+  const wann = ein && aus ? "Ein- und Ausstempeln jeweils" : ein ? "Einstempeln" : "Ausstempeln";
+  return [
+    `- ${ein ? "Einstempeln geht nur in der Werkstatt. " : ""}${aus ? "Ausstempeln geht auch von weiter weg, dann fragt die App nach und du kannst die Uhrzeit anpassen. " : ""}`,
+    `Dafür prüft die App beim ${wann} einmal den Abstand zur Werkstatt. Gespeichert wird nur dieser Abstand, nie dein Standort, und es wird nicht laufend geortet. `,
+    `Stempelst du von weiter weg, bekommt der Inhaber eine Mitteilung mit Name und Abstand${aus ? ", beim Ausstempeln auch mit der Uhrzeit" : ""}.`,
+  ].join("");
 }

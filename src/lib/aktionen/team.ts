@@ -14,6 +14,7 @@ import { einstellungen, einstellungenSpeichern, type Fenster } from "../einstell
 import { mailer } from "../services/email";
 import { pushSenden } from "../services/push";
 import { darf, darfPersonalVon, type Rolle } from "../rollen";
+import { ausstempelNotiz, feierabend, zeitpunkt } from "../ausstempeln";
 import { abstandM, abstandText, vorOrt } from "../standort";
 import { db, DbFehler, dbRoh } from "../supabase/admin";
 import { nachAbwesenheitUmverteilen, PlanungsWarnung, terminLaden, uebernehmen } from "../termine";
@@ -541,70 +542,94 @@ export async function standortSpeichern(_v: Ergebnis, fd: FormData): Promise<Erg
 }
 
 /**
- * Prüft, ob das Handy nah genug an der Werkstatt ist, wenn für diese Richtung „nur vor Ort“ gilt.
- * `abstand` ist null, wenn nicht geprüft wird; sonst der gemessene Abstand (beim Einstempeln gespeichert).
- * Von außerhalb bekommt der Inhaber eine Mitteilung, damit Versuche nicht unbemerkt bleiben.
+ * Wo das Handy beim Stempeln ist, falls für diese Richtung geprüft wird. `abstand` ist null, wenn nicht geprüft
+ * wird oder das Handy keinen Standort geschickt hat; `ausserhalb` heißt: geprüft und nicht nachweislich vor Ort.
  */
-async function ortPruefen(fd: FormData, b: Benutzer, art: "kommt" | "geht"): Promise<{ abstand: number | null } | { fehler: string }> {
+async function ortLesen(fd: FormData, art: "kommt" | "geht"): Promise<{ abstand: number | null; ausserhalb: boolean }> {
   const { standort } = await einstellungen();
   const gilt = art === "kommt" ? standort.nurVorOrt : standort.ausNurVorOrt;
-  if (!gilt || standort.lat === null || standort.lng === null) return { abstand: null };
-  const wort = art === "kommt" ? "Einstempeln" : "Ausstempeln";
+  if (!gilt || standort.lat === null || standort.lng === null) return { abstand: null, ausserhalb: false };
   const lat = koordinate(fd, "lat");
   const lng = koordinate(fd, "lng");
-  if (lat === null || lng === null) return { fehler: `Ohne Standort geht ${wort} nur in der Werkstatt. Bitte die Ortung für diese App erlauben.` };
+  if (lat === null || lng === null) return { abstand: null, ausserhalb: true };
   const abstand = abstandM({ lat, lng }, { lat: standort.lat, lng: standort.lng });
-  if (vorOrt(abstand, koordinate(fd, "genauigkeit") ?? 0, standort.radiusM)) return { abstand };
-  // Nach der Antwort, damit die Meldung am Handy nicht auf den Push wartet; gleicher tag je Person und Richtung,
-  // damit mehrfaches Tippen nur eine Mitteilung hinterlässt.
-  after(() =>
-    weich(
-      Promise.all([
-        pushSenden(
-          { rollen: ["inhaber"] },
-          {
-            titel: `${b.name || b.email} will außerhalb ${art === "kommt" ? "einstempeln" : "ausstempeln"}`,
-            text: `Etwa ${abstandText(abstand)} von der Werkstatt entfernt, ${berlinUhrzeit(new Date())} Uhr. ${wort} wurde gesperrt.`,
-            url: "/app/team",
-            thema: "team",
-            tag: `stempeln-ausserhalb-${art}-${b.id}`,
-          },
-        ),
-        melden("zeit.ausserhalb", { profil_id: b.id, art, abstand_m: abstand }),
-      ]),
-      undefined,
-      `${wort} außerhalb melden`,
-    ),
-  );
-  return { fehler: `${wort} geht nur in der Werkstatt. Du bist etwa ${abstandText(abstand)} entfernt.` };
+  return { abstand, ausserhalb: !vorOrt(abstand, koordinate(fd, "genauigkeit") ?? 0, standort.radiusM) };
 }
 
 /**
- * Stempeln: kommt/geht. Nur für Personen mit eingeschalteter Zeiterfassung. Ist „nur vor Ort“ für die
- * Richtung eingeschaltet, schickt das Handy seinen Standort mit und der Server entscheidet. Ausstempeln hat
- * einen eigenen Schalter: Ohne ihn geht es überall (wer es vergisst, kann es von unterwegs nachholen).
+ * Stempeln außerhalb der Werkstatt dem Inhaber mitteilen, damit es nicht unbemerkt bleibt. Nach der Antwort, damit
+ * die Meldung am Handy nicht auf den Push wartet; gleicher tag je Person und Richtung, damit mehrfaches Tippen nur
+ * eine Mitteilung hinterlässt.
+ */
+function ausserhalbMelden(b: Benutzer, art: "kommt" | "geht", nachricht: { titel: string; text: string }, daten: Record<string, unknown>) {
+  after(() =>
+    weich(
+      Promise.all([
+        pushSenden({ rollen: ["inhaber"] }, { ...nachricht, url: "/app/team", thema: "team", tag: `stempeln-ausserhalb-${art}-${b.id}` }),
+        melden("zeit.ausserhalb", { profil_id: b.id, art, ...daten }),
+      ]),
+      undefined,
+      `${art === "kommt" ? "Einstempeln" : "Ausstempeln"} außerhalb melden`,
+    ),
+  );
+}
+
+/**
+ * Stempeln: kommt/geht. Nur für Personen mit eingeschalteter Zeiterfassung. Wird für die Richtung der Ort geprüft,
+ * schickt das Handy seinen Standort mit und der Server entscheidet: Einstempeln ist von außerhalb gesperrt,
+ * Ausstempeln geht, aber nur bestätigt (`bestaetigt=ja`), mit anpassbarer Uhrzeit, Vermerk am Eintrag und Mitteilung
+ * an den Inhaber. Das gilt auch ohne Standort, sonst käme man mit gesperrter Ortung nicht aus der Zeiterfassung.
  */
 export async function stempeln(_v: Ergebnis, fd: FormData): Promise<Ergebnis> {
   return sicher(fd, async () => {
     const b = await benutzerMitRecht("werkstatt");
     if (!b.zeiterfassung) return { status: "fehler", meldung: "Für Sie ist keine Zeiterfassung eingeschaltet." };
     const { data: offen } = await db().from("zeiteintraege").select("*").eq("profil_id", b.id).is("ende", null).maybeSingle();
-    const ort = await ortPruefen(fd, b, offen ? "geht" : "kommt");
-    if ("fehler" in ort) return { status: "fehler", meldung: ort.fehler };
+    const bestaetigt = text(fd, "bestaetigt", 5) === "ja";
+    const name = b.name || b.email;
     if (offen) {
+      const ort = await ortLesen(fd, "geht");
+      if (ort.ausserhalb && !bestaetigt) return { status: "fehler", meldung: "Du bist nicht in der Werkstatt. Bitte die Seite neu laden und das Ausstempeln bestätigen." };
       const jetzt = new Date();
+      const f = bestaetigt ? feierabend({ beginn: new Date(offen.beginn), datum: text(fd, "datum", 10), uhr: text(fd, "uhrzeit", 5), jetzt }) : { ende: jetzt, angepasst: false };
+      if ("fehler" in f) return { status: "fehler", meldung: f.fehler };
       // Läuft noch eine Pause, endet sie mit dem Ausstempeln; eine laufende Auftragszeit auch.
-      const pause = offen.pause_seit ? { pause_minuten: (offen.pause_minuten ?? 0) + pausenMinuten(offen.pause_seit, jetzt), pause_seit: null } : {};
-      await db().from("zeiteintraege").update({ ende: jetzt.toISOString(), ...pause }).eq("id", offen.id);
-      await weich(zeitStoppen(b.id), undefined, "Auftragszeit beim Ausstempeln stoppen");
+      const pause = offen.pause_seit ? { pause_minuten: (offen.pause_minuten ?? 0) + pausenMinuten(offen.pause_seit, f.ende), pause_seit: null } : {};
+      const vermerk = bestaetigt ? { notiz: [offen.notiz, ausstempelNotiz(ort.abstand, f, jetzt)].filter(Boolean).join("; ") } : {};
+      await db().from("zeiteintraege").update({ ende: f.ende.toISOString(), ...pause, ...vermerk }).eq("id", offen.id);
+      await weich(zeitStoppen(b.id, undefined, f.ende), undefined, "Auftragszeit beim Ausstempeln stoppen");
       await melden("zeit.gestempelt", { profil_id: b.id, art: "geht", abstand_m: ort.abstand });
+      if (bestaetigt) {
+        const wo = ort.abstand === null ? "Ohne Standort" : `Etwa ${abstandText(ort.abstand)} von der Werkstatt entfernt`;
+        ausserhalbMelden(
+          b,
+          "geht",
+          {
+            titel: `${name} hat ${ort.abstand === null ? "ohne Standort" : "außerhalb"} ausgestempelt`,
+            text: f.angepasst ? `${wo}. Uhrzeit angepasst: Feierabend ${zeitpunkt(f.ende, jetzt)}, getippt um ${berlinUhrzeit(jetzt)} Uhr.` : `${wo}, ${berlinUhrzeit(f.ende)} Uhr.`,
+          },
+          { abstand_m: ort.abstand, ende: f.ende.toISOString(), angepasst: f.angepasst },
+        );
+      }
       neu();
-      return { status: "ok", meldung: "Ausgestempelt. Schönen Feierabend." };
+      return { status: "ok", meldung: bestaetigt ? `Ausgestempelt, Feierabend ${zeitpunkt(f.ende, jetzt)}.` : "Ausgestempelt. Schönen Feierabend." };
     }
-    const abstand = ort.abstand;
-    const { error } = await dbRoh().from("zeiteintraege").insert({ profil_id: b.id, beginn: new Date().toISOString(), ...(abstand !== null && { abstand_m: abstand }) });
+    // Zweiter Tipp auf „Ausstempeln“ im Fenster: Ohne diese Zeile würde er wieder einstempeln
+    if (bestaetigt) return { status: "fehler", meldung: "Du bist schon ausgestempelt." };
+    const ort = await ortLesen(fd, "kommt");
+    if (ort.ausserhalb) {
+      if (ort.abstand === null) return { status: "fehler", meldung: "Ohne Standort geht Einstempeln nur in der Werkstatt. Bitte die Ortung für diese App erlauben." };
+      ausserhalbMelden(
+        b,
+        "kommt",
+        { titel: `${name} will außerhalb einstempeln`, text: `Etwa ${abstandText(ort.abstand)} von der Werkstatt entfernt, ${berlinUhrzeit(new Date())} Uhr. Einstempeln wurde gesperrt.` },
+        { abstand_m: ort.abstand },
+      );
+      return { status: "fehler", meldung: `Einstempeln geht nur in der Werkstatt. Du bist etwa ${abstandText(ort.abstand)} entfernt.` };
+    }
+    const { error } = await dbRoh().from("zeiteintraege").insert({ profil_id: b.id, beginn: new Date().toISOString(), ...(ort.abstand !== null && { abstand_m: ort.abstand }) });
     if (error) return { status: "fehler", meldung: "Sie sind schon eingestempelt." };
-    await melden("zeit.gestempelt", { profil_id: b.id, art: "kommt", abstand_m: abstand });
+    await melden("zeit.gestempelt", { profil_id: b.id, art: "kommt", abstand_m: ort.abstand });
     neu();
     return { status: "ok", meldung: "Eingestempelt." };
   });
