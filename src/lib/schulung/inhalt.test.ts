@@ -66,6 +66,14 @@ describe("videoErkennen", () => {
     }
   });
 
+  it("Shorts sind Hochformat, alles andere Querformat", () => {
+    const short = videoErkennen("https://youtube.com/shorts/dQw4w9WgXcQ?feature=share");
+    expect(short?.hoch).toBe(true);
+    expect(short?.link).toBe("https://www.youtube.com/shorts/dQw4w9WgXcQ");
+    expect(videoErkennen("https://youtu.be/dQw4w9WgXcQ")?.hoch).toBe(false);
+    expect(videoErkennen("https://vimeo.com/123456789")?.hoch).toBe(false);
+  });
+
   it("YouTube mit Startzeit", () => {
     expect(videoErkennen("https://youtu.be/dQw4w9WgXcQ?t=1m30s")?.einbettung).toContain("start=90");
     expect(videoErkennen("https://youtu.be/dQw4w9WgXcQ?t=42")?.einbettung).toContain("start=42");

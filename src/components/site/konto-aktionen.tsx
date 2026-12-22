@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Absenden } from "@/components/admin/formular";
+import { useAntwortInsBild } from "@/components/site/ins-bild";
 import { ScheinUpload } from "@/components/site/schein-upload";
 import {
   abmelden,
@@ -18,10 +19,11 @@ import { type Ergebnis, LEER } from "@/lib/forms";
 
 /** Knöpfe und Formulare des Kundenkontos (Website-Stil, ohne die Formularhelfer der Verwaltung). */
 
-function Meldung({ e }: { e: Ergebnis }) {
+function Meldung({ e, id }: { e: Ergebnis; id?: string }) {
   if (!e.meldung) return null;
   return (
     <p
+      id={id}
       role={e.status === "fehler" ? "alert" : "status"}
       className={`w-full ${e.status === "fehler" ? "text-fehler" : "font-semibold"}`}
     >
@@ -132,6 +134,7 @@ function Verschieben({
     kontoTerminVerschieben.bind(null, terminId),
     LEER,
   );
+  useAntwortInsBild(zustand.status === "ok", laeuft, `verschoben-${terminId}`);
   const geladen = useRef(false);
 
   useEffect(() => {
@@ -155,7 +158,7 @@ function Verschieben({
       );
   }, [terminId]);
 
-  if (zustand.status === "ok") return <Meldung e={zustand} />;
+  if (zustand.status === "ok") return <Meldung id={`verschoben-${terminId}`} e={zustand} />;
   const tag = tage?.find((t) => t.datum === datum);
   return (
     <form action={aktion} className="grid w-full gap-4 rounded-md bg-boden p-4">
@@ -241,6 +244,7 @@ function Verschieben({
 export function FahrzeugAnlegen() {
   const [offen, setOffen] = useState(false);
   const [zustand, aktion, laeuft] = useActionState(kontoFahrzeugAnlegen, LEER);
+  useAntwortInsBild(zustand.status === "ok", laeuft, "fahrzeug-da");
   if (!offen) {
     return (
       <div className="grid gap-3">
@@ -257,7 +261,7 @@ export function FahrzeugAnlegen() {
   }
   if (zustand.status === "ok") {
     return (
-      <div className="grid gap-3">
+      <div id="fahrzeug-da" className="grid gap-3">
         <Meldung e={zustand} />
       </div>
     );

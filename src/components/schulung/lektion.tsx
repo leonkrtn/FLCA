@@ -23,7 +23,7 @@ export function LektionInhalt({ l, bilder, ohneTitel = false }: { l: LektionAnze
       {!ohneTitel ? <h1 className="schmal text-2xl leading-tight">{l.titel || "Ohne Titel"}</h1> : null}
       {dauer ? <p className="zahlen -mb-2 text-sm text-grau">{dauer}</p> : null}
       {l.kurz ? <p className="text-grau">{l.kurz}</p> : null}
-      {video ? <VideoRahmen einbettung={video.einbettung} titel={l.titel} /> : null}
+      {video ? <VideoRahmen einbettung={video.einbettung} titel={l.titel} hoch={video.hoch} /> : null}
       {l.sicherheit ? (
         <div role="note" className="border-l-4 border-rot bg-weiss px-4 py-3">
           <p className="text-sm font-semibold text-rot">Sicherheit</p>
@@ -45,10 +45,13 @@ export function LektionInhalt({ l, bilder, ohneTitel = false }: { l: LektionAnze
   );
 }
 
-/** 16:9, Breite der Spalte. Ohne Cookies vor dem Abspielen (youtube-nocookie, Vimeo mit dnt). */
-export function VideoRahmen({ einbettung, titel }: { einbettung: string; titel: string }) {
+/**
+ * 16:9 in der Breite der Spalte, Shorts 9:16 mittig und so hoch, dass das ganze Video auf den Bildschirm passt. Ohne Cookies vor dem
+ * Abspielen (youtube-nocookie, Vimeo mit dnt).
+ */
+export function VideoRahmen({ einbettung, titel, hoch = false }: { einbettung: string; titel: string; hoch?: boolean }) {
   return (
-    <div className="aspect-video w-full overflow-hidden rounded-lg bg-tinte">
+    <div className={`overflow-hidden rounded-lg bg-tinte ${hoch ? "mx-auto aspect-9/16 h-[min(70svh,38rem)] max-w-full" : "aspect-video w-full"}`}>
       <iframe
         src={einbettung}
         title={titel || "Video"}

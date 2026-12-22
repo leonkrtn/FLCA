@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { auftragOnlineErteilen } from "@/app/(site)/t/[token]/actions";
 import { LEER } from "@/lib/forms";
+import { useAntwortInsBild } from "@/components/site/ins-bild";
 import { ScheinUpload } from "@/components/site/schein-upload";
 
 /**
@@ -17,6 +18,7 @@ import { ScheinUpload } from "@/components/site/schein-upload";
  */
 export function AuftragErteilen({ token, name, scheinNoetig = false }: { token: string; name: string; scheinNoetig?: boolean }) {
   const [zustand, aktion, laeuft] = useActionState(auftragOnlineErteilen.bind(null, token), LEER);
+  useAntwortInsBild(zustand.status === "ok", laeuft, "auftrag");
   if (zustand.status === "ok") return <p className="text-lg font-semibold" role="status">{zustand.meldung}</p>;
   return (
     <form action={aktion} className="grid max-w-xl gap-4">

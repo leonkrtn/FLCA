@@ -109,12 +109,13 @@ export function klartext(text: string): string {
 // Video
 // ---------------------------------------------------------------------------
 
-export type Video = { anbieter: "youtube" | "vimeo"; einbettung: string; link: string };
+/** `hoch`: Hochformat (YouTube Shorts), der Rahmen ist dann 9:16 statt 16:9 */
+export type Video = { anbieter: "youtube" | "vimeo"; einbettung: string; link: string; hoch: boolean };
 
 /**
  * YouTube- oder Vimeo-Link in eine Adresse zum Einbetten. YouTube über youtube-nocookie.com (setzt erst beim
  * Abspielen Cookies), Vimeo mit dem Zugangsschlüssel nicht gelisteter Videos (`vimeo.com/123/abcdef`).
- * Andere Adressen gibt es nicht: null.
+ * Andere Adressen gibt es nicht: null. Ob ein Video hochkant ist, verrät nur der Link eines Shorts (`/shorts/`).
  */
 export function videoErkennen(eingabe: string | null | undefined): Video | null {
   if (!eingabe) return null;
@@ -139,10 +140,11 @@ export function videoErkennen(eingabe: string | null | undefined): Video | null 
             ? id11(teile[1])
             : null;
     if (!id) return null;
+    const hoch = teile[0] === "shorts";
     const start = sekunden(url.searchParams.get("t") ?? url.searchParams.get("start"));
     const parameter = new URLSearchParams({ rel: "0", modestbranding: "1", playsinline: "1" });
     if (start) parameter.set("start", String(start));
-    return { anbieter: "youtube", einbettung: `https://www.youtube-nocookie.com/embed/${id}?${parameter}`, link: `https://www.youtube.com/watch?v=${id}` };
+    return { anbieter: "youtube", einbettung: `https://www.youtube-nocookie.com/embed/${id}?${parameter}`, link: `https://www.youtube.com/${hoch ? "shorts/" : "watch?v="}${id}`, hoch };
   }
 
   if (host === "vimeo.com" || host === "player.vimeo.com") {
@@ -153,7 +155,7 @@ export function videoErkennen(eingabe: string | null | undefined): Video | null 
     const schluessel = url.searchParams.get("h") ?? (teile[i + 1] && /^[0-9a-f]{6,}$/i.test(teile[i + 1]) ? teile[i + 1] : null);
     const parameter = new URLSearchParams({ dnt: "1", playsinline: "1" });
     if (schluessel) parameter.set("h", schluessel);
-    return { anbieter: "vimeo", einbettung: `https://player.vimeo.com/video/${id}?${parameter}`, link: `https://vimeo.com/${id}${schluessel ? `/${schluessel}` : ""}` };
+    return { anbieter: "vimeo", einbettung: `https://player.vimeo.com/video/${id}?${parameter}`, link: `https://vimeo.com/${id}${schluessel ? `/${schluessel}` : ""}`, hoch: false };
   }
   return null;
 }

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { zusatzOnlineAntworten } from "@/app/(site)/t/[token]/actions";
+import { useAntwortInsBild } from "@/components/site/ins-bild";
 import { euro } from "@/lib/format";
 import { LEER } from "@/lib/forms";
 
@@ -16,6 +17,7 @@ export type ZusatzAngebot = { id: string; titel: string; beschreibung: string; z
  */
 export function ZusatzAntwort({ token, name, angebote }: { token: string; name: string; angebote: ZusatzAngebot[] }) {
   const [zustand, aktion, laeuft] = useActionState(zusatzOnlineAntworten.bind(null, token), LEER);
+  useAntwortInsBild(zustand.status === "ok", laeuft, "zusatz");
   const [wahl, setWahl] = useState<Record<string, "ja" | "nein">>({});
   const summe = angebote.reduce((s, a) => s + (wahl[a.id] === "ja" ? a.cent : 0), 0);
   const etwas = angebote.some((a) => wahl[a.id] === "ja");

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { kvTerminAnfragen } from "@/app/(site)/k/[token]/actions";
+import { useAntwortInsBild } from "@/components/site/ins-bild";
 import { LEER } from "@/lib/forms";
 
 /** slots: frei; anfragbar: belegt, aber anfragbar (Zusage oder Gegenvorschlag vom Betrieb) */
@@ -30,6 +31,7 @@ export function KvTerminWahl({ token }: { token: string }) {
   const [datum, setDatum] = useState<string | null>(null);
   const [uhrzeit, setUhrzeit] = useState<string | null>(null);
   const [zustand, aktion, sendet] = useActionState(kvTerminAnfragen.bind(null, token), LEER);
+  useAntwortInsBild(zustand.status === "ok", sendet, "stand");
   const anfrage = useRef(0);
 
   async function laden(von: string, anhaengen: boolean) {

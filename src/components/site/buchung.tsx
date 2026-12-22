@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { anfrageSenden } from "@/app/(site)/termin/actions";
 import { Haken } from "@/components/icons";
+import { useAntwortInsBild } from "@/components/site/ins-bild";
 import { ScheinUpload } from "@/components/site/schein-upload";
 import { kontoFuerBuchung, type KontoFuerBuchung } from "@/lib/aktionen/konto";
 import { FALLE, LEER } from "@/lib/forms";
@@ -105,6 +106,7 @@ export function Buchung({
   const [datum, setDatum] = useState<string | null>(null);
   const [uhrzeit, setUhrzeit] = useState<string | null>(null);
   const [zustand, aktion, sendet] = useActionState(anfrageSenden, LEER);
+  useAntwortInsBild(zustand.status === "ok", sendet, "anfrage-da");
   const start = useRef(0);
   // Jede Änderung der Auswahl lädt neu; ältere Antworten, die später ankommen, werden verworfen.
   const anfrage = useRef(0);
@@ -192,7 +194,7 @@ export function Buchung({
   if (zustand.status === "ok" && zustand.daten && !zustand.daten.spam) {
     const d = zustand.daten as { token: string; leistung: string; wann: string; email: string; frei?: boolean };
     return (
-      <div className="max-w-xl" role="status">
+      <div id="anfrage-da" className="max-w-xl" role="status">
         <div className="mb-6 flex size-14 items-center justify-center rounded-full bg-white/10 text-tinte ring-1 ring-linie">
           <Haken className="size-7" />
         </div>

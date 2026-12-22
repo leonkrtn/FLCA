@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { bewerben, uploadVorbereiten } from "@/app/(site)/karriere/actions";
 import { Haken } from "@/components/icons";
+import { useAntwortInsBild } from "@/components/site/ins-bild";
 import { FALLE, LEER } from "@/lib/forms";
 
 export function BewerbungsFormular({ stelle }: { stelle: string }) {
   const [zustand, aktion, sendet] = useActionState(bewerben, LEER);
+  useAntwortInsBild(zustand.status === "ok", sendet, "bewerbung-da");
   const [datei, setDatei] = useState<{ pfad: string; name: string } | null>(null);
   const [upload, setUpload] = useState<"" | "laeuft" | string>("");
   const start = useRef(0);
@@ -32,7 +34,7 @@ export function BewerbungsFormular({ stelle }: { stelle: string }) {
 
   if (zustand.status === "ok") {
     return (
-      <div role="status" className="flex gap-4">
+      <div id="bewerbung-da" role="status" className="flex gap-4">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-tinte ring-1 ring-linie">
           <Haken />
         </span>
