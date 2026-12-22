@@ -104,7 +104,7 @@ const ART_TITEL = { neu: "Neuer Kunde am Kundenbildschirm", geaendert: "Daten am
 /** Hinweis in der Verwaltung und Push an Inhaber und Büro. */
 async function eingabeMelden(kundeId: string, art: Eingabe["art"], text: string, url: string): Promise<void> {
   await db().from("kundenbildschirm_eingaben").insert({ kunde_id: kundeId, art, text });
-  after(() => pushSenden({ rollen: ["inhaber", "buero"] }, { titel: ART_TITEL[art], text, url, tag: `kundenbildschirm-${kundeId}` }));
+  after(() => pushSenden({ rollen: ["inhaber", "buero"] }, { titel: ART_TITEL[art], text, url, tag: `kundenbildschirm-${kundeId}`, thema: "kunden" }));
 }
 
 // ---------------------------------------------------------------------------

@@ -229,7 +229,7 @@ export async function zusatzEntscheiden(
     await Promise.all([
       ja.length ? melden("zusatzarbeit.genehmigt", { ...ereignisDaten(t), wie: a.wie, zusatzarbeiten: ja.map(kurz) }) : null,
       nein.length ? melden("zusatzarbeit.abgelehnt", { ...ereignisDaten(t), wie: a.wie, zusatzarbeiten: nein.map(kurz) }) : null,
-      a.vonBenutzer ? null : pushSenden({ rollen: ["inhaber", "buero"] }, { titel: `${t.kunde?.name ?? "Kunde"} hat über die Zusatzarbeiten entschieden`, text, url: `/app/termine/${terminId}` }),
+      a.vonBenutzer ? null : pushSenden({ rollen: ["inhaber", "buero"] }, { titel: `${t.kunde?.name ?? "Kunde"} hat über die Zusatzarbeiten entschieden`, text, url: `/app/termine/${terminId}`, thema: "kunden" }),
       // Wer am Auto steht, muss es wissen; ohne Preise wie überall in der Team-App.
       t.zugewiesen_an && t.zugewiesen_an !== a.vonBenutzer ? pushSenden({ profile: [t.zugewiesen_an] }, { titel: "Antwort des Kunden zu Zusatzarbeiten", text, url: `/team/auftrag/${terminId}` }) : null,
       ja.length ? kundeBestaetigen(t, ja, a) : null,

@@ -16,7 +16,7 @@ import { kundeAusBeleg, markeUndModell } from "../kunden";
 import { merken, type PaketWunsch } from "./preisgedaechtnis";
 import { rechnungPdf } from "./pdf";
 import { alsZugferd, eRechnungPruefen, istXRechnung, zugferdXml } from "./zugferd";
-import { bereitsBezahlt, durchZahlungErledigt, fassungsNummer, grundPruefen, offenerBetrag } from "./korrektur";
+import { bereitsBezahlt, durchZahlungErledigt, erinnerbar, fassungsNummer, grundPruefen, offenerBetrag } from "./korrektur";
 import { fehlerMelden, weich } from "../fehler";
 import { punkteAbgleichen, treueHinweisFuer, treueRabatt } from "../treue/daten";
 import { treueRabattZeile } from "../treue/regeln";
@@ -716,6 +716,57 @@ export async function versenden(id: string, an: string, vonBenutzer: string): Pr
     await verlauf("rechnung", stornoDazu.id, `Mit der berichtigten Rechnung ${r.nummer} an ${an} gesendet`, vonBenutzer);
   }
   await melden("rechnung.versendet", { ...ereignisDaten(r), an });
+}
+
+/** So beginnt der Eintrag im Verlauf; daran erkennt `erinnerungStand` die letzte Erinnerung. */
+const ERINNERUNG_VERLAUF = "Zahlungserinnerung";
+
+/** Lässt sich an die Rechnung erinnern, und wann ist das zuletzt passiert? null: nicht überfällig. */
+export async function erinnerungStand(r: Rechnung): Promise<{ zuletzt: string | null } | null> {
+  if (!erinnerbar(r, berlinDatum())) return null;
+  // Kein eigenes Feld: Der Verlauf hält jede Erinnerung ohnehin fest, und gestellte Rechnungen sind unveränderlich.
+  const { data } = await db().from("verlauf").select("erstellt_am").eq("bezug_typ", "rechnung").eq("bezug_id", r.id).like("text", `${ERINNERUNG_VERLAUF}%`).order("erstellt_am", { ascending: false }).limit(1);
+  return { zuletzt: (data?.[0]?.erstellt_am as string | undefined) ?? null };
+}
+
+/** Freundliche Erinnerung an eine überfällige Rechnung, mit der Rechnung im Anhang. Geht nur auf Knopfdruck raus. */
+export async function zahlungserinnerungSenden(id: string, an: string, vonBenutzer: string): Promise<void> {
+  const r = await rechnungLaden(id);
+  if (!r || !erinnerbar(r, berlinDatum())) throw new Error("Diese Rechnung ist nicht überfällig. Bitte die Seite neu laden.");
+  const e = await einstellungen();
+  const { firma } = e;
+  const bereits = r.bereits_bezahlt_cent ?? 0;
+  const offen = offenerBetrag(r);
+  const m = mailTexte(e, "rechnung_erinnerung", {
+    name: r.empfaenger.name,
+    nummer: r.nummer ?? "",
+    betrag: euro(r.summe_brutto_cent),
+    offen: euro(offen),
+    faellig: datum(r.faellig_am),
+    fahrzeug: fahrzeugAngabe(r.fahrzeug),
+    fuer_fahrzeug: fuerFahrzeug(r.fahrzeug),
+    zahlung: `${bereits ? `Davon haben Sie bereits ${euro(bereits)} bezahlt. ` : ""}Bitte überweisen Sie ${bereits ? "den Rest" : "den Betrag"} in den nächsten Tagen${
+      firma.iban ? ` auf unser Konto ${firma.iban} mit dem Verwendungszweck ${r.nummer}` : ""
+    }.`,
+  });
+  const { text, html } = await mail(firma, {
+    bausteine: [
+      { art: "absatz", text: m.text },
+      { art: "link", text: "Sie können [die Rechnung auch online ansehen und herunterladen].", url: rechnungLink(r) },
+      ...(m.schluss ? [{ art: "absatz" as const, text: m.schluss }] : []),
+    ],
+  });
+  const ergebnis = await mailer().senden({
+    an,
+    betreff: m.betreff,
+    text,
+    html,
+    antwortAn: firma.email,
+    anhaenge: [{ dateiname: dateiname(r), inhalt: await pdfErzeugen(r), typ: "application/pdf" }],
+  });
+  if (!ergebnis.ok) throw new Error(`Die Mail wurde nicht versendet: ${ergebnis.fehler}`);
+  await verlauf("rechnung", id, `${ERINNERUNG_VERLAUF} per E-Mail an ${an} gesendet`, vonBenutzer);
+  await melden("rechnung.erinnert", { ...ereignisDaten(r), an, offen_cent: offen });
 }
 
 export async function alsBezahlt(id: string, zahlungsart: "bar" | "ueberweisung", am: string, vonBenutzer: string): Promise<void> {

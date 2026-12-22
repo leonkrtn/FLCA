@@ -37,6 +37,7 @@ export const EREIGNIS_TYPEN = {
   "nummernkreis.geaendert": "Der Nummernkreis der Rechnungen wurde geändert (vorher, nachher, von wem)",
   "rechnung.gestellt": "Eine Rechnung wurde gestellt",
   "rechnung.versendet": "Eine Rechnung wurde per E-Mail versendet",
+  "rechnung.erinnert": "Der Kunde wurde an eine überfällige Rechnung erinnert (per E-Mail, offen_cent = offener Betrag)",
   "rechnung.bezahlt": "Eine Rechnung wurde als bezahlt markiert",
   "rechnung.unbezahlt": "Eine Zahlung wurde zurückgenommen, die Rechnung ist wieder offen",
   "rechnung.storniert": "Eine Rechnung wurde storniert (zu_erstatten = auf das Original wurde gezahlt, Geld geht zurück)",

@@ -11,6 +11,7 @@ import { kvMitTerminVerknuepfen } from "../rechnung/kostenvoranschlaege";
 import { entwurfAusTermin } from "../rechnung/rechnungen";
 import { db, DbFehler } from "../supabase/admin";
 import { datum } from "../format";
+import { listeLesen } from "../herkunft";
 import { kalenderHref, kalLesen, mitKal } from "../kalender-ansicht";
 import {
   abholungSenden,
@@ -129,7 +130,9 @@ export async function loeschenAktion(ziel: "/admin/termine" | "/app", id: string
     await loeschen(id, b.id);
     neuLaden();
     const kal = ziel === "/admin/termine" ? kalLesen(fd.get("kal")) : null;
-    redirect(kal ? kalenderHref(kal) : ziel);
+    // In der App zurück in die Liste, aus der man kam (geprüft, das Feld kommt aus dem Browser)
+    const liste = ziel === "/app" ? listeLesen(fd.get("herkunft")) : null;
+    redirect(kal ? kalenderHref(kal) : (liste ?? ziel));
   });
 }
 
@@ -228,6 +231,17 @@ export async function umplanenAktion(id: string, ziel: { datum?: string; uhrzeit
     await umplanen(id, { datum: ziel.datum, uhrzeit: ziel.uhrzeit, mitarbeiter }, b.id, Boolean(trotzdem));
     neuLaden(id);
     return { status: "ok", meldung: "Gespeichert." };
+  });
+}
+
+/** Werkstatt-App: Termin einer Person geben oder abnehmen (leer), mit derselben Prüfung wie im Kalender. */
+export async function zuteilenAktion(id: string, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {
+  return mitFehlertext(fd, async () => {
+    const b = await benutzerMitRecht("termine");
+    if (!UUID.test(id)) return { status: "fehler", meldung: "Termin nicht gefunden." };
+    const t = await umplanen(id, { mitarbeiter: uuidOderNull(fd.get("mitarbeiter")) }, b.id, ja(fd, "ueberbuchen"));
+    neuLaden(id);
+    return { status: "ok", meldung: t.mitarbeiter ? `${t.mitarbeiter.name} übernimmt.` : "Gespeichert, noch ohne Mitarbeiter." };
   });
 }
 

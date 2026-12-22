@@ -274,7 +274,7 @@ export async function ablaufAbschliessen(planId: string, _v: Ergebnis, fd: FormD
     if (p.erledigt_am) return { status: "ok", meldung: "Schon abgeschlossen." };
     await abschliessen(p, b.id, "app");
     if (b.rolle === "mitarbeiter") {
-      await pushSenden({ rollen: ["inhaber", "buero"] }, { titel: `Ablaufplan erledigt: ${planNummer(p)}`, text: `${p.titel} · ${b.name || b.email}`, url: `/admin/ablaufplaene/${p.id}` });
+      await pushSenden({ rollen: ["inhaber", "buero"] }, { titel: `Ablaufplan erledigt: ${planNummer(p)}`, text: `${p.titel} · ${b.name || b.email}`, url: `/app/ablaufplaene/${p.id}`, thema: "werkstatt" });
     }
     return { status: "ok", meldung: "Abgeschlossen." };
   });

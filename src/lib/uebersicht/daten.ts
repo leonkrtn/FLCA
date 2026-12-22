@@ -1,15 +1,19 @@
 import "server-only";
 import { einstellungen } from "../einstellungen";
 import { weich } from "../fehler";
-import { planGrundlage } from "../geraete/daten";
 import { kapazitaetAm } from "../geraete/regeln";
 import { auslastungZeitraum, type RechnungZeile, umsatz, umsatzAm } from "../kennzahlen/regeln";
+import { offeneFehlerAnzahl } from "../fehlerprotokoll";
+import { faelligLaden, planGrundlage, ueberbuchteTermine } from "../geraete/daten";
 import { offenerBetrag } from "../rechnung/korrektur";
+import { darf, type Rolle } from "../rollen";
 import { db, dbRoh } from "../supabase/admin";
 import { alle } from "../supabase/seiten";
-import { type GeplanterTermin, TERMIN_FELDER } from "../termine";
-import { berlin, berlinDatum, plusMonate, plusTage } from "../zeit";
+import { auftraegeOhneTerminAnzahl, type GeplanterTermin, TERMIN_FELDER } from "../termine";
+import { offeneMeldungen } from "../werkstatt";
+import { berlin, berlinDatum, jetztMs, plusMonate, plusTage } from "../zeit";
 import type { ZusatzStatus } from "../zusatz/regeln";
+import type { AufgabenStand } from "./regeln";
 
 /** Lädt die Kästen des Dashboards. Jeder Teil steht für sich, damit ein Fehler nicht die ganze Startseite nimmt. */
 
@@ -95,4 +99,71 @@ export async function zusatzOffen(): Promise<ZusatzKurz[]> {
   if (error && ["42P01", "PGRST205", "PGRST200"].includes(error.code)) return [];
   if (error) throw error;
   return (data ?? []) as unknown as ZusatzKurz[];
+}
+
+/** Volle Tage seit einem Zeitpunkt (heute: 0). */
+export const tageSeit = (wert: string | null | undefined) => (wert ? Math.max(0, Math.floor((jetztMs() - Date.parse(wert)) / 86400000)) : 0);
+
+export type Abwesend = { id: string; art: string; status: string; profil: { name: string } | null };
+
+/**
+ * Alles für die Startseite der Verwaltung, für „Heute“ in der Werkstatt-App und für die Mitteilung am Morgen, damit
+ * alle drei dasselbe zählen. Was die Rolle nicht sehen darf, bleibt leer. `anfragen`: so viele Anfragen als Zeilen
+ * (gezählt werden immer alle).
+ */
+export async function uebersichtLaden(rolle: Rolle | null, anfragen = 1) {
+  const heute = berlinDatum();
+  const mitGeld = darf(rolle, "rechnungen");
+  const { module } = await einstellungen();
+  const [tag, fertig, geld, kvs, zusatz, anfragenRes, abwRes, meldungen, fehler, wartend, geraete] = await Promise.all([
+    heuteLaden(),
+    weich(abholbereit(), [], "Übersicht: abholbereite Fahrzeuge"),
+    mitGeld ? weich(geldLaden(), null, "Übersicht: Umsatz und offene Rechnungen") : null,
+    mitGeld ? weich(offeneKvs(), [], "Übersicht: offene Kostenvoranschläge") : [],
+    weich(zusatzOffen(), [], "Übersicht: Zusatzarbeiten"),
+    db().from("termine").select(TERMIN_FELDER, { count: "exact" }).eq("status", "angefragt").order("erstellt_am").limit(anfragen),
+    db().from("abwesenheiten").select("id, art, von, bis, status, profil:profile!abwesenheiten_profil_id_fkey(name)").lte("von", heute).gte("bis", heute).neq("status", "abgelehnt"),
+    weich(offeneMeldungen(), [], "Übersicht: Meldungen aus der Werkstatt"),
+    darf(rolle, "einstellungen") ? offeneFehlerAnzahl() : 0,
+    weich(auftraegeOhneTerminAnzahl(), 0, "Übersicht: Aufträge ohne Termin zählen"),
+    // Geräte: Defekte, überbuchte Termine und was in den nächsten Tagen ansteht
+    darf(rolle, "geraete") && module.geraete
+      ? weich(
+          Promise.all([faelligLaden(false), ueberbuchteTermine()]).then(([f, u]) => ({ f, u })),
+          null,
+          "Übersicht: Geräte",
+        )
+      : null,
+  ]);
+  const zeilen = (anfragenRes.data ?? []) as GeplanterTermin[];
+  const stoerungen = geraete && !geraete.f.unmigriert ? geraete.f.stoerungen : [];
+  const offeneMeldung = meldungen.filter((m) => m.status === "offen");
+  const stand: AufgabenStand = {
+    fehler,
+    ueberbucht: geraete?.u.length ?? 0,
+    defekte: stoerungen.length,
+    anfragen: anfragenRes.count ?? zeilen.length,
+    anfrageTage: tageSeit(zeilen[0]?.erstellt_am),
+    meldungen: offeneMeldung.length,
+    meldungenDringend: offeneMeldung.filter((m) => m.dringend).length,
+    zusatzEntwurf: zusatz.filter((z) => z.status === "entwurf").length,
+    zusatzOffen: zusatz.filter((z) => z.status === "offen").length,
+    ueberfaellig: geld?.ueberfaellig.length ?? 0,
+    kvs: kvs.length,
+    ohneTermin: wartend,
+    ohneAbholzeit: fertig.filter((t) => !t.abholung_am).length,
+  };
+  return {
+    stand,
+    tag,
+    fertig,
+    geld,
+    kvs,
+    zusatz,
+    anfragen: zeilen,
+    abwesend: (abwRes.data ?? []) as unknown as Abwesend[],
+    stoerungen,
+    geraeteFaellig: geraete && !geraete.f.unmigriert ? geraete.f.liste.filter((x) => x.stufe !== "spaeter") : [],
+    inArbeit: tag.termine.filter((t) => t.status === "bestaetigt" && t.auftrag_status === "in_arbeit").length,
+  };
 }

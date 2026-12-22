@@ -1,12 +1,17 @@
 import "server-only";
 import { sendNotification, setVapidDetails } from "web-push";
 import { ENV, KONFIGURIERT } from "../env";
+import { type PushThema, willPush } from "../push-themen";
 import type { Rolle } from "../rollen";
 import { db } from "../supabase/admin";
 import { fehlerMelden } from "../fehler";
 import { testmodus } from "./testmodus";
 
-export type PushNachricht = { titel: string; text: string; url: string; tag?: string };
+/**
+ * `thema`: Inhaber und Büro können es unter „Mehr“ abschalten; ohne Thema geht die Nachricht immer raus.
+ * `urlTeam`: Ziel für Mitarbeiter, wenn sie mit im Verteiler sein können. Sie haben nur die Team-App.
+ */
+export type PushNachricht = { titel: string; text: string; url: string; tag?: string; thema?: PushThema; urlTeam?: string };
 
 let eingerichtet = false;
 
@@ -31,27 +36,30 @@ export async function pushSenden(ziel: { rollen?: Rolle[]; profile?: string[] },
   // Wirft bei ungültigen VAPID-Schlüsseln, auch im Testmodus: Genau das soll der Systemcheck sehen.
   einrichten();
 
-  let ids = ziel.profile ?? [];
-  if (ziel.rollen?.length) {
-    const { data } = await db().from("profile").select("id").in("rolle", ziel.rollen).eq("aktiv", true);
-    ids = [...ids, ...(data ?? []).map((p) => p.id as string)];
-  }
+  // „*“ statt einzelner Spalten: push_aus gibt es erst mit der Migration push_themen
+  const [nachRolle, einzeln] = await Promise.all([
+    ziel.rollen?.length ? db().from("profile").select("*").in("rolle", ziel.rollen).eq("aktiv", true) : null,
+    ziel.profile?.length ? db().from("profile").select("*").in("id", ziel.profile) : null,
+  ]);
+  const rolleVon = new Map([...(nachRolle?.data ?? []), ...(einzeln?.data ?? [])].filter((p) => willPush(p.push_aus, nachricht.thema)).map((p) => [p.id as string, p.rolle as Rolle | null]));
+  const ids = [...rolleVon.keys()];
   if (!ids.length) {
     probe?.push({ kanal: "push", an: [], text: nachricht.titel, fehler: [] });
     return;
   }
 
-  const { data: abos } = await db().from("push_abos").select("id, endpoint, p256dh, auth").in("profil_id", ids);
+  const { data: abos } = await db().from("push_abos").select("id, profil_id, endpoint, p256dh, auth").in("profil_id", ids);
   if (probe) {
     probe.push({ kanal: "push", an: (abos ?? []).map((a) => new URL(a.endpoint).hostname), text: nachricht.titel, fehler: nachricht.url.startsWith("/") ? [] : [`Link muss mit / beginnen: ${nachricht.url}`] });
     return;
   }
+  const { titel, text, url, urlTeam, tag } = nachricht;
   await Promise.all(
     (abos ?? []).map(async (abo) => {
       try {
         await sendNotification(
           { endpoint: abo.endpoint, keys: { p256dh: abo.p256dh, auth: abo.auth } },
-          JSON.stringify(nachricht),
+          JSON.stringify({ titel, text, tag, url: urlTeam && rolleVon.get(abo.profil_id as string) === "mitarbeiter" ? urlTeam : url }),
           { TTL: 60 * 60 * 24, urgency: "high" },
         );
       } catch (error) {

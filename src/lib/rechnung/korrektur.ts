@@ -19,6 +19,14 @@ export function offenerBetrag(r: MitZahlung): number {
   return Number(r.summe_brutto_cent) - Number(r.bereits_bezahlt_cent ?? 0);
 }
 
+/**
+ * Darf an diese Rechnung erinnert werden? Nur gestellt, fällig gewesen und mit offenem Betrag; nie Storno oder
+ * Entwurf. Der Fälligkeitstag selbst zählt noch als rechtzeitig. `heute` als „JJJJ-MM-TT“ (Berlin).
+ */
+export function erinnerbar(r: MitZahlung & { status: string; storno_zu?: string | null; faellig_am?: string | null }, heute: string): boolean {
+  return r.status === "gestellt" && !r.storno_zu && Boolean(r.faellig_am && r.faellig_am < heute) && offenerBetrag(r) > 0;
+}
+
 /** Die Korrektur ist mit dem schon Gezahlten erledigt, wenn nichts mehr offen ist (dann gleich „bezahlt“). */
 export function durchZahlungErledigt(r: MitZahlung): boolean {
   return Number(r.bereits_bezahlt_cent ?? 0) > 0 && offenerBetrag(r) <= 0;

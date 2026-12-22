@@ -34,11 +34,14 @@ export async function geraeteErinnern(einmalig: (art: string, bezug: string) => 
   let gesendet = 0;
   for (const { ziel, liste } of gruppen.values()) {
     const ueber = liste.filter((x) => x.stufe === "ueberfaellig").length;
+    const pfad = liste.length === 1 && liste[0].geraetId ? `/geraete/${liste[0].geraetId}` : "/geraete";
     await pushSenden(ziel, {
       titel: liste.length === 1 ? liste[0].titel : `Geräte: ${liste.length} Fälligkeiten${ueber ? `, ${ueber} überfällig` : ""}`,
       text: liste.length === 1 ? `${liste[0].detail} · ${liste[0].stufe === "ueberfaellig" ? "überfällig seit" : "fällig am"} ${liste[0].datum.split("-").reverse().join(".")}` : liste.slice(0, 4).map((x) => `${x.titel} (${x.detail})`).join(", "),
-      url: liste.length === 1 && liste[0].geraetId ? `/admin/geraete/${liste[0].geraetId}` : "/admin/geraete?ansicht=faellig",
+      url: `/app${pfad}`,
+      urlTeam: `/team${pfad}`,
       tag: "geraete-faellig",
+      thema: "geraete",
     });
     gesendet += liste.length;
   }

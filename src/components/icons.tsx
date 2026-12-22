@@ -104,6 +104,13 @@ export const Person = (p: Props) => (
     <path d="M5 20a7 7 0 0 1 14 0" />
   </Icon>
 );
+export const Leute = (p: Props) => (
+  <Icon {...p}>
+    <circle cx="9" cy="8.5" r="3" />
+    <path d="M3 19.5a6 6 0 0 1 12 0" />
+    <path d="M15.5 5.8a3 3 0 0 1 0 5.4M17.5 14.2a6 6 0 0 1 3.5 5.3" />
+  </Icon>
+);
 export const Kamera = (p: Props) => (
   <Icon {...p}>
     <path d="M4 8h3l2-2.5h6L17 8h3v11H4Z" />

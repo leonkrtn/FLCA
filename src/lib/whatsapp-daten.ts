@@ -8,6 +8,7 @@ import { type Kostenvoranschlag, kvLink } from "./rechnung/kostenvoranschlaege";
 import { type Rechnung, rechnungLink } from "./rechnung/rechnungen";
 import { db } from "./supabase/admin";
 import { type Termin, terminLink } from "./termine";
+import { berlinDatum } from "./zeit";
 import { fahrzeugText, kvVorlage, rechnungVorlage, terminVorlage, WHATSAPP_STANDARD, WHATSAPP_VORLAGEN, type WhatsappVorlage, whatsappText } from "./whatsapp";
 
 /**
@@ -89,7 +90,7 @@ export async function kvWhatsapp(k: Kostenvoranschlag): Promise<WhatsappLink | n
 }
 
 export async function rechnungWhatsapp(r: Rechnung): Promise<WhatsappLink | null> {
-  const vorlage = rechnungVorlage(r);
+  const vorlage = rechnungVorlage(r, berlinDatum());
   if (!vorlage) return null;
   return bauen(await kontakt(r.kunde_id), vorlage, {
     name: r.empfaenger?.name,

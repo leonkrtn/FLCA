@@ -1,11 +1,14 @@
 import "server-only";
-import { mussPasswortWechseln, STARTPASSWORT } from "./auth";
+import { cache } from "react";
+import { type Anwesenheit, anwesenheit } from "./anwesenheit";
+import { type Benutzer, mussPasswortWechseln, STARTPASSWORT } from "./auth";
 import { einstellungen, type Fenster } from "./einstellungen";
-import { neueLeistungGesperrt, type PersonBelegung, type PlanAbwesenheit, type PlanPerson, sollMinuten, urlaubstage, type Woche } from "./planung";
+import { abwesenheitAm, arbeitsfenster, neueLeistungGesperrt, type PersonBelegung, type PlanAbwesenheit, type PlanPerson, sollMinuten, urlaubstage, type Woche } from "./planung";
 import { db, dbRoh, pruefe } from "./supabase/admin";
 import { alle } from "./supabase/seiten";
 import { berlin, berlinDatum, plusTage } from "./zeit";
-import { fehlerMelden } from "./fehler";
+import { fehlerMelden, weich } from "./fehler";
+import { darfPersonalVon, type Rolle } from "./rollen";
 import { nettoMinuten, type Zeiteintrag } from "./zeiterfassung";
 
 /**
@@ -115,6 +118,60 @@ export async function ohneMitarbeiterAnzahl(): Promise<number> {
     await fehlerMelden(fehler, "Menü-Zähler Termine ohne Mitarbeiter");
     return 0;
   }
+}
+
+/** Was am Team auf eine Entscheidung wartet: für den Zähler am Tab „Team“ und die Aufgaben auf „Heute“. */
+export const teamOffen = cache(async (): Promise<{ antraege: number; ohneMitarbeiter: number }> => {
+  const [antraege, ohneMitarbeiter] = await Promise.all([
+    weich(db().from("abwesenheiten").select("id", { count: "exact", head: true }).eq("status", "beantragt").then((r) => r.count ?? 0), 0, "Zähler Anträge (App)"),
+    ohneMitarbeiterAnzahl(),
+  ]);
+  return { antraege, ohneMitarbeiter };
+});
+
+export type TeamPerson = { id: string; name: string; telefon: string; stand: Anwesenheit; auftrag: { id: string; text: string } | null; termine: number };
+
+/**
+ * Das Team heute (Werkstatt-App, Recht „team“): wer da ist, woran gerade gearbeitet wird, wie viele Termine anstehen.
+ * Die Stempeluhr nur bei Personen, deren Zeiterfassung man sehen darf (`darfPersonalVon`), bei den anderen zählt der
+ * Wochenplan. Wer weder eingeplant wird noch einen eigenen Wochenplan hat, erscheint nur, wenn er fehlt oder
+ * eingestempelt ist: Sonst stünde dort eine Arbeitszeit, die niemand eingetragen hat.
+ */
+export async function teamHeute(b: Pick<Benutzer, "id" | "rolle">, jetzt = new Date()): Promise<TeamPerson[]> {
+  const heute = berlinDatum(jetzt);
+  const von = berlin(heute).toISOString();
+  const [plan, { module }, { data: profile }, stempel, laufend, { data: termine }] = await Promise.all([
+    planPersonen(heute, heute, false),
+    einstellungen(),
+    db().from("profile").select("id, rolle, telefon, zeiterfassung").eq("aktiv", true),
+    weich(db().from("zeiteintraege").select("*").or(`ende.is.null,beginn.gte.${von}`).order("beginn").then((r) => (r.data ?? []) as (Zeiteintrag & { profil_id: string })[]), [], "Team in der App: Stempeluhr"),
+    weich(
+      db().from("auftrag_zeiten").select("profil_id, termin:termine(id, leistung_name, fahrzeug:fahrzeuge(kennzeichen))").is("ende", null).then((r) => (r.data ?? []) as unknown as { profil_id: string; termin: { id: string; leistung_name: string; fahrzeug: { kennzeichen: string } | null } | null }[]),
+      [],
+      "Team in der App: laufende Aufträge",
+    ),
+    db().from("termine").select("zugewiesen_an").in("status", ["bestaetigt", "erledigt"]).not("zugewiesen_an", "is", null).gte("beginn", von).lt("beginn", berlin(plusTage(heute, 1)).toISOString()),
+  ]);
+  const rang = { da: 0, fehlt: 1, frei: 2 };
+  return plan
+    .map((p) => {
+      const profil = profile?.find((x) => x.id === p.id);
+      const stempelt = module.zeiterfassung && profil?.zeiterfassung && darfPersonalVon(b.rolle, { rolle: (profil.rolle as Rolle | null) ?? null, eigen: p.id === b.id });
+      const eigene = stempelt ? stempel.filter((s) => s.profil_id === p.id) : null;
+      const auftrag = laufend.find((l) => l.profil_id === p.id)?.termin;
+      return {
+        zeigen: p.nimmtAuftraege || !p.planAusOeffnung || Boolean(abwesenheitAm(p, heute)) || Boolean(eigene?.some((s) => !s.ende)),
+        id: p.id,
+        name: p.name,
+        telefon: (profil?.telefon as string | undefined) ?? "",
+        stand: anwesenheit({ abw: abwesenheitAm(p, heute), fenster: arbeitsfenster(p, heute), stempel: eigene }, jetzt),
+        auftrag: auftrag ? { id: auftrag.id, text: [auftrag.leistung_name, auftrag.fahrzeug?.kennzeichen].filter(Boolean).join(" · ") } : null,
+        termine: (termine ?? []).filter((t) => t.zugewiesen_an === p.id).length,
+      };
+    })
+    .filter((p) => p.zeigen)
+    .sort((x, y) => rang[x.stand.gruppe] - rang[y.stand.gruppe] || x.name.localeCompare(y.name, "de"))
+    .map(({ id, name, telefon, stand, auftrag, termine }) => ({ id, name, telefon, stand, auftrag, termine }));
 }
 
 /** Planbar: Mitarbeiter immer, Inhaber und Büro nur, wenn die Werkstatt sie dazu schaltet. */

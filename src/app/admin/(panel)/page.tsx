@@ -1,18 +1,10 @@
 import Link from "next/link";
 import { Abschnitt, Kopf, Leer, Marke } from "@/components/admin/ui";
 import { benutzerMitRecht } from "@/lib/auth";
-import { einstellungen } from "@/lib/einstellungen";
-import { weich } from "@/lib/fehler";
-import { offeneFehlerAnzahl } from "@/lib/fehlerprotokoll";
 import { datum, datumKurzText, datumLangText, datumZeit, euro, monatText, zeit } from "@/lib/format";
-import { faelligLaden, ueberbuchteTermine } from "@/lib/geraete/daten";
-import { darf } from "@/lib/rollen";
-import { db } from "@/lib/supabase/admin";
-import { auftraegeOhneTerminAnzahl, type GeplanterTermin, TERMIN_FELDER } from "@/lib/termine";
-import { abholbereit, geldLaden, heuteLaden, offeneKvs, zusatzOffen } from "@/lib/uebersicht/daten";
+import { tageSeit, uebersichtLaden } from "@/lib/uebersicht/daten";
 import { aufgaben, standHeute } from "@/lib/uebersicht/regeln";
-import { offeneMeldungen } from "@/lib/werkstatt";
-import { berlinDatum, jetztMs } from "@/lib/zeit";
+import { berlinDatum } from "@/lib/zeit";
 import { ZUSATZ_TEXT, ZUSATZ_TON } from "@/lib/zusatz/regeln";
 
 export const metadata = { title: "Übersicht" };
@@ -27,51 +19,8 @@ const ZEILEN = 6;
 export default async function Uebersicht() {
   const b = await benutzerMitRecht("termine");
   const heute = berlinDatum();
-  const mitGeld = darf(b.rolle, "rechnungen");
-  const { module } = await einstellungen();
-  const [tag, fertig, geld, kvs, zusatz, anfragenRes, abwRes, meldungen, fehler, wartend, geraete] = await Promise.all([
-    heuteLaden(),
-    weich(abholbereit(), [], "Übersicht: abholbereite Fahrzeuge"),
-    mitGeld ? weich(geldLaden(), null, "Übersicht: Umsatz und offene Rechnungen") : null,
-    mitGeld ? weich(offeneKvs(), [], "Übersicht: offene Kostenvoranschläge") : [],
-    weich(zusatzOffen(), [], "Übersicht: Zusatzarbeiten"),
-    db().from("termine").select(TERMIN_FELDER, { count: "exact" }).eq("status", "angefragt").order("erstellt_am").limit(ZEILEN),
-    db().from("abwesenheiten").select("id, art, von, bis, status, profil:profile!abwesenheiten_profil_id_fkey(name)").lte("von", heute).gte("bis", heute).neq("status", "abgelehnt"),
-    weich(offeneMeldungen(), [], "Übersicht: Meldungen aus der Werkstatt"),
-    darf(b.rolle, "einstellungen") ? offeneFehlerAnzahl() : 0,
-    weich(auftraegeOhneTerminAnzahl(), 0, "Übersicht: Aufträge ohne Termin zählen"),
-    // Geräte: Defekte, überbuchte Termine und was in den nächsten Tagen ansteht
-    darf(b.rolle, "geraete") && module.geraete
-      ? weich(
-          Promise.all([faelligLaden(false), ueberbuchteTermine()]).then(([f, u]) => ({ f, u })),
-          null,
-          "Übersicht: Geräte",
-        )
-      : null,
-  ]);
-  const anfragen = (anfragenRes.data ?? []) as GeplanterTermin[];
-  const abwesend = (abwRes.data ?? []) as unknown as { id: string; art: string; profil: { name: string } | null }[];
-  const tageSeit = (wert: string | null | undefined) => (wert ? Math.max(0, Math.floor((jetztMs() - Date.parse(wert)) / 86400000)) : 0);
-  const geraeteFaellig = geraete && !geraete.f.unmigriert ? geraete.f.liste.filter((x) => x.stufe !== "spaeter") : [];
-  const stoerungen = geraete && !geraete.f.unmigriert ? geraete.f.stoerungen : [];
-  const offeneMeldung = meldungen.filter((m) => m.status === "offen");
-  const inArbeit = tag.termine.filter((t) => t.status === "bestaetigt" && t.auftrag_status === "in_arbeit").length;
-
-  const zuTun = aufgaben({
-    fehler,
-    ueberbucht: geraete?.u.length ?? 0,
-    defekte: stoerungen.length,
-    anfragen: anfragenRes.count ?? anfragen.length,
-    anfrageTage: tageSeit(anfragen[0]?.erstellt_am),
-    meldungen: offeneMeldung.length,
-    meldungenDringend: offeneMeldung.filter((m) => m.dringend).length,
-    zusatzEntwurf: zusatz.filter((z) => z.status === "entwurf").length,
-    zusatzOffen: zusatz.filter((z) => z.status === "offen").length,
-    ueberfaellig: geld?.ueberfaellig.length ?? 0,
-    kvs: kvs.length,
-    ohneTermin: wartend,
-    ohneAbholzeit: fertig.filter((t) => !t.abholung_am).length,
-  });
+  const { stand: offen, tag, fertig, geld, kvs, zusatz, anfragen, abwesend, stoerungen, geraeteFaellig, inArbeit } = await uebersichtLaden(b.rolle, ZEILEN);
+  const zuTun = aufgaben(offen);
 
   const zahlen: { titel: string; wert: string; unter: string; href: string }[] = [
     ...(geld

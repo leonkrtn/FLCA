@@ -9,7 +9,7 @@ import { benutzerMitRecht } from "@/lib/auth";
 import { datumZeit } from "@/lib/format";
 import { editorDaten } from "@/lib/rechnung/editor-daten";
 import { stornoStand } from "@/lib/rechnung/korrektur";
-import { bezuegeLaden, korrekturStand, RECHNUNG_STATUS, rechnungLaden } from "@/lib/rechnung/rechnungen";
+import { bezuegeLaden, erinnerungStand, korrekturStand, RECHNUNG_STATUS, rechnungLaden } from "@/lib/rechnung/rechnungen";
 import { kundenSuchen } from "@/lib/kunden";
 import { db } from "@/lib/supabase/admin";
 
@@ -18,12 +18,13 @@ export default async function RechnungSeite({ params }: { params: Promise<{ id: 
   const { id } = await params;
   const r = await rechnungLaden(id);
   if (!r) notFound();
-  const [daten, zuletzt, { data: verlauf }, bezuege, korrektur] = await Promise.all([
+  const [daten, zuletzt, { data: verlauf }, bezuege, korrektur, erinnerung] = await Promise.all([
     r.status === "entwurf" ? editorDaten(r.fahrzeug) : null,
     r.status === "entwurf" ? kundenSuchen("", 6) : [],
     db().from("verlauf").select("text, erstellt_am").eq("bezug_typ", "rechnung").eq("bezug_id", id).order("erstellt_am", { ascending: false }),
     bezuegeLaden(r),
     r.status === "entwurf" ? korrekturStand(r) : null,
+    erinnerungStand(r),
   ]);
   return (
     <>
@@ -59,7 +60,7 @@ export default async function RechnungSeite({ params }: { params: Promise<{ id: 
               }}
             />
           ) : (
-            <RechnungAnsicht r={r} basis="/admin/rechnungen" pdfHref={`/admin/rechnungen/${r.id}/pdf`} bezuege={bezuege} />
+            <RechnungAnsicht r={r} basis="/admin/rechnungen" pdfHref={`/admin/rechnungen/${r.id}/pdf`} bezuege={bezuege} erinnerung={erinnerung} />
           )}
         </Abschnitt>
         <Abschnitt titel="Verlauf">

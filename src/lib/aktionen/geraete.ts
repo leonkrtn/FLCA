@@ -367,8 +367,10 @@ async function stoerungAnlegen(b: Benutzer, g: { id: string; name: string; inven
     {
       titel: `${art === "defekt" ? "Defekt" : "Schaden"}: ${g.name}`,
       text: `${beschreibung.slice(0, 120) || (art === "defekt" ? "Außer Betrieb gemeldet." : "Schaden gemeldet, Gerät läuft weiter.")}${b.name ? ` (${b.name})` : ""}${ueber.length ? ` ${ueber.length} ${ueber.length === 1 ? "Termin ist" : "Termine sind"} dadurch überbucht.` : ""}`,
-      url: `/admin/geraete/${g.id}`,
+      url: `/app/geraete/${g.id}`,
+      urlTeam: `/team/geraete/${g.id}`,
       tag: `geraet-${g.id}`,
+      thema: "geraete",
     },
   );
 }

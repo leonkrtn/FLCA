@@ -102,7 +102,7 @@ export async function bewerben(_v: Ergebnis, formData: FormData): Promise<Ergebn
               ...(await mail(firma, { bausteine: [{ art: "absatz", text: mk.text }] })),
             })
           : Promise.resolve(),
-        pushSenden({ rollen: ["inhaber"] }, { titel: "Neue Bewerbung", text: `${e.name} · ${stelleTitel}`, url: `/admin/karriere/${neu.id}` }),
+        pushSenden({ rollen: ["inhaber"] }, { titel: "Neue Bewerbung", text: `${e.name} · ${stelleTitel}`, url: `/admin/karriere/${neu.id}`, thema: "bewerbungen" }),
         melden("bewerbung.eingegangen", { bewerbung_id: neu.id, nummer: neu.nummer, stelle: stelleTitel, name: e.name }),
       ]);
     });

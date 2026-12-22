@@ -1,4 +1,5 @@
 import { Formular, Senden } from "@/components/admin/formular";
+import { HerkunftFeld } from "@/components/mobil/zurueck";
 import { loeschenAktion } from "@/lib/aktionen/termine";
 
 /**
@@ -31,6 +32,7 @@ export function TerminLoeschen({
   return (
     <Formular aktion={loeschenAktion.bind(null, ziel, id)} bestaetigen={frage}>
       {kal ? <input type="hidden" name="kal" value={kal} /> : null}
+      {ziel === "/app" ? <HerkunftFeld /> : null}
       <Senden art="rahmen" klein={!gross} className={`text-fehler ${gross ? "w-full" : ""}`} vorab="Gelöscht">
         Termin löschen
       </Senden>

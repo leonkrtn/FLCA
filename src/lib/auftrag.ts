@@ -264,7 +264,7 @@ export async function auftragErteilen(
       wie === "online"
         ? pushSenden(
             { rollen: ["inhaber", "buero"] },
-            { titel: "Auftrag online erteilt", text: `${neu.kunde?.name ?? "Kunde"} · ${neu.auftrag_nummer} · ${euro(neu.auftrag_summe_brutto_cent ?? 0)}${neu.fahrzeug ? ` · ${neu.fahrzeug.kennzeichen}` : ""}`, url: `/app/termine/${terminId}`, tag: `auftrag-${terminId}` },
+            { titel: "Auftrag online erteilt", text: `${neu.kunde?.name ?? "Kunde"} · ${neu.auftrag_nummer} · ${euro(neu.auftrag_summe_brutto_cent ?? 0)}${neu.fahrzeug ? ` · ${neu.fahrzeug.kennzeichen}` : ""}`, url: `/app/termine/${terminId}`, tag: `auftrag-${terminId}`, thema: "kunden" },
           )
         : Promise.resolve(),
     ]);
@@ -437,6 +437,7 @@ export async function nachFertig(terminId: string, vonBenutzer: string, wer: str
               text: `${wer}: ${t.leistung_name}${t.fahrzeug ? ` · ${t.fahrzeug.kennzeichen}` : ""}${rechnungId ? " · Rechnungsentwurf liegt bereit" : ""}`,
               url: rechnungId ? `/app/rechnungen/${rechnungId}` : `/app/termine/${terminId}`,
               tag: `auftrag-${terminId}`,
+              thema: "werkstatt",
             },
           )
         : Promise.resolve(),

@@ -6,7 +6,7 @@ import { benutzerMitRecht } from "../auth";
 import { type Ergebnis, istEmail, ja, text } from "../forms";
 import { sicher } from "../sicher";
 import { belegAus, paketeAus } from "../rechnung/eingabe";
-import { alsBezahlt, alsUnbezahlt, type Empfaenger, entwurfSpeichern, korrekturAnlegen, rechnungLaden, stellen, stornieren, versenden } from "../rechnung/rechnungen";
+import { alsBezahlt, alsUnbezahlt, type Empfaenger, entwurfSpeichern, korrekturAnlegen, rechnungLaden, stellen, stornieren, versenden, zahlungserinnerungSenden } from "../rechnung/rechnungen";
 import { db, dbRoh } from "../supabase/admin";
 import { berlinDatum, istDatum } from "../zeit";
 
@@ -53,6 +53,17 @@ export async function versendenAktion(id: string, _v: Ergebnis, fd: FormData): P
     await versenden(id, an, b.id);
     neuLaden(id);
     return { status: "ok", meldung: `An ${an} gesendet.` };
+  });
+}
+
+export async function erinnernAktion(id: string, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {
+  return sicher(fd, async () => {
+    const b = await benutzerMitRecht("rechnungen");
+    const an = text(fd, "an", 160).toLowerCase();
+    if (!istEmail(an)) return { status: "fehler", meldung: "Bitte eine gültige E-Mail-Adresse angeben." };
+    await zahlungserinnerungSenden(id, an, b.id);
+    neuLaden(id);
+    return { status: "ok", meldung: `Erinnerung an ${an} gesendet.` };
   });
 }
 

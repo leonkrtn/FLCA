@@ -21,7 +21,7 @@ export default async function AppKunde({ params }: { params: Promise<{ id: strin
   const ziele = k.fahrzeuge.length ? k.fahrzeuge.map((f) => ({ id: f.id, text: `${f.kennzeichen}${f.marke_modell ? ` · ${f.marke_modell}` : ""}` })) : [{ id: null, text: "" }];
   return (
     <>
-      <MobilKopf titel={k.name} unter={`Kunde Nr. ${k.nummer}${k.firma ? ` · ${k.firma}` : ""}`} zurueck="/app" />
+      <MobilKopf titel={k.name} unter={`Kunde Nr. ${k.nummer}${k.firma ? ` · ${k.firma}` : ""}`} zurueck="/app" herkunft />
       <div className="grid gap-6 p-4">
         {kartei?.in_kartei === false ? (
           <Formular aktion={kundeInKartei.bind(null, k.id)} className="grid gap-2 bg-kreide px-4 py-3">

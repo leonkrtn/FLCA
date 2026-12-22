@@ -1,5 +1,6 @@
 import { Marke } from "@/components/admin/ui";
 import { Karte, MobilKopf, MobilReiter } from "@/components/mobil/teile";
+import { HerkunftMerken } from "@/components/mobil/zurueck";
 import { benutzerMitRecht } from "@/lib/auth";
 import { datum, euro } from "@/lib/format";
 import { kvStatusText, kvTon, type Kostenvoranschlag } from "@/lib/rechnung/kostenvoranschlaege";
@@ -23,6 +24,7 @@ export default async function AppKostenvoranschlaege() {
   return (
     <>
       <MobilKopf titel="Kostenvoranschläge" unter={angenommen ? `${angenommen} angenommen, noch ohne Rechnung` : `${liste.length} offen`} />
+      <HerkunftMerken href="/app/kostenvoranschlaege" />
       <MobilReiter aktiv="/app/kostenvoranschlaege" eintraege={[{ href: "/app/rechnungen", text: "Rechnungen" }, { href: "/app/kostenvoranschlaege", text: "Kostenvoranschläge", anzahl: angenommen }]} />
       <div className="grid grid-cols-1 gap-px bg-linie">
         {liste.map((k) => (

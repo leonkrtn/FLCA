@@ -39,6 +39,7 @@ function neu() {
   revalidatePath("/admin/mitarbeiter", "layout");
   revalidatePath("/admin/kalender");
   revalidatePath("/team", "layout");
+  revalidatePath("/app", "layout");
 }
 
 /** Kürzer lässt Supabase nicht zu; das Startpasswort gilt ohnehin nur bis zur ersten Anmeldung. */
@@ -474,7 +475,7 @@ export async function abwesenheitMelden(fuer: string | null, _v: Ergebnis, fd: F
       const { firma } = e;
       const titel = mailTexte(e, art === "krank" ? "intern_krank" : "intern_antrag", { person: b.name || b.email, art: art === "urlaub" ? "Urlaub" : "frei" }).betreff;
       await Promise.all([
-        pushSenden({ rollen: ["inhaber", "buero"] }, { titel, text: `${zeitraum}${zusatz}`, url: zusatz.includes("jemand Neues") ? "/admin/kalender" : ansehen }),
+        pushSenden({ rollen: ["inhaber", "buero"] }, { titel, text: `${zeitraum}${zusatz}`, url: zusatz.includes("jemand Neues") ? "/app/team#ohne-mitarbeiter" : status === "beantragt" ? `/app/team/antrag/${angelegt.id}` : "/app/team", thema: "team" }),
         mailer().senden({
           an: firma.email,
           betreff: titel,
@@ -501,7 +502,7 @@ export async function abwesenheitZurueckziehen(id: string, _v: Ergebnis): Promis
     const { data } = await db().from("abwesenheiten").delete().eq("id", id).eq("profil_id", b.id).eq("status", "beantragt").select("art, von, bis");
     if (!data?.length) return { status: "fehler", meldung: "Der Antrag ist schon entschieden. Bitte im Büro melden." };
     after(() =>
-      pushSenden({ rollen: ["inhaber", "buero"] }, { titel: `${b.name || b.email} zieht den Antrag zurück`, text: `${data[0].von} bis ${data[0].bis}`, url: "/admin/mitarbeiter?ansicht=urlaub" }),
+      pushSenden({ rollen: ["inhaber", "buero"] }, { titel: `${b.name || b.email} zieht den Antrag zurück`, text: `${data[0].von} bis ${data[0].bis}`, url: "/app/team", thema: "team" }),
     );
     neu();
     return { status: "ok", meldung: "Zurückgezogen." };
@@ -564,7 +565,8 @@ async function ortPruefen(fd: FormData, b: Benutzer, art: "kommt" | "geht"): Pro
           {
             titel: `${b.name || b.email} will außerhalb ${art === "kommt" ? "einstempeln" : "ausstempeln"}`,
             text: `Etwa ${abstandText(abstand)} von der Werkstatt entfernt, ${berlinUhrzeit(new Date())} Uhr. ${wort} wurde gesperrt.`,
-            url: "/admin/mitarbeiter?ansicht=personen",
+            url: "/app/team",
+            thema: "team",
             tag: `stempeln-ausserhalb-${art}-${b.id}`,
           },
         ),
@@ -779,6 +781,7 @@ export async function meldungAnlegen(terminId: string, _v: Ergebnis, fd: FormDat
           titel: `${dringend ? "Dringend: " : ""}${art === "teil" ? "Teil angefordert" : "Befund"} von ${wer}`,
           text: `${art === "teil" ? `${String(menge).replace(".", ",")} × ` : ""}${inhalt}${t?.fahrzeug ? ` · ${t.fahrzeug.kennzeichen}` : ""}`,
           url: `/app/termine/${terminId}`,
+          thema: "werkstatt",
         },
       ),
       melden("auftrag.meldung", { termin_id: terminId, profil_id: b.id, art, text: inhalt, menge, dringend }),
@@ -833,7 +836,7 @@ export async function auftragUebernehmen(terminId: string, _v: Ergebnis): Promis
       if (e instanceof PlanungsWarnung) return { status: "fehler", meldung: `Geht nicht: ${e.gruende.join(" ")}` };
       throw e;
     }
-    await pushSenden({ rollen: ["inhaber", "buero"] }, { titel: `${b.name || b.email} übernimmt`, text: `${t.leistung_name}${t.fahrzeug ? ` · ${t.fahrzeug.kennzeichen}` : ""}`, url: `/app/termine/${terminId}` });
+    await pushSenden({ rollen: ["inhaber", "buero"] }, { titel: `${b.name || b.email} übernimmt`, text: `${t.leistung_name}${t.fahrzeug ? ` · ${t.fahrzeug.kennzeichen}` : ""}`, url: `/app/termine/${terminId}`, thema: "werkstatt" });
     neu();
     revalidatePath("/admin/termine", "layout");
     return { status: "ok", meldung: "Gehört jetzt dir." };

@@ -32,6 +32,7 @@ export type MailVorlage =
   | "rechnung"
   | "rechnung_korrektur"
   | "rechnung_storno"
+  | "rechnung_erinnerung"
   | "bewertung"
   | "radwechsel"
   | "hu"
@@ -97,6 +98,7 @@ export const MAIL_VORLAGEN: { schluessel: MailVorlage; titel: string; wann: stri
   { schluessel: "rechnung", titel: "Rechnung", wann: "Rechnung wird gesendet", gruppe: "Belege", wie: "knopf" },
   { schluessel: "rechnung_korrektur", titel: "Berichtigte Rechnung", wann: "Korrektur einer Rechnung wird gesendet", gruppe: "Belege", wie: "knopf" },
   { schluessel: "rechnung_storno", titel: "Stornorechnung", wann: "Stornorechnung wird gesendet", gruppe: "Belege", wie: "knopf" },
+  { schluessel: "rechnung_erinnerung", titel: "Zahlungserinnerung", wann: "Rechnung ist überfällig und jemand klickt an der Rechnung auf „Zahlungserinnerung senden“", gruppe: "Belege", wie: "knopf" },
   { schluessel: "bewertung", titel: "Bitte um Bewertung", wann: "Nach einem erledigten Termin, einmal im Jahr, nur mit Einwilligung", gruppe: "Erinnerungen", wie: "automatisch", schalter: "bewertung" },
   { schluessel: "radwechsel", titel: "Radwechsel", wann: "Zu Saisonbeginn an Kunden mit eingelagerten Rädern, nur mit Einwilligung", gruppe: "Erinnerungen", wie: "automatisch", schalter: "saison" },
   { schluessel: "hu", titel: "HU steht an", wann: "Vor dem Monat, in dem die Hauptuntersuchung fällig ist (am Fahrzeug eingetragen), nur mit Einwilligung", gruppe: "Erinnerungen", wie: "automatisch", schalter: "hu" },
@@ -230,6 +232,11 @@ export const MAIL_STANDARD: Record<MailVorlage, MailText> = {
     betreff: "Stornorechnung {nummer}",
     text: "Hallo {name},\n\nanbei erhalten Sie die Stornorechnung {nummer}. {storniert}",
   },
+  rechnung_erinnerung: {
+    betreff: "Zahlungserinnerung zur Rechnung {nummer}",
+    text: "Hallo {name},\n\nvielleicht ist es im Alltag untergegangen: Unsere Rechnung {nummer} {fuer_fahrzeug} war am {faellig} fällig, offen sind noch {offen}.\n\n{zahlung}",
+    schluss: "Falls Sie in den letzten Tagen schon bezahlt haben, betrachten Sie diese Mail bitte als erledigt. Bei Fragen erreichen Sie uns unter {telefon}.",
+  },
   bewertung: {
     betreff: "Wie war's bei {firma}?",
     text: "Hallo {name},\n\nvielen Dank für Ihren Besuch bei uns. Wir hoffen, mit {leistung} ist alles in Ordnung.\n\nWenn Sie zufrieden waren, würden wir uns sehr über eine kurze Bewertung bei Google freuen. Das dauert nur eine Minute.",
@@ -294,6 +301,8 @@ export const MAIL_PLATZHALTER: [string, string][] = [
   ["gueltig_satz", "Satz, bis wann der Kostenvoranschlag gilt"],
   ["danach", "Was nach dem Annehmen passiert (Auftrag erteilt oder Termin wählen)"],
   ["zahlung", "Zahlungsaufforderung mit Frist und Bankverbindung, bereits Bezahltes; leer, wenn nichts offen ist"],
+  ["faellig", "Tag, an dem die Rechnung fällig war"],
+  ["offen", "Noch offener Betrag der Rechnung"],
   ["ersetzt", "Satz, welche Rechnung die berichtigte ersetzt (mit Storno und Grund)"],
   ["storniert", "Satz, welche Rechnung storniert wird"],
   ["reifen", "Winterreifen oder Sommerreifen"],
@@ -344,6 +353,7 @@ export const MAIL_PLATZHALTER_JE: Record<MailVorlage, string[]> = {
   rechnung: [...BELEG, "zahlung"],
   rechnung_korrektur: [...BELEG, "zahlung", "ersetzt"],
   rechnung_storno: [...BELEG, "storniert"],
+  rechnung_erinnerung: [...BELEG, "faellig", "offen", "zahlung"],
   bewertung: ["name", "leistung", ...ALLGEMEIN],
   radwechsel: ["name", "reifen", "raeder", "fuer_fahrzeug", ...ALLGEMEIN],
   hu: ["name", "fahrzeug", "fuer_fahrzeug", "hu_monat", ...ALLGEMEIN],
