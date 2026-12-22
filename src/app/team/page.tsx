@@ -100,7 +100,7 @@ export default async function TeamHeute() {
                 seit={eintrag?.beginn ?? null}
                 pauseSeit={eintrag?.pause_seit ?? null}
                 einVorOrt={standort.nurVorOrt && standort.lat !== null && standort.lng !== null}
-                ausVorOrt={standort.ausNurVorOrt && standort.lat !== null && standort.lng !== null}
+                ausPruefen={standort.ausNurVorOrt && standort.lat !== null && standort.lng !== null ? { lat: standort.lat, lng: standort.lng, radiusM: standort.radiusM } : null}
                 monat={stunden(monat!.minuten)}
               />
             </div>

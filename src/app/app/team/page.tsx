@@ -70,6 +70,8 @@ export default async function Team() {
                 ) : p.termine ? (
                   <p className="mt-1 text-sm text-grau">{p.termine === 1 ? "1 Termin heute" : `${p.termine} Termine heute`}</p>
                 ) : null}
+                {/* Korrigieren geht nur in der Zeiterfassung der Person */}
+                {p.vermerk ? <Link href={`/admin/mitarbeiter/${p.id}?bereich=zeiterfassung`} className="mt-1 block text-sm underline" data-nutzung="Vermerk am Zeiteintrag">{p.vermerk}</Link> : null}
               </div>
               {p.telefon ? <a href={telHref(p.telefon)} className="knopf knopf-rahmen knopf-klein shrink-0" data-nutzung="Mitarbeiter anrufen" aria-label={`${p.name} anrufen`}>Anrufen</a> : null}
             </div>
