@@ -6,6 +6,7 @@ import type { Metadata, Viewport } from "next";
 import { Kalender, Leute, Liste, Mehr, Plus, Dokument } from "@/components/icons";
 import { TabLeiste } from "@/components/mobil/leiste";
 import { PushAbgleich } from "@/components/mobil/push-abgleich";
+import { VerlaufMerken } from "@/components/mobil/zurueck";
 import { benutzerMitRecht } from "@/lib/auth";
 import { erinnerungenNachholen } from "@/lib/automatik";
 import { einstellungen } from "@/lib/einstellungen";
@@ -52,6 +53,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="handy-app min-h-dvh bg-grund pb-[calc(4.5rem+env(safe-area-inset-bottom))]" data-leiste="dunkel">
       <div className="mx-auto max-w-xl has-[.app-breit]:max-w-[1264px]">{children}</div>
+      <VerlaufMerken />
       <PushAbgleich />
       <Auffrischen />
       {e.nutzung.aktiv ? <NutzungErfassen /> : null}

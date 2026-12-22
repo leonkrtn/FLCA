@@ -1,7 +1,6 @@
 import Link from "@/components/ort-link";
 import { Marke } from "@/components/admin/ui";
 import { Karte, MobilKopf } from "@/components/mobil/teile";
-import { HerkunftMerken } from "@/components/mobil/zurueck";
 import { Zuteilen } from "@/components/mobil/zuteilen";
 import { zeitraumText } from "@/lib/antrag";
 import { benutzerMitRecht } from "@/lib/auth";
@@ -39,7 +38,6 @@ export default async function Team() {
   return (
     <>
       <MobilKopf titel="Team" unter={personen.length ? `${da} von ${personen.length} heute eingeplant` : "Heute"} />
-      <HerkunftMerken href="/app/team" />
       <div className="grid gap-2 p-2">
         {antraege.length ? (
           <>

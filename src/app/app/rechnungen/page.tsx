@@ -1,7 +1,6 @@
 import Link from "@/components/ort-link";
 import { Marke } from "@/components/admin/ui";
 import { Karte, MobilKopf, MobilReiter } from "@/components/mobil/teile";
-import { HerkunftMerken } from "@/components/mobil/zurueck";
 import { benutzerMitRecht } from "@/lib/auth";
 import { datum, euro } from "@/lib/format";
 import { offenerBetrag } from "@/lib/rechnung/korrektur";
@@ -40,7 +39,6 @@ export default async function AppRechnungen() {
         titel="Rechnungen"
         unter={`${euro(offen.reduce((s, r) => s + offenerBetrag(r), 0))} offen${entwuerfe.length ? ` · ${entwuerfe.length} ${entwuerfe.length === 1 ? "Entwurf" : "Entwürfe"}` : ""}`}
       />
-      <HerkunftMerken href="/app/rechnungen" />
       <MobilReiter aktiv="/app/rechnungen" eintraege={[{ href: "/app/rechnungen", text: "Rechnungen" }, { href: "/app/kostenvoranschlaege", text: "Kostenvoranschläge", anzahl: kvOffen ?? 0 }]} />
       {entwuerfe.length ? (
         <>

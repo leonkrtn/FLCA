@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { benutzerMitRecht } from "../auth";
 import { type Ergebnis, istEmail, ja, text } from "../forms";
+import { rueckwegLesen } from "../herkunft";
 import { amOrt } from "../ort";
 import { sicher } from "../sicher";
 import { belegAus, paketeAus } from "../rechnung/eingabe";
@@ -168,9 +169,10 @@ export async function korrekturAktion(id: string, basis: Basis, _v: Ergebnis, fd
   });
 }
 
-export async function entwurfLoeschen(id: string, basis: Basis): Promise<void> {
+export async function entwurfLoeschen(id: string, basis: Basis, fd: FormData): Promise<void> {
   await benutzerMitRecht("rechnungen");
   await db().from("rechnungen").delete().eq("id", id).eq("status", "entwurf");
   revalidatePath("/admin/rechnungen", "layout");
-  redirect(await amOrt(basis));
+  // In der App auf die Seite zurück, von der man kam (`HerkunftFeld`)
+  redirect(await amOrt(rueckwegLesen(fd.get("herkunft")) ?? basis));
 }

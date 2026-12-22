@@ -5,6 +5,7 @@ import { Absenden } from "@/components/admin/formular";
 import { Verlauf } from "@/components/admin/verlauf";
 import { Klappe } from "@/components/mobil/klappe";
 import { MobilKopf } from "@/components/mobil/teile";
+import { HerkunftFeld } from "@/components/mobil/zurueck";
 import { benutzerMitRecht } from "@/lib/auth";
 import { kvEntwurfLoeschen } from "@/lib/aktionen/kostenvoranschlaege";
 import { kundenSuchen } from "@/lib/kunden";
@@ -34,7 +35,7 @@ export default async function AppKostenvoranschlag({ params }: { params: Promise
   ]);
   return (
     <>
-      <MobilKopf titel={k.nummer ? `KV ${k.nummer}` : "Kostenvoranschlag"} unter={kvStatusText(k)} zurueck="/app/kostenvoranschlaege" herkunft="direkt" />
+      <MobilKopf titel={k.nummer ? `KV ${k.nummer}` : "Kostenvoranschlag"} unter={kvStatusText(k)} zurueck="/app/kostenvoranschlaege" />
       <div className="bg-weiss p-4">
         {entwurf ? (
           <BelegEditor
@@ -58,6 +59,7 @@ export default async function AppKostenvoranschlag({ params }: { params: Promise
         ) : null}
         {k.status === "entwurf" ? (
           <form action={kvEntwurfLoeschen.bind(null, k.id, "app")} className="px-2">
+            <HerkunftFeld />
             <Absenden className="min-h-11 text-sm text-grau underline">Entwurf löschen</Absenden>
           </form>
         ) : null}

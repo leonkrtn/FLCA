@@ -1,31 +1,81 @@
 /**
- * Listen der Werkstatt-App, zu denen „← zurück“ auf einer Detailseite führen darf. Ohne Datenbank, läuft im Browser.
- * Die Detailseiten selbst stehen bewusst nicht hier: Vom Termin geht es über Rechnung oder Auftrag und wieder
- * zurück, und danach soll „zurück“ immer noch zur Liste führen, aus der man kam.
- *
- * Jede Liste hier merkt sich selbst (`HerkunftMerken`; die aus der Verwaltung übernommenen Seiten tun das über `Kopf`).
- * Fehlte eine, zeigte „zurück“ dahinter noch auf die Liste davor.
+ * Weg durch die Handy-Apps: Jede besuchte Seite wird vermerkt, „← zurück“ führt zur Seite davor, egal ob Liste oder
+ * Akte. Ohne Datenbank und ohne Browser; gemerkt wird in `src/components/mobil/zurueck.tsx`.
  */
-const LISTEN = new Set(
-  [
-    "", "/ablaufplaene", "/anfragen", "/angebote", "/auftraege", "/eingangsrechnungen", "/einlagerung", "/fahrzeugdaten", "/geraete", "/geraete/alle",
-    "/ich", "/ich/woche", "/kalender", "/karriere", "/kostenvoranschlaege", "/kostenvoranschlaege/alle", "/kunden", "/kundenbildschirm", "/mitarbeiter",
-    "/offen", "/ohne-termin", "/partner", "/praemien", "/preisliste", "/rechnungen", "/rechnungen/alle", "/schulung", "/suche", "/team", "/termine",
-  ].map((p) => `/app${p}`),
-);
 
-/** Filter und Zeitraum einer Liste, wie sie in der Adresse stehen; nichts, was eine andere Adresse ergäbe */
+/** Pfad und Filter, wie sie in der Adresse stehen; nichts, was eine andere Adresse ergäbe */
+const PFAD = /^\/(?:app|team)(?:\/[A-Za-z0-9_-]+)*$/;
 const FILTER = /^[A-Za-z0-9_.~%+*=&-]*$/;
+/** Öffnen ein Formular oder eine Meldung auf der Seite; beim Zurückkehren soll beides nicht wieder dastehen */
+const EINMALIG = ["neu", "bearbeiten", "schein", "geloescht"];
+/** Mehr geht niemand einzeln zurück, und der Speicher bleibt klein */
+const HOECHSTENS = 30;
 
-/** Prüft eine gemerkte Adresse: nur bekannte Listen, sonst null (der Speicher im Browser ist frei änderbar). */
-export function listeLesen(wert: unknown): string | null {
-  if (typeof wert !== "string" || wert.length > 200) return null;
+/** Prüft eine gemerkte Adresse: nur Seiten der Apps, sonst null (der Speicher im Browser ist frei änderbar). */
+export function rueckwegLesen(wert: unknown): string | null {
+  if (typeof wert !== "string" || wert.length > 600) return null;
   const [pfad, suche = ""] = wert.split("?");
-  if (!LISTEN.has(pfad)) return null;
-  // Bei „Heute“ zählt nur der angesehene Tag, bei den übrigen Listen Ansicht, Suche und Zeitraum
-  const behalten = pfad === "/app" ? /^tag=\d{4}-\d{2}-\d{2}$/.test(suche) : FILTER.test(suche);
-  return suche && behalten ? `${pfad}?${suche}` : pfad;
+  if (!PFAD.test(pfad)) return null;
+  if (!suche || !FILTER.test(suche)) return pfad;
+  const p = new URLSearchParams(suche);
+  for (const x of EINMALIG) p.delete(x);
+  return p.size ? `${pfad}?${p}` : pfad;
 }
 
-/** Wohin „zurück“ führt: zur gemerkten Liste, ohne sie zum Standard der Seite. */
-export const zurueckZiel = (gemerkt: string | null, standard: string): string => listeLesen(gemerkt) ?? standard;
+export function verlaufLesen(wert: string | null): string[] {
+  try {
+    const liste: unknown = JSON.parse(wert ?? "[]");
+    return Array.isArray(liste) ? liste.map(rueckwegLesen).filter((x) => x !== null) : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Woran man dieselbe Seite erkennt: am Pfad, denn ein anderer Filter oder Monat ist kein eigener Schritt zurück. Nur
+ * die Einstellungen öffnen ihre Bereiche unter derselben Adresse, dort zählt der Bereich wie eine Unterseite.
+ */
+function seite(adresse: string): string {
+  const [pfad, suche = ""] = adresse.split("?");
+  const bereich = pfad === "/app/einstellungen" ? new URLSearchParams(suche).get("bereich") : null;
+  return bereich ? `${pfad}/${bereich}` : pfad;
+}
+
+const istFormular = (adresse: string) => seite(adresse).endsWith("/neu");
+
+/**
+ * Vermerkt die Seite, auf der man gerade angekommen ist. `art` sagt, wie: über einen Link, über „← zurück“ oder anders
+ * (Weiterleitung nach dem Speichern, Zurück-Geste). Nur ein Link führt immer weiter, sonst geht es auf dem Weg zurück,
+ * wenn die Seite dort schon steht. So pendelt „zurück“ nie zwischen zwei Seiten.
+ */
+export function verlaufWeiter(verlauf: string[], adresse: string, art: "link" | "zurueck" | null): string[] {
+  const hier = rueckwegLesen(adresse);
+  if (!hier) return verlauf;
+  const ziel = seite(hier);
+  const weg = [...verlauf];
+  const letzte = () => weg.at(-1);
+  if (art === "zurueck" && weg.length && seite(letzte()!) !== ziel) weg.pop();
+  // Ausgefüllte Formulare sind erledigt. Wer zur Übergeordneten geht, verlässt die Unterseite (oder hat sie gelöscht).
+  while (weg.length && seite(letzte()!) !== ziel && (istFormular(letzte()!) || seite(letzte()!).startsWith(`${ziel}/`))) weg.pop();
+  if (weg.length && seite(letzte()!) === ziel) return [...weg.slice(0, -1), hier];
+  const schonDa = art === "link" ? -1 : weg.findLastIndex((x) => seite(x) === ziel);
+  return [...(schonDa >= 0 ? weg.slice(0, schonDa) : weg), hier].slice(-HOECHSTENS);
+}
+
+/** Wohin „← zurück“ führt: zur Seite davor; `standard`, wenn man die Seite direkt geöffnet hat (Push, Link). */
+export function zurueckZiel(verlauf: string[], pfad: string, standard: string): string {
+  const davor = verlauf.at(-1)?.split("?")[0] === pfad ? verlauf.at(-2) : undefined;
+  if (!davor) return standard;
+  // Der Standard kennt die Stelle auf der Seite (#zusatz), der Verlauf nicht
+  const [ohneStelle, stelle] = standard.split("#");
+  return stelle && ohneStelle.split("?")[0] === davor.split("?")[0] ? `${davor}#${stelle}` : davor;
+}
+
+/**
+ * Wohin es nach dem Löschen des Datensatzes auf `pfad` geht: zur letzten Seite davor. Kostenvoranschläge und
+ * Ablaufpläne zählen nicht, sie können mit ihrem Termin gelöscht sein.
+ */
+export function nachLoeschen(verlauf: string[], pfad: string): string | null {
+  const erste = verlauf.findIndex((x) => `${x.split("?")[0]}/`.startsWith(`${pfad}/`));
+  return verlauf.slice(0, erste < 0 ? undefined : erste).findLast((x) => !/^\/app\/(kostenvoranschlaege|ablaufplaene)\/[0-9a-f-]{36}/.test(x)) ?? null;
+}

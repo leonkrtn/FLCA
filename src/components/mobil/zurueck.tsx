@@ -1,74 +1,86 @@
 "use client";
 
 import Link from "@/components/ort-link";
-import { usePathname } from "next/navigation";
-import { useEffect, useSyncExternalStore } from "react";
-import { zurueckZiel } from "@/lib/herkunft";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { nachLoeschen, verlaufLesen, verlaufWeiter, zurueckZiel } from "@/lib/herkunft";
 
 /**
- * „← zurück“ dorthin, wo man herkam (Anfragen, ein anderer Tag, Suche, Team), statt immer zu „Heute“. Die Listen
- * merken sich je Tab (sessionStorage) statt in der Adresse: Die Herkunft hielte sonst nur bis zur nächsten
- * Unterseite (Auftrag, Rechnung), und jeder Link müsste sie weiterreichen.
+ * „← zurück“ führt dorthin, wo man herkam. Der Weg steht je Tab im sessionStorage statt in der Adresse: Sonst müsste
+ * jeder Link ihn weiterreichen, und nach dem Speichern wäre er weg.
  */
-const LISTE = "app-herkunft";
-/** Seite, die aus der Liste heraus geöffnet wurde (siehe `direkt`) */
-const ZIEL = "app-herkunft-ziel";
+const SCHLUESSEL = "app-verlauf";
+const hoerer = new Set<() => void>();
+/** Zuletzt angetippter Link: Ob man über ihn ankam oder durch eine Weiterleitung, sieht man der neuen Seite nicht an. */
+let getippt: { pfad: string; art: "link" | "zurueck" } | null = null;
 
-function lesen(schluessel: string): string | null {
+function lesen(): string | null {
   try {
-    return sessionStorage.getItem(schluessel);
+    return sessionStorage.getItem(SCHLUESSEL);
   } catch {
     // Privates Fenster oder gesperrter Speicher: dann eben der Standard
     return null;
   }
 }
 
-/** Merkt sich die Liste, aus der es weitergeht, und welche Seite sie öffnet. */
-export function herkunftMerken(liste: string, ziel = "") {
+function schreiben(verlauf: string[]) {
   try {
-    sessionStorage.setItem(LISTE, liste);
-    sessionStorage.setItem(ZIEL, ziel);
+    sessionStorage.setItem(SCHLUESSEL, JSON.stringify(verlauf));
   } catch {
     // ohne Speicher kein Merken, die Seite funktioniert trotzdem
   }
+  hoerer.forEach((f) => f());
 }
 
-// Geändert wird die Herkunft nur auf den Listen, wo kein „zurück“ steht, das darauf hören müsste.
-const nichts = () => () => {};
+function abonnieren(f: () => void) {
+  hoerer.add(f);
+  return () => void hoerer.delete(f);
+}
 
-/**
- * Steht auf den Listen und merkt sich, welche zuletzt offen war, und beim Tippen auf einen Link, wohin es geht.
- * In der Capture-Phase, damit die Suche ihren eigenen Eintrag danach setzen kann.
- */
-export function HerkunftMerken({ href }: { href: string }) {
+function useVerlauf(): string[] {
+  const roh = useSyncExternalStore(abonnieren, lesen, () => null);
+  return useMemo(() => verlaufLesen(roh), [roh]);
+}
+
+/** Steht einmal im Layout von `/app` und `/team` und vermerkt jede Seite, auf der man ankommt. */
+export function VerlaufMerken() {
+  const pfad = usePathname();
+  const suche = useSearchParams().toString();
   useEffect(() => {
-    herkunftMerken(href);
+    schreiben(verlaufWeiter(verlaufLesen(lesen()), suche ? `${pfad}?${suche}` : pfad, getippt?.pfad === pfad ? getippt.art : null));
+    getippt = null;
+  }, [pfad, suche]);
+  useEffect(() => {
+    // In der Capture-Phase, damit auch Links zählen, die den Klick selbst behandeln
     const beimKlick = (e: MouseEvent) => {
       const a = e.target instanceof Element ? e.target.closest("a") : null;
-      if (a?.pathname) herkunftMerken(href, a.pathname);
+      if (!a) return;
+      // Ein Tab der Leiste ist ein neuer Anfang: „zurück“ soll nicht in den Bereich davor führen
+      if (a.dataset.tab !== undefined) schreiben(verlaufWeiter([], a.pathname, null));
+      getippt = { pfad: a.pathname, art: a.dataset.zurueck !== undefined ? "zurueck" : "link" };
     };
     document.addEventListener("click", beimKlick, true);
     return () => document.removeEventListener("click", beimKlick, true);
-  }, [href]);
+  }, []);
   return null;
 }
 
-/**
- * `direkt`: Die Seite gehört eigentlich woandershin (eine Rechnung zu ihrem Termin). Zur Liste geht es nur, wenn die
- * Liste genau diese Seite geöffnet hat; wer über den Termin kam, will auch zum Termin zurück.
- */
-export function ZurueckLink({ standard, direkt = false }: { standard: string; direkt?: boolean }) {
+/** Schiebt eine Seite ein, auf der man nicht war: Treffer der Suche auf „Heute“ führen zurück zur Suche. */
+export function zwischenhalt(adresse: string) {
+  schreiben(verlaufWeiter(verlaufLesen(lesen()), adresse, null));
+}
+
+export function ZurueckLink({ standard }: { standard: string }) {
   const pfad = usePathname();
-  const liste = useSyncExternalStore(nichts, () => lesen(LISTE), () => null);
-  const ziel = useSyncExternalStore(nichts, () => lesen(ZIEL), () => null);
   return (
-    <Link href={direkt && ziel !== pfad ? standard : zurueckZiel(liste, standard)} className="mb-1 inline-block text-sm text-grau">
+    <Link href={zurueckZiel(useVerlauf(), pfad, standard)} data-zurueck="" className="mb-1 inline-block text-sm text-grau">
       ← zurück
     </Link>
   );
 }
 
-/** Verstecktes Feld für „Termin löschen“: Danach geht es in dieselbe Liste zurück. */
+/** Verstecktes Feld für „löschen“: Danach geht es auf die Seite zurück, von der man kam. */
 export function HerkunftFeld() {
-  return <input type="hidden" name="herkunft" value={zurueckZiel(useSyncExternalStore(nichts, () => lesen(LISTE), () => null), "/app")} />;
+  const pfad = usePathname();
+  return <input type="hidden" name="herkunft" value={nachLoeschen(useVerlauf(), pfad) ?? ""} />;
 }

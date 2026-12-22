@@ -3,7 +3,6 @@ import { Marke } from "@/components/admin/ui";
 import { AppSuche } from "@/components/mobil/app-suche";
 import { PushHinweis } from "@/components/mobil/push-abgleich";
 import { Karte, MobilKopf } from "@/components/mobil/teile";
-import { HerkunftMerken } from "@/components/mobil/zurueck";
 import { benutzerMitRecht } from "@/lib/auth";
 import { einstellungen } from "@/lib/einstellungen";
 import { weich } from "@/lib/fehler";
@@ -80,7 +79,6 @@ export default async function Heute({ searchParams }: { searchParams: Promise<{ 
           </div>
         }
       />
-      <HerkunftMerken href={istHeute ? "/app" : `/app?tag=${tag}`} />
       <AppSuche>
         <PushHinweis />
         {erinnerungen ? (

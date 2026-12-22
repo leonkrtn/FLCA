@@ -51,6 +51,8 @@ export function TabLeiste({ tabs, dunkel }: { tabs: Tab[]; dunkel?: boolean }) {
                 key={t.href}
                 href={t.href}
                 onClick={(ev) => merken(t.href, ev)}
+                // Ab hier zählt der Weg für „← zurück“ neu (`VerlaufMerken`)
+                data-tab=""
                 aria-current={aktiv ? "page" : undefined}
                 className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${aktiv ? "" : "opacity-60"}`}
               >

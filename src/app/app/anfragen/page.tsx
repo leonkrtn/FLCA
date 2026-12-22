@@ -1,6 +1,5 @@
 import { Ausblenden, Formular, Senden } from "@/components/admin/formular";
 import { Karte, MobilKopf } from "@/components/mobil/teile";
-import { HerkunftMerken } from "@/components/mobil/zurueck";
 import { bestaetigenAktion } from "@/lib/aktionen/termine";
 import { benutzerMitRecht } from "@/lib/auth";
 import { datumKurzText, telHref, zeit } from "@/lib/format";
@@ -19,7 +18,6 @@ export default async function Anfragen() {
   return (
     <>
       <MobilKopf titel="Anfragen" unter={liste.length ? `${liste.length} offen` : "Alles beantwortet"} />
-      <HerkunftMerken href="/app/anfragen" />
       <div className="grid gap-2 p-2">
         {/* Annehmen blendet die Anfrage sofort aus; bei einem Fehler (Zeit inzwischen belegt) steht sie mit Grund wieder da. */}
         {liste.map((t) => (

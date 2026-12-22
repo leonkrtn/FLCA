@@ -35,7 +35,7 @@ export default async function AppAblaufplan({ params }: { params: Promise<{ id: 
 
   return (
     <>
-      <MobilKopf titel={p.titel} unter={`${planNummer(p)} · ${punkte.length - offen} von ${punkte.length} erledigt`} zurueck={t ? `/app/termine/${t.id}` : "/app/ablaufplaene"} herkunft={t ? undefined : true} />
+      <MobilKopf titel={p.titel} unter={`${planNummer(p)} · ${punkte.length - offen} von ${punkte.length} erledigt`} zurueck={t ? `/app/termine/${t.id}` : "/app/ablaufplaene"} />
       <div className="grid gap-2 p-2">
         <Karte href={t ? `/app/termine/${t.id}` : undefined}>
           {t ? (

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { benutzerMitRecht } from "../auth";
 import { type Ergebnis, istEmail, ja, text } from "../forms";
+import { rueckwegLesen } from "../herkunft";
 import { amOrt } from "../ort";
 import { sicher } from "../sicher";
 import { belegAus } from "../rechnung/eingabe";
@@ -83,9 +84,10 @@ export async function kvKopierenAktion(id: string, ort: Ort): Promise<void> {
   redirect(await amOrt(`/${ort}/kostenvoranschlaege/${neu}`));
 }
 
-export async function kvEntwurfLoeschen(id: string, ort: Ort): Promise<void> {
+export async function kvEntwurfLoeschen(id: string, ort: Ort, fd: FormData): Promise<void> {
   await benutzerMitRecht("rechnungen");
   await db().from("kostenvoranschlaege").delete().eq("id", id).eq("status", "entwurf");
   revalidatePath("/admin/kostenvoranschlaege", "layout");
-  redirect(await amOrt(`/${ort}/kostenvoranschlaege`));
+  // In der App auf die Seite zurück, von der man kam (`HerkunftFeld`)
+  redirect(await amOrt(rueckwegLesen(fd.get("herkunft")) ?? `/${ort}/kostenvoranschlaege`));
 }

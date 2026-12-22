@@ -9,19 +9,12 @@ import { ZurueckLink } from "./zurueck";
  * reicht er bis an den oberen Rand, iOS 26 erkennt ihn als Leiste und führt seine Farbe unter der Uhr
  * weiter, statt Titel und Knöpfe weichzuzeichnen. Beim Scrollen läuft nichts zwischen Uhr und Kopf durch.
  *
- * `herkunft`: „zurück“ führt zur zuletzt offenen Liste, `zurueck` ist nur der Ersatz. „direkt“: nur, wenn die Liste
- * genau diese Seite geöffnet hat.
+ * „zurück“ führt zur Seite, von der man kam (`VerlaufMerken`); `zurueck` gilt nur, wenn man direkt hier gelandet ist.
  */
-export function MobilKopf({ titel, unter, zurueck, herkunft, aktion }: { titel: string; unter?: React.ReactNode; zurueck?: string; herkunft?: true | "direkt"; aktion?: React.ReactNode }) {
+export function MobilKopf({ titel, unter, zurueck, aktion }: { titel: string; unter?: React.ReactNode; zurueck?: string; aktion?: React.ReactNode }) {
   return (
     <header className="sticky top-0 z-30 border-b border-linie bg-grund px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
-      {zurueck && herkunft ? (
-        <ZurueckLink standard={zurueck} direkt={herkunft === "direkt"} />
-      ) : zurueck ? (
-        <Link href={zurueck} className="mb-1 inline-block text-sm text-grau">
-          ← zurück
-        </Link>
-      ) : null}
+      {zurueck ? <ZurueckLink standard={zurueck} /> : null}
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="schmal flex h-8 items-center">
