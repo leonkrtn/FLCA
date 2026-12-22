@@ -18,6 +18,21 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-22 · Terminanfrage am Handy: Nach dem Absenden sieht man nur den Seitenfuß
+
+- **Stand** offen
+- **Wo** `/termin`, `src/components/site/buchung.tsx`.
+- **Was man sah** Nach „Anfrage senden“ standen am Handy nur Öffnungszeiten, Kontakt und Impressum im Bild. Die Bestätigung
+  „Anfrage ist da.“ steht weiter oben, wer nicht hochscrollt, weiß nicht, ob es geklappt hat.
+- **Ursache** Die kurze Bestätigung ersetzt das lange Formular. Die Seite wird dadurch viel kürzer, die Scrollposition
+  bleibt aber unten.
+- **Behebung** noch keine. Vorschlag: nach Erfolg die Bestätigung mit `scrollIntoView` ins Bild holen, wie es das
+  Formular zwischen seinen Schritten schon macht.
+- **Muster** Ein langes Formular wird nach dem Absenden an Ort und Stelle durch eine kurze Meldung ersetzt, ohne zu ihr zu
+  scrollen.
+- **Weitere Stellen** Auf der Website scrollt bisher nur `buchung.tsx`, und nur zwischen den Schritten. Bewerbung,
+  Kostenvoranschlag und Zusatzarbeiten sind noch nicht am Handy nachgestellt.
+
 ### 2026-12-22 · Zeiten: „Saldo gesamt“ stimmt nicht, sobald man in einen früheren Monat blättert
 
 - **Stand** offen
