@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Ausblenden, Formular, Senden } from "@/components/admin/formular";
+import { FahrzeugFormular } from "@/components/admin/fahrzeug-formular";
 import { FahrzeugHinweis } from "@/components/admin/fahrzeug-hinweis";
 import { Historie, KmVerlauf } from "@/components/admin/fahrzeugakte";
 import { Abschnitt, Kopf, Marke } from "@/components/admin/ui";
@@ -8,36 +9,47 @@ import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { zusatzAbhakenAktion } from "@/lib/aktionen/zusatz";
 import { benutzerMitRecht } from "@/lib/auth";
 import { fahrzeugakteLaden, ohnePreise } from "@/lib/fahrzeugakte/daten";
-import { kmImJahr } from "@/lib/fahrzeugakte/regeln";
+import { kmAktuell, kmImJahr } from "@/lib/fahrzeugakte/regeln";
+import { ANTRIEBE, fehlendeAngaben, GETRIEBE, huText, KRAFTSTOFFE } from "@/lib/fahrzeug-daten";
 import { datum, datumZeit, euro } from "@/lib/format";
+import { fahrzeugTypen } from "@/lib/kunden";
 import { darf } from "@/lib/rollen";
+import { db } from "@/lib/supabase/admin";
 import { STATUS_TEXT, type Termin } from "@/lib/termine";
 
 export const metadata = { title: "Fahrzeugakte" };
 
 /** Digitale Fahrzeugakte: was an diesem Auto gemacht wurde, was offen ist und was es gekostet hat. */
-export default async function Fahrzeugakte({ params }: { params: Promise<{ id: string }> }) {
+export default async function Fahrzeugakte({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ bearbeiten?: string }> }) {
   const b = await benutzerMitRecht("kunden");
   const { id } = await params;
+  const { bearbeiten } = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const roh = await fahrzeugakteLaden(id);
   if (!roh) notFound();
   const a = darf(b.rolle, "rechnungen") ? roh : ohnePreise(roh);
   const f = a.fahrzeug;
-  const letzter = a.km[a.km.length - 1];
+  // Adresse des Kunden nur hier (für „Fahrzeugschein anfordern“), sie gehört nicht in die gemeinsame Akte der Team-App
+  const [typen, { data: kontakt }] = await Promise.all([fahrzeugTypen(), f.kunde ? db().from("kunden").select("email").eq("id", f.kunde.id).maybeSingle() : { data: null }]);
+  const letzter = kmAktuell(a.km, f.km_stand);
   const jahr = kmImJahr(a.km);
   const kennzahlen: [string, React.ReactNode, string?][] = [
-    ["Kilometerstand", letzter ? `${letzter.km.toLocaleString("de-DE")} km` : "–", letzter ? `am ${datum(letzter.tag)}${jahr ? `, etwa ${jahr.toLocaleString("de-DE")} im Jahr` : ""}` : undefined],
+    ["Kilometerstand", letzter ? `${letzter.km.toLocaleString("de-DE")} km` : "–", letzter ? `${letzter.tag ? `am ${datum(letzter.tag)}` : "am Fahrzeug eingetragen"}${jahr ? `, etwa ${jahr.toLocaleString("de-DE")} im Jahr` : ""}` : undefined],
     ["Arbeiten", String(a.verlauf.length), a.verlauf[0]?.tag ? `zuletzt ${datum(a.verlauf[0].tag)}` : undefined],
     ...(a.kostenCent !== null ? [["Gesamtkosten", euro(a.kostenCent), "alle Rechnungen, inkl. MwSt."] as [string, string, string]] : []),
     ["Zurückgestellt", String(a.maengel.filter((m) => m.offen).length), "vom Kunden abgelehnt oder offen"],
   ];
+  const name = (liste: [string, string][], wert: string) => (wert ? (liste.find(([k]) => k === wert)?.[1] ?? "") : "");
   const angaben: [string, string][] = (
     [
       ["FIN", f.fin],
       ["HSN / TSN", [f.hsn, f.tsn].filter(Boolean).join(" / ")],
       ["Erstzulassung", f.erstzulassung],
-      ["Motor", [f.motorcode, f.leistung_kw ? `${f.leistung_kw} kW` : ""].filter(Boolean).join(", ")],
+      ["HU fällig", huText(f.hu_faellig ?? "")],
+      ["Motor", [f.motorcode, f.leistung_kw ? `${f.leistung_kw} kW` : "", f.hubraum_ccm ? `${f.hubraum_ccm.toLocaleString("de-DE")} cm³` : ""].filter(Boolean).join(", ")],
+      ["Kraftstoff", name(KRAFTSTOFFE, f.kraftstoff)],
+      ["Getriebe", [name(GETRIEBE, f.getriebe), name(ANTRIEBE, f.antrieb)].filter(Boolean).join(", ")],
+      ["Farbcode", f.farbcode],
       ["Öl", f.oel_spezifikation],
       ["Reifen", f.reifengroesse],
     ] as [string, string][]
@@ -70,6 +82,22 @@ export default async function Fahrzeugakte({ params }: { params: Promise<{ id: s
           <Historie eintraege={a.verlauf} fotos={a.fotos} links />
         </Abschnitt>
         <div className="min-w-0">
+          <Abschnitt id="fahrzeugdaten" titel="Fahrzeugdaten" aktion={fehlendeAngaben(f).length ? <Marke ton="warnung">Daten fehlen</Marke> : null}>
+            {angaben.length ? (
+              <dl className="mb-4 grid grid-cols-[8rem_minmax(0,1fr)] gap-y-1.5 text-sm">
+                {angaben.map(([l, w]) => (
+                  <div key={l} className="contents">
+                    <dt className="text-grau">{l}</dt>
+                    <dd className="zahlen break-words">{w}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+            <details open={bearbeiten === "1"}>
+              <summary className="cursor-pointer text-sm font-semibold">{angaben.length ? "Fahrzeugdaten ergänzen oder ändern" : "+ Fahrzeugdaten eintragen"}</summary>
+              <FahrzeugFormular kundeId={f.kunde?.id ?? null} f={f as unknown as Record<string, string | number | null>} typen={typen} kundeEmail={kontakt?.email} />
+            </details>
+          </Abschnitt>
           <Abschnitt titel="Steht an">
             {a.kommend.length || a.anstehend.length ? (
               <ul className="divide-y divide-linie text-sm">
@@ -138,18 +166,6 @@ export default async function Fahrzeugakte({ params }: { params: Promise<{ id: s
                   </li>
                 ))}
               </ul>
-            </Abschnitt>
-          ) : null}
-          {angaben.length ? (
-            <Abschnitt titel="Fahrzeugdaten" aktion={f.kunde ? <Link href={`/admin/kunden/${f.kunde.id}`} className="text-sm underline">bearbeiten</Link> : null}>
-              <dl className="grid grid-cols-[8rem_minmax(0,1fr)] gap-y-1.5 text-sm">
-                {angaben.map(([l, w]) => (
-                  <div key={l} className="contents">
-                    <dt className="text-grau">{l}</dt>
-                    <dd className="zahlen break-all">{w}</dd>
-                  </div>
-                ))}
-              </dl>
             </Abschnitt>
           ) : null}
         </div>

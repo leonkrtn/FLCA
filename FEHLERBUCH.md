@@ -18,6 +18,32 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-22 · Auswahlfelder springen nach dem Speichern auf den alten Wert
+
+- **Stand** behoben
+- **Wo** alle `<select defaultValue>` in Formularen der Verwaltung, zentral `Auswahl` (`src/components/admin/ui.tsx`).
+- **Was man sah** Kraftstoff „Diesel“ gewählt und gespeichert: In der Datenbank stand es richtig, das Feld zeigte
+  wieder „nicht angegeben“. Wer dann noch einmal speicherte, löschte die Angabe.
+- **Ursache** React setzt ein `<form action>` nach der Aktion auf die Startwerte zurück. Bei `input` und `textarea`
+  zieht es den Startwert mit, bei `select` bleibt der vom ersten Anzeigen.
+- **Behebung** `AuswahlFeld` (`src/components/auswahl-feld.tsx`) zieht den Startwert der Optionen selbst nach.
+- **Muster** `<select … defaultValue={gespeicherterWert}>` in einem `<form action>`/`Formular`, das offen bleibt.
+- **Weitere Stellen** umgestellt: Termin-Mitarbeiter, Mailfarbe, Störungen, Finanzfelder, Geräte am Vertrag. Nicht
+  betroffen: Filter (`method="get"`) und Felder mit festem Startwert (Prüfergebnis, Ausgabe in der App).
+
+### 2026-12-22 · Fahrzeugdaten: TSN abgeschnitten, Halter von einer alten Seite überschreibbar
+
+- **Stand** behoben
+- **Wo** `fahrzeugSpeichern` (`src/lib/aktionen/kunden.ts`), Abschnitt „Fahrzeugdaten“ der Fahrzeugakte.
+- **Was man sah** Eine TSN mit Prüfziffer (bis 10 Stellen) wurde auf 8 gekürzt. In der Fahrzeugakte fehlte der
+  Abschnitt ganz, solange nichts eingetragen war, also genau dann, wenn man etwas nachtragen will.
+- **Ursache** Das Feld erlaubt 10 Zeichen, die Aktion schnitt bei 8 ab. Beim Ändern schrieb sie außerdem den Kunden
+  mit, von dessen Seite das Formular kam; hatte das Auto inzwischen den Halter gewechselt, wäre es zurückgewandert.
+- **Behebung** 10 Zeichen, Großschreibung wie bei der Annahme; `kunde_id` nur noch beim Anlegen; Abschnitt immer da.
+- **Muster** `maxLength` im Formular und `text(fd, …, max)` in der Aktion passen nicht zusammen; Zuordnungen, die ein
+  Änderungsformular ungefragt mitschreibt; `liste.length ? <Abschnitt> : null` um etwas, das man ausfüllen soll.
+- **Weitere Stellen** HSN (4 im Formular, 8 in der Aktion) und FIN (17 und 20) schneiden nichts ab, bleibt so.
+
 ### 2026-12-22 · PDFs: Der Buchstabe „O“ fehlt, aus „OF-AB 123“ wird „F-AB 123“
 
 - **Stand** behoben

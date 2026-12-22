@@ -45,31 +45,39 @@ function markeModellAus(fd: FormData) {
   return { marke, modell, marke_modell: [marke, modell].filter(Boolean).join(" ") };
 }
 
-export async function fahrzeugSpeichern(kundeId: string, fahrzeugId: string | null, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {
+/** Alle Seiten der Verwaltung, die Fahrzeugdaten zeigen. */
+function fahrzeugNeuLaden(kundeId: string | null, fahrzeugId: string | null) {
+  if (kundeId) revalidatePath(`/admin/kunden/${kundeId}`);
+  if (fahrzeugId) revalidatePath(`/admin/fahrzeuge/${fahrzeugId}`);
+  revalidatePath("/admin/fahrzeugdaten");
+}
+
+/** Fahrzeug anlegen (nur beim Kunden) oder ändern (Kundenakte und Fahrzeugakte, dort auch ohne Kunden). */
+export async function fahrzeugSpeichern(kundeId: string | null, fahrzeugId: string | null, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {
   return sicher(fd, async () => {
     await benutzerMitRecht("kunden");
     const kz = kennzeichen(text(fd, "kennzeichen", 16));
     if (!kz) return { status: "fehler", meldung: "Bitte ein Kennzeichen angeben." };
     const km = zahl(fd, "km_stand");
+    if (!fahrzeugId && !kundeId) return { status: "fehler", meldung: "Bitte zuerst den Kunden wählen." };
     const daten = {
-      kunde_id: kundeId,
       kennzeichen: kz,
       ...markeModellAus(fd),
       hsn: text(fd, "hsn", 8),
-      tsn: text(fd, "tsn", 8),
+      tsn: text(fd, "tsn", 10).toUpperCase(),
       fin: text(fd, "fin", 20).toUpperCase(),
       reifengroesse: text(fd, "reifengroesse", 40),
       km_stand: km === null ? null : Math.round(km),
       ...fahrzeugDetails(fd),
     };
-    const { error } = fahrzeugId ? await dbRoh().from("fahrzeuge").update(daten).eq("id", fahrzeugId) : await dbRoh().from("fahrzeuge").insert(daten);
+    // Den Halter setzt nur das Anlegen: Eine länger offene Seite darf einen Wechsel nicht zurückdrehen
+    const { error } = fahrzeugId ? await dbRoh().from("fahrzeuge").update(daten).eq("id", fahrzeugId) : await dbRoh().from("fahrzeuge").insert({ ...daten, kunde_id: kundeId });
     if (error) {
       if (error.code === "23505") return { status: "fehler", meldung: "Dieses Kennzeichen gibt es schon bei einem anderen Kunden." };
       if (error.code === "PGRST204" || error.code === "42703") return { status: "fehler", meldung: "Die neuen Fahrzeugfelder fehlen noch in der Datenbank. Bitte die Migration „kundenkonto“ im SQL-Editor ausführen." };
       return { status: "fehler", meldung: error.message };
     }
-    revalidatePath(`/admin/kunden/${kundeId}`);
-    revalidatePath("/admin/fahrzeugdaten");
+    fahrzeugNeuLaden(kundeId, fahrzeugId);
     return { status: "ok", meldung: "Gespeichert." };
   });
 }
@@ -97,12 +105,11 @@ function fahrzeugDetails(fd: FormData) {
 }
 
 /** Angaben vom Schein übertragen: Bild löschen (Datenschutz, der Schein enthält Halterdaten). */
-export async function scheinUebernommen(kundeId: string, fahrzeugId: string, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {
+export async function scheinUebernommen(kundeId: string | null, fahrzeugId: string, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {
   return sicher(fd, async () => {
     await benutzerMitRecht("kunden");
     await scheinLoeschen(fahrzeugId);
-    revalidatePath(`/admin/kunden/${kundeId}`);
-    revalidatePath("/admin/fahrzeugdaten");
+    fahrzeugNeuLaden(kundeId, fahrzeugId);
     return { status: "ok", meldung: "Fahrzeugschein gelöscht." };
   });
 }
@@ -112,7 +119,7 @@ export async function scheinAnfordernAktion(fahrzeugId: string, _v: Ergebnis, fd
   return sicher(fd, async () => {
     await benutzerMitRecht("kunden");
     const r = await scheinAnfordern(fahrzeugId);
-    revalidatePath("/admin/fahrzeugdaten");
+    fahrzeugNeuLaden(null, fahrzeugId);
     return r.gesendet ? { status: "ok", meldung: r.meldung } : { status: "fehler", meldung: r.meldung };
   });
 }

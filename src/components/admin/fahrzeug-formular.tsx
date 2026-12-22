@@ -17,8 +17,8 @@ export function FehlendeAngaben({ f, className = "" }: { f: Fahrzeug; className?
   return <p className={`bg-kreide px-3 py-2 text-sm ${className}`}>Fahrzeugdaten fehlen: {fehlt.join(", ")}. Bitte vom Fahrzeugschein übernehmen.</p>;
 }
 
-/** Fahrzeug in der Kundenakte: alle Angaben aus dem Fahrzeugschein, dazu der hochgeladene Schein. */
-export function FahrzeugFormular({ kundeId, f, typen, kundeEmail }: { kundeId: string; f?: Fahrzeug; typen: Typen; kundeEmail?: string }) {
+/** Fahrzeug in der Kundenakte und in der Fahrzeugakte: alle Angaben aus dem Fahrzeugschein, dazu der hochgeladene Schein. */
+export function FahrzeugFormular({ kundeId, f, typen, kundeEmail }: { kundeId: string | null; f?: Fahrzeug; typen: Typen; kundeEmail?: string }) {
   const mm = f ? markeUndModell({ marke_modell: String(f.marke_modell ?? ""), marke: String(f.marke ?? ""), modell: String(f.modell ?? "") }) : { marke: "", modell: "" };
   const id = (f?.id as string | undefined) ?? null;
   const fehlt = f ? fehlendeAngaben(f as { fin?: string; hsn?: string; tsn?: string; motorcode?: string }) : [];

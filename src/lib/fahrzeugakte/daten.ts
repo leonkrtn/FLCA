@@ -35,7 +35,11 @@ export type AkteFahrzeug = {
   erstzulassung: string;
   motorcode: string;
   leistung_kw: number | null;
+  hubraum_ccm: number | null;
   kraftstoff: string;
+  getriebe: string;
+  antrieb: string;
+  farbcode: string;
   hu_faellig: string;
   reifengroesse: string;
   oel_spezifikation: string;

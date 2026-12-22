@@ -1,3 +1,4 @@
+import { AuswahlFeld } from "@/components/auswahl-feld";
 import { Formular, Senden } from "@/components/admin/formular";
 import { Marke } from "@/components/admin/ui";
 import { FotosHochladen } from "@/components/geraete/hochladen";
@@ -111,21 +112,21 @@ export function StoerungKarte({
               <Formular aktion={stoerungAendern.bind(null, s.id)} className="mt-3 grid gap-3 sm:grid-cols-3">
                 <label className="block">
                   <span className="label">Art</span>
-                  <select name="art" defaultValue={s.art} className="feld">
+                  <AuswahlFeld name="art" defaultValue={s.art} className="feld">
                     <option value="schaden">Schaden, läuft noch</option>
                     <option value="defekt">Defekt, außer Betrieb</option>
-                  </select>
+                  </AuswahlFeld>
                 </label>
                 <label className="block">
                   <span className="label">Service</span>
-                  <select name="partner_id" defaultValue={s.partner_id ?? ""} className="feld">
+                  <AuswahlFeld name="partner_id" defaultValue={s.partner_id ?? ""} className="feld">
                     <option value="">–</option>
                     {partner.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name}
                       </option>
                     ))}
-                  </select>
+                  </AuswahlFeld>
                 </label>
                 <label className="block">
                   <span className="label">Repariert bis</span>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Position } from "../rechnung/berechnung";
-import { type AkteRechnung, type AkteTermin, anstehend, arbeitenAus, gehoertZu, gesamtkosten, historie, istTeil, kmImJahr, kmVerlauf, mangelStand } from "./regeln";
+import { type AkteRechnung, type AkteTermin, anstehend, arbeitenAus, gehoertZu, gesamtkosten, historie, istTeil, kmAktuell, kmImJahr, kmVerlauf, mangelStand } from "./regeln";
 
 const pos = (a: Partial<Position>): Position => ({ text: "Bremsbelag", menge: 1, einheit: "Stk", einzel_netto_cent: 10000, mwst_satz: 19, ...a });
 const termin = (a: Partial<AkteTermin>): AkteTermin => ({ id: "t1", status: "erledigt", beginn: "2026-05-04T08:00:00Z", tag: "2026-05-04", leistung_name: "Ölwechsel", km_stand: 50000, auftrag_positionen: [], ...a });
@@ -68,6 +68,17 @@ describe("Kilometer", () => {
     expect(kmImJahr(p)).toBeNull();
     expect(kmImJahr(p.slice(0, 2))).toBe(10000);
     expect(kmImJahr(kmVerlauf([{ tag: "2026-01-01", km: 1000 }, { tag: "2026-02-01", km: 2000 }]))).toBeNull();
+  });
+});
+
+describe("kmAktuell", () => {
+  const p = kmVerlauf([{ tag: "2026-01-01", km: 50000 }]);
+  it("nimmt den eingetragenen Stand nur, wenn er höher ist als alles Erfasste", () => {
+    expect(kmAktuell(p, 52000)).toEqual({ km: 52000, tag: null });
+    expect(kmAktuell(p, 50000)).toEqual({ km: 50000, tag: "2026-01-01" });
+    expect(kmAktuell(p, null)).toEqual({ km: 50000, tag: "2026-01-01" });
+    expect(kmAktuell([], 1200)).toEqual({ km: 1200, tag: null });
+    expect(kmAktuell([], null)).toBeNull();
   });
 });
 

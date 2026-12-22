@@ -149,6 +149,16 @@ export function kmVerlauf(staende: { tag: string; km: number | null }[]): KmPunk
   });
 }
 
+/**
+ * Der aktuelle Stand: der letzte aus Besuchen und Rechnungen, oder der von Hand am Fahrzeug eingetragene, wenn er
+ * höher ist. Der hat kein Datum (`tag` null), deshalb steht er auch nicht im Verlauf.
+ */
+export function kmAktuell(punkte: KmPunkt[], eingetragen: number | null | undefined): { km: number; tag: string | null } | null {
+  const letzter = punkte[punkte.length - 1];
+  if (eingetragen && eingetragen > Math.max(0, ...punkte.map((p) => p.km))) return { km: eingetragen, tag: null };
+  return letzter ? { km: letzter.km, tag: letzter.tag } : null;
+}
+
 /** Gefahrene Kilometer im Jahr, auf Tausend gerundet. null, wenn die Stände zu dicht beieinander oder unstimmig sind. */
 export function kmImJahr(punkte: KmPunkt[]): number | null {
   if (punkte.length < 2 || punkte.some((p) => p.auffaellig)) return null;
