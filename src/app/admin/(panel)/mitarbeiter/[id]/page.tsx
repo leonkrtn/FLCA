@@ -20,6 +20,7 @@ import {
   zeitLoeschen,
   zeitNachtragen,
 } from "@/lib/aktionen/team";
+import { LohnFelder } from "@/components/admin/lohn-felder";
 import { personalkostenSpeichern } from "@/lib/aktionen/personalkosten";
 import { benutzerMitRecht } from "@/lib/auth";
 import { type Fenster, WOCHENTAGE } from "@/lib/einstellungen";
@@ -259,7 +260,7 @@ async function Kosten({ id, urlaubstage, link }: { id: string; urlaubstage: numb
       <Abschnitt titel="Personalkosten">
         <Formular aktion={personalkostenSpeichern.bind(null, id)} className="grid gap-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Feld label="Bruttogehalt im Monat (€)" name="gehalt" wert={k ? eingabe(k.gehalt_monat_cent) : ""} inputMode="decimal" hilfe="Leer lassen, um nichts zu hinterlegen" />
+            <LohnFelder lohnart={k?.lohnart ?? "monat"} gehalt={k?.lohnart === "monat" ? eingabe(k.gehalt_monat_cent) : ""} stundenlohn={k?.stundenlohn_cent ? eingabe(k.stundenlohn_cent) : ""} />
             <Feld label="Arbeitgeberanteil (%)" name="nebenkosten" wert={String(k?.nebenkosten_prozent ?? KOSTEN_STANDARD.nebenkosten_prozent).replace(".", ",")} inputMode="decimal" hilfe="Sozialversicherung und Umlagen, meist 20 bis 23 %. Minijob rund 30 %." />
             <Feld label="Sonderzahlungen im Jahr (€)" name="sonderzahlung" wert={k?.sonderzahlung_jahr_cent ? eingabe(k.sonderzahlung_jahr_cent) : ""} inputMode="decimal" hilfe="Urlaubs- und Weihnachtsgeld, Prämien, brutto" />
             <Feld label="Feiertage und Krankheit (Tage im Jahr)" name="fehltage" wert={String(k?.fehltage ?? KOSTEN_STANDARD.fehltage)} inputMode="numeric" hilfe={`Bezahlt, aber nicht gearbeitet. Der Urlaub (${urlaubstage} Tage) zählt schon mit.`} />
@@ -272,9 +273,9 @@ async function Kosten({ id, urlaubstage, link }: { id: string; urlaubstage: numb
         <Abschnitt titel="Kosten für den Betrieb">
           <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2 2xl:grid-cols-4">
             {[
-              ["Im Monat", euro(r.monat_cent), "im Durchschnitt, mit Sonderzahlungen"],
-              ["Im Jahr", euro(r.jahr_cent), ""],
-              ["Je bezahlte Stunde", r.je_bezahlte_stunde_cent === null ? "–" : euro(r.je_bezahlte_stunde_cent), ""],
+              ["Im Monat", r.monat_cent === null ? "–" : euro(r.monat_cent), "im Durchschnitt, mit Sonderzahlungen"],
+              ["Im Jahr", r.jahr_cent === null ? "–" : euro(r.jahr_cent), ""],
+              ["Je bezahlte Stunde", r.je_bezahlte_stunde_cent === null ? "–" : euro(r.je_bezahlte_stunde_cent), k!.sonderzahlung_jahr_cent && r.jahr_cent === null ? "ohne Sonderzahlungen" : ""],
               ["Je Arbeitsstunde", r.je_arbeitsstunde_cent === null ? "–" : euro(r.je_arbeitsstunde_cent), r.arbeitsstunden_jahr ? `bei ${r.arbeitsstunden_jahr.toLocaleString("de-DE")} Stunden Anwesenheit im Jahr` : ""],
             ].map(([t, w, h]) => (
               <div key={t}>
@@ -286,7 +287,7 @@ async function Kosten({ id, urlaubstage, link }: { id: string; urlaubstage: numb
           </dl>
           {plan.length ? null : (
             <p className="mt-4 text-sm">
-              Für die Kosten je Stunde fehlt der <Link href={link("arbeitszeit")} className="underline">Wochenplan</Link> dieser Person.
+              Für die Kosten {k!.lohnart === "stunde" ? "im Monat, im Jahr und je Arbeitsstunde" : "je Stunde"} fehlt der <Link href={link("arbeitszeit")} className="underline">Wochenplan</Link> dieser Person.
             </p>
           )}
         </Abschnitt>
