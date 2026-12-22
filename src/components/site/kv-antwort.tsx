@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { kundeAntwortet } from "@/app/(site)/k/[token]/actions";
 import { LEER } from "@/lib/forms";
+import { useAntwortInsBild } from "@/components/site/ins-bild";
 import { ScheinUpload } from "@/components/site/schein-upload";
 
 /**
@@ -19,6 +20,7 @@ export function KvAntwort({ token, scheinNoetig = false }: { token: string; sche
   const fertig = [annahme, ablehnung].find((z) => z.status === "ok");
   const fehler = [annahme, ablehnung].find((z) => z.status === "fehler");
   const laeuft = laeuftA || laeuftB;
+  useAntwortInsBild(Boolean(fertig), laeuft, "stand");
   if (fertig) return <p className="w-full text-lg font-semibold" role="status">{fertig.meldung}</p>;
   return (
     <div className="grid w-full gap-3">

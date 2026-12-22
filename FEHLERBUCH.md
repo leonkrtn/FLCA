@@ -18,34 +18,52 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-22 · Schulung: Hochformat-Videos klein in einem Querformat-Rahmen
+
+- **Stand** behoben
+- **Wo** `VideoRahmen` (`src/components/schulung/lektion.tsx`), Team-App und Vorschau im Editor.
+- **Was man sah** Ein YouTube Short wurde angenommen, stand aber winzig zwischen zwei schwarzen Balken.
+- **Ursache** Der Rahmen war fest 16:9. `videoErkennen` kannte Shorts-Links, gab das Format aber nicht weiter.
+- **Behebung** `videoErkennen` liefert `hoch` (Link mit `/shorts/`), der Rahmen ist dann 9:16 und passt ganz auf den
+  Bildschirm; der Editor zeigt „Erkannt: YouTube, Hochformat“. Bei `youtu.be/…` verrät der Link das Format nicht, dort
+  bleibt es bei 16:9.
+- **Muster** Eine Eingabe wird in mehreren Formen angenommen, die Anzeige rechnet aber nur mit einer.
+- **Weitere Stellen** Videos werden nur hier eingebettet. Das Startvideo der Website ist eine eigene Datei.
+
 ### 2026-12-22 · Terminanfrage am Handy: Nach dem Absenden sieht man nur den Seitenfuß
 
-- **Stand** offen
-- **Wo** `/termin`, `src/components/site/buchung.tsx`.
+- **Stand** behoben
+- **Wo** alle längeren Formulare der Website, aufgefallen auf `/termin` (`src/components/site/buchung.tsx`).
 - **Was man sah** Nach „Anfrage senden“ standen am Handy nur Öffnungszeiten, Kontakt und Impressum im Bild. Die Bestätigung
   „Anfrage ist da.“ steht weiter oben, wer nicht hochscrollt, weiß nicht, ob es geklappt hat.
 - **Ursache** Die kurze Bestätigung ersetzt das lange Formular. Die Seite wird dadurch viel kürzer, die Scrollposition
   bleibt aber unten.
-- **Behebung** noch keine. Vorschlag: nach Erfolg die Bestätigung mit `scrollIntoView` ins Bild holen, wie es das
-  Formular zwischen seinen Schritten schon macht.
+- **Behebung** `useAntwortInsBild` (`src/components/site/ins-bild.ts`) holt den Bereich mit der Antwort nach dem Absenden
+  unter die Kopfleiste. Das gilt auch, wenn die Aktion die Seite neu lädt: Dann verschwindet das Formular samt seiner
+  Meldung, und die Antwort steht im neuen Stand der Seite.
 - **Muster** Ein langes Formular wird nach dem Absenden an Ort und Stelle durch eine kurze Meldung ersetzt, ohne zu ihr zu
   scrollen.
-- **Weitere Stellen** Auf der Website scrollt bisher nur `buchung.tsx`, und nur zwischen den Schritten. Bewerbung,
-  Kostenvoranschlag und Zusatzarbeiten sind noch nicht am Handy nachgestellt.
+- **Weitere Stellen** am Handy nachgestellt und mitbehoben: Bewerbung, Widerruf, Auftrag erteilen, Zusatzarbeiten,
+  Kostenvoranschlag annehmen und Termin dazu wählen, Gegenvorschlag, Absage, Kundenkonto (Termin verschieben, Fahrzeug
+  anlegen). Fahrzeugschein-Link ebenso, dort nicht einzeln nachgestellt. Kundenbildschirm: Der Knopf nach dem
+  Unterschreiben bekommt den Fokus und holt die Meldung damit selbst ins Bild.
 
 ### 2026-12-22 · Zeiten: „Saldo gesamt“ stimmt nicht, sobald man in einen früheren Monat blättert
 
-- **Stand** offen
+- **Stand** behoben
 - **Wo** `zeitkonto` (`src/lib/mitarbeiter.ts`), angezeigt in der Team-App unter „Zeiten“ und auf der Personenseite
   unter „Zeiterfassung“.
 - **Was man sah** Im laufenden Monat Saldo gesamt +0:55 h, einen Monat zurückgeblättert −51:00 h, obwohl sich an den
   Zeiten nichts geändert hat.
 - **Ursache** Die Stempelzeiten werden nur bis zum Ende des angezeigten Monats geladen (`lt("beginn", monatsende)`), das
   Soll für „gesamt“ läuft aber immer bis gestern. In früheren Monaten fehlt deshalb alles Gestempelte danach.
-- **Behebung** noch keine. Vorschlag: bis zum späteren von Monatsende und heute laden, wie es `planPersonen` direkt
-  darüber schon macht.
+- **Behebung** Beide Seiten laden bis zum späteren von Monatsende und heute. Die Stempelzeiten kommen dabei seitenweise
+  (`alle`): Seit dem ersten Eintrag sind es nach zwei bis vier Jahren mehr als 1000, und mehr gibt Supabase je Abfrage
+  nicht heraus. Test in `src/lib/mitarbeiter.test.ts`.
 - **Muster** Zwei Werte werden verrechnet, sind aber für verschiedene Zeiträume geladen.
-- **Weitere Stellen** geprüft, dort laden und rechnen beide Seiten über denselben Zeitraum: `monatszeiten`,
+- **Weitere Stellen** mitbehoben: „Saldo Monat“ zählte das Soll ab Monatsbeginn, auch wenn erst später gestempelt wurde
+  (−170:00 h für einen Monat ohne Zeiterfassung), jetzt ab dem ersten Eintrag wie der Gesamtsaldo.
+  Geprüft, dort laden und rechnen beide Seiten über denselben Zeitraum: `monatszeiten`,
   `urlaubKonten`, Übersicht (Auslastung heute) und die Service-Erinnerung im Takt.
 
 ### 2026-12-22 · Kundenkonto legte leere Kunden in der Kartei an

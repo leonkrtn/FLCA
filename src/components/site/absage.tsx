@@ -2,11 +2,13 @@
 
 import { useActionState, useState } from "react";
 import { kundeStorniert } from "@/app/(site)/t/[token]/actions";
+import { useAntwortInsBild } from "@/components/site/ins-bild";
 import { LEER } from "@/lib/forms";
 
 export function AbsageKnopf({ token }: { token: string }) {
   const [sicher, setSicher] = useState(false);
   const [zustand, aktion, laeuft] = useActionState(kundeStorniert.bind(null, token), LEER);
+  useAntwortInsBild(zustand.status === "ok", laeuft, "stand");
   if (zustand.status === "ok") return <p className="w-full font-semibold">{zustand.meldung}</p>;
   return (
     <div className="flex flex-wrap items-center gap-3">

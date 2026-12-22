@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { widerrufAbsenden } from "@/app/(site)/vertrag-widerrufen/actions";
 import { Haken } from "@/components/icons";
+import { useAntwortInsBild } from "@/components/site/ins-bild";
 import { FALLE, LEER } from "@/lib/forms";
 import type { WiderrufVorlage } from "@/lib/widerruf-regeln";
 
@@ -12,10 +13,11 @@ import type { WiderrufVorlage } from "@/lib/widerruf-regeln";
  */
 export function WiderrufFormular({ vorlage }: { vorlage: WiderrufVorlage }) {
   const [zustand, aktion, sendet] = useActionState(widerrufAbsenden, LEER);
+  useAntwortInsBild(zustand.status === "ok", sendet, "widerruf-da");
 
   if (zustand.status === "ok") {
     return (
-      <div role="status" className="flex gap-4 rounded-lg bg-flaeche p-6">
+      <div id="widerruf-da" role="status" className="flex gap-4 rounded-lg bg-flaeche p-6">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-tinte ring-1 ring-linie">
           <Haken />
         </span>

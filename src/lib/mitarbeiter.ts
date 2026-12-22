@@ -3,6 +3,7 @@ import { mussPasswortWechseln, STARTPASSWORT } from "./auth";
 import { einstellungen, type Fenster } from "./einstellungen";
 import { neueLeistungGesperrt, type PersonBelegung, type PlanAbwesenheit, type PlanPerson, sollMinuten, urlaubstage, type Woche } from "./planung";
 import { db, dbRoh, pruefe } from "./supabase/admin";
+import { alle } from "./supabase/seiten";
 import { berlin, berlinDatum, plusTage } from "./zeit";
 import { fehlerMelden } from "./fehler";
 import { nettoMinuten, type Zeiteintrag } from "./zeiterfassung";
@@ -124,7 +125,7 @@ export type Zeitkonto = {
   sollMonat: number | null;
   /** Gearbeitet im Monat (ohne Pausen, laufend bis jetzt) */
   istMonat: number;
-  /** Ist minus Soll im Monat bis gestern; null ohne Plan */
+  /** Ist minus Soll im Monat bis gestern, frühestens ab dem ersten Zeiteintrag; null ohne Plan oder ohne Einträge */
   saldoMonat: number | null;
   /** Ist minus Soll seit dem ersten Zeiteintrag bis gestern; null ohne Plan */
   saldoGesamt: number | null;
@@ -144,21 +145,27 @@ export async function zeitkonto(profilId: string, monat: string): Promise<Zeitko
   const { data: erster } = await db().from("zeiteintraege").select("beginn").eq("profil_id", profilId).order("beginn").limit(1).maybeSingle();
   const seit = erster ? berlinDatum(new Date(erster.beginn)) : null;
   const von = seit && seit < monatsbeginn ? seit : monatsbeginn;
-  const [[plan], { data }] = await Promise.all([
-    planPersonen(von, monatsende > heute ? monatsende : heute, false, [profilId]),
-    db().from("zeiteintraege").select("*").eq("profil_id", profilId).gte("beginn", berlin(von).toISOString()).lt("beginn", berlin(plusTage(monatsende, 1)).toISOString()),
+  // Soll und Ist über denselben Zeitraum laden: Der Gesamtsaldo reicht bis gestern, auch wenn ein früherer Monat offen ist.
+  const bis = monatsende > heute ? monatsende : heute;
+  // Seitenweise, weil seit dem ersten Eintrag mehr als 1000 Zeilen zusammenkommen (nach zwei bis vier Jahren Stempeln)
+  const [[plan], eintraege] = await Promise.all([
+    planPersonen(von, bis, false, [profilId]),
+    alle<Zeiteintrag>((ab, ende) =>
+      db().from("zeiteintraege").select("*").eq("profil_id", profilId).gte("beginn", berlin(von).toISOString()).lt("beginn", berlin(plusTage(bis, 1)).toISOString()).order("id").range(ab, ende),
+    ),
   ]);
-  const eintraege = (data ?? []) as Zeiteintrag[];
   const tag = (e: Zeiteintrag) => berlinDatum(new Date(e.beginn));
   const ist = (von: string, bis: string) => eintraege.filter((e) => tag(e) >= von && tag(e) <= bis).reduce((s, e) => s + nettoMinuten(e), 0);
   const soll = (von: string, bis: string) => (!plan ? null : bis < von ? 0 : sollMinuten(plan, von, bis));
   const bisMonat = monatsende < gestern ? monatsende : gestern;
-  const sollBis = soll(monatsbeginn, bisMonat);
+  // Vor dem ersten Eintrag wurde nicht gestempelt: Diese Tage zählen nicht als Minus, wie beim Gesamtsaldo
+  const abMonat = seit && seit > monatsbeginn ? seit : monatsbeginn;
+  const sollBis = seit ? soll(abMonat, bisMonat) : null;
   const sollGesamt = seit ? soll(seit, gestern) : null;
   return {
     sollMonat: soll(monatsbeginn, monatsende),
     istMonat: Math.round(ist(monatsbeginn, monatsende)),
-    saldoMonat: sollBis === null ? null : Math.round(ist(monatsbeginn, bisMonat) - sollBis),
+    saldoMonat: sollBis === null ? null : Math.round(ist(abMonat, bisMonat) - sollBis),
     saldoGesamt: sollGesamt === null || !seit ? null : Math.round(ist(seit, gestern) - sollGesamt),
     seit,
   };

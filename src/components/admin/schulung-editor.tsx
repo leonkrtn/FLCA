@@ -155,7 +155,7 @@ export function SchulungEditor({ start, bilder: bilderStart, kategorieName, vorn
                 {!w.video_url.trim()
                   ? "Optional. Nicht gelistete Videos gehen auch."
                   : video
-                    ? `Erkannt: ${video.anbieter === "youtube" ? "YouTube" : "Vimeo"}`
+                    ? `Erkannt: ${video.anbieter === "youtube" ? "YouTube" : "Vimeo"}${video.hoch ? ", Hochformat" : ""}`
                     : "Dieser Link wird nicht erkannt."}
               </span>
             </label>
