@@ -18,6 +18,26 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-22 · Kundenakte in der App: sechs Knöpfe in drei Zeilen
+
+- **Stand:** behoben
+- **Wo:** `src/components/admin/kopf.tsx` (Kopf in der App), Kundenakte, Fahrzeugakte, Kalender, Wochenplan, Rechnung
+- **Was man sah:** (vom Nutzer gemeldet, Screenshot iPhone) Unter dem Namen standen Anrufen, Notiz, Termin eintragen,
+  Kostenvoranschlag, Rechnung ohne Termin und Löschen ungleich breit in drei Zeilen. Im Kalender ebenso: Umschalter und
+  vier Knöpfe. Listen mit mehr als drei Reitern liefen rechts aus dem Bild und mussten geschoben werden.
+- **Ursache:** Der Kopf der Verwaltung reichte alle Knöpfe in eine Zeile mit `flex-wrap` durch. Am Rechner passen sie
+  nebeneinander, am Handy brechen sie beliebig um.
+- **Behebung:** `Kopf` nimmt höchstens zwei Knöpfe als Inhalt, der Rest geht als `mehr` hinein: am Rechner daneben, in
+  der App hinter „•••“ in einem Blatt von unten (`Aktionen`). Kalender und Wochenplan nutzen `Blaettern` (zwei feste
+  Zeilen). Mehr als drei Reiter, die Bereiche einer Akte und der Mitarbeiterfilter sind am Handy ein Auswahlfeld
+  (`ReiterWahl`). `.knopfreihe` ist in den Handy-Apps ein Raster: zwei gleich breite Knöpfe je Zeile, was nicht in die
+  Hälfte passt, bekommt die ganze Zeile.
+- **Muster:** Mehr als zwei Knöpfe im `Kopf` oder in `flex flex-wrap` auf einer Seite, die in der App erreichbar ist;
+  Reiter, Chips oder Knöpfe in einer Leiste zum seitlichen Schieben. Verwandt: „Kundenkonto am Handy“ (2026-12-20).
+- **Weitere Stellen:** Alle Seiten mit `Kopf` und alle Gruppen ab drei Knöpfen durchgesehen. Mit umgestellt: Notiz
+  („Erledigt“ über die ganze Breite), Meldungen aus der Werkstatt, Fahrzeuge in der Kundenakte; die XML einer Rechnung
+  steht in der App bei „E-Rechnung“. Tabellen und das Kalenderraster schieben weiter quer, das sind keine Knöpfe.
+
 ### 2026-12-22 · Werkstatt-App: „zurück“ von einer Rechnung des Kunden führt zu „Rechnungen“
 
 - **Stand:** behoben

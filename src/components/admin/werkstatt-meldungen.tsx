@@ -14,7 +14,7 @@ import { zusatzFotos, zusatzZumTermin } from "@/lib/zusatz/daten";
 /** Knöpfe zum Abarbeiten einer Meldung: Teile erst bestellt, dann da; Befunde gleich erledigt. */
 export function MeldungKnoepfe({ m }: { m: Meldung }) {
   return (
-    <Formular aktion={meldungStatus.bind(null, m.id)} className="flex flex-wrap gap-2">
+    <Formular aktion={meldungStatus.bind(null, m.id)} className="contents">
       {m.art === "teil" && m.status === "offen" ? <Senden klein art="rahmen" name="status" value="bestellt" vorab="Bestellt">Bestellt</Senden> : null}
       {m.status !== "erledigt" ? (
         <Senden klein name="status" value="erledigt" vorab="Erledigt">
@@ -50,7 +50,7 @@ export function MeldungZeile({ m, mitTermin = false, basis = "/admin", fotos = [
         </p>
         <FotoReihe fotos={fotos} />
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="knopfreihe knopfreihe-frei max-sm:w-full">
         {anbieten && m.status !== "erledigt" ? (
           <Formular aktion={zusatzAnlegenAktion.bind(null, m.termin_id, m.id, basis === "/app" ? "app" : "admin")}>
             <Senden klein art="rahmen" vorab="Wird angelegt">Dem Kunden anbieten</Senden>

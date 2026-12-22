@@ -55,16 +55,24 @@ export default async function Fahrzeugakte({ params, searchParams }: { params: P
       ["Reifen", f.reifengroesse],
     ] as [string, string][]
   ).filter(([, w]) => w);
+  // Zu dritt passen die Knöpfe am Handy nicht in eine Zeile, dann stehen die beiden PDFs hinter „•••“
+  const pdfsImBlatt = Boolean(f.kunde) && a.kostenCent !== null;
+  const pdfs = (
+    <>
+      <DateiKnopf art="datei" href={`/admin/fahrzeuge/${f.id}/pdf`} className="knopf knopf-rahmen knopf-klein">Historie als PDF</DateiKnopf>
+      {a.kostenCent !== null ? <DateiKnopf art="datei" href={`/admin/fahrzeuge/${f.id}/pdf?preise=1`} className="knopf knopf-rahmen knopf-klein">PDF mit Preisen</DateiKnopf> : null}
+    </>
+  );
   return (
     <>
       <Kopf
         titel={f.kennzeichen}
         unter={[f.marke_modell, f.kunde ? (f.kunde.firma ? `${f.kunde.name} · ${f.kunde.firma}` : f.kunde.name) : "ohne Kunde"].filter(Boolean).join(" · ")}
+        mehr={pdfsImBlatt ? pdfs : null}
         zurueck={f.kunde ? { href: `/admin/kunden/${f.kunde.id}`, text: "Kunde" } : { href: "/admin/kunden", text: "Kunden" }}
       >
-        <DateiKnopf art="datei" href={`/admin/fahrzeuge/${f.id}/pdf`} className="knopf knopf-rahmen knopf-klein">Historie als PDF</DateiKnopf>
-        {a.kostenCent !== null ? <DateiKnopf art="datei" href={`/admin/fahrzeuge/${f.id}/pdf?preise=1`} className="knopf knopf-rahmen knopf-klein">PDF mit Preisen</DateiKnopf> : null}
         {f.kunde ? <Link href={`/admin/termine/neu?kunde=${f.kunde.id}&fz=${f.id}`} className="knopf knopf-rahmen knopf-klein">Termin eintragen</Link> : null}
+        {pdfsImBlatt ? null : pdfs}
       </Kopf>
 
       <dl className="mb-8 grid grid-cols-2 gap-px bg-linie md:grid-cols-4">

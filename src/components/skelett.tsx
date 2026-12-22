@@ -24,7 +24,7 @@ export function KopfSkelett({ knopf = true }: { knopf?: boolean }) {
         <MobilKopfSkelett zurueck />
         <div className="grid gap-3 px-4 pt-4">
           <S className="h-5 w-72 max-w-full" />
-          {knopf ? <S className="h-12 w-40" /> : null}
+          {knopf ? <S className="h-11 w-full" /> : null}
         </div>
       </div>
       <KopfVerwaltungSkelett knopf={knopf} />

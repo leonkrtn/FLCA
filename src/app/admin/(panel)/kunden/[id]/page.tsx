@@ -92,21 +92,27 @@ export default async function KundeDetail({ params }: { params: Promise<{ id: st
 
   return (
     <>
-      <Kopf titel={k.name} unter={`Kunde Nr. ${k.nummer}${k.firma ? ` · ${k.firma}` : ""}`} zurueck={{ href: "/admin/kunden", text: "Kunden" }}>
-        {/* In der App auf einen Tipp; am Rechner stehen Telefon und E-Mail unter „Kontakt“ */}
-        <span className="hidden app:contents">
-          {k.telefon ? <a href={telHref(k.telefon)} className="knopf knopf-dunkel knopf-klein">Anrufen</a> : null}
-          {k.email ? <a href={`mailto:${k.email}`} className="knopf knopf-rahmen knopf-klein">E-Mail</a> : null}
-          {darf(b.rolle, "notizen") ? <Link href={`/app/notizen/neu?kunde=${k.id}`} className="knopf knopf-rahmen knopf-klein">Notiz</Link> : null}
-        </span>
+      <Kopf
+        titel={k.name}
+        unter={`Kunde Nr. ${k.nummer}${k.firma ? ` · ${k.firma}` : ""}`}
+        zurueck={{ href: "/admin/kunden", text: "Kunden" }}
+        mehr={
+          <>
+            {k.email ? <a href={`mailto:${k.email}`} className="knopf knopf-rahmen knopf-klein hidden app:inline-flex">E-Mail</a> : null}
+            {darf(b.rolle, "notizen") ? <Link href={`/app/notizen/neu?kunde=${k.id}`} className="knopf knopf-rahmen knopf-klein hidden app:inline-flex">Notiz</Link> : null}
+            <form action={belegAnlegen.bind(null, "kostenvoranschlag", "admin", k.id, einziges)}>
+              <Senden art="rahmen" klein>Kostenvoranschlag</Senden>
+            </form>
+            <form action={belegAnlegen.bind(null, "rechnung", "admin", k.id, einziges)}>
+              <Senden art="rahmen" klein>Rechnung ohne Termin</Senden>
+            </form>
+            <KundeLoeschen kundeId={k.id} name={k.name} folgen={loeschFolgen} />
+          </>
+        }
+      >
+        {/* Nur in der App; am Rechner stehen Telefon und E-Mail unter „Kontakt“ */}
+        {k.telefon ? <a href={telHref(k.telefon)} className="knopf knopf-dunkel knopf-klein hidden app:inline-flex">Anrufen</a> : null}
         <Link href={`/admin/termine/neu?kunde=${k.id}`} className="knopf knopf-rahmen knopf-klein">Termin eintragen</Link>
-        <form action={belegAnlegen.bind(null, "kostenvoranschlag", "admin", k.id, einziges)}>
-          <Senden art="rahmen" klein>Kostenvoranschlag</Senden>
-        </form>
-        <form action={belegAnlegen.bind(null, "rechnung", "admin", k.id, einziges)}>
-          <Senden art="rahmen" klein>Rechnung ohne Termin</Senden>
-        </form>
-        <KundeLoeschen kundeId={k.id} name={k.name} folgen={loeschFolgen} />
       </Kopf>
 
       {k.in_kartei === false ? (
@@ -152,10 +158,10 @@ export default async function KundeDetail({ params }: { params: Promise<{ id: st
                   ["erinnerung", k.erinnerung_mail_ok_am, "Erinnerungen und Bitte um Bewertung"],
                 ] as const
               ).map(([art, seit, name]) => (
-                <li key={art} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                  <span className={seit ? "" : "text-grau"}>{seit ? `${name} erlaubt seit ${datumZeit(seit)}` : `${name} nicht erlaubt`}</span>
+                <li key={art} className="flex items-center justify-between gap-3">
+                  <span className={`min-w-0 ${seit ? "" : "text-grau"}`}>{seit ? `${name} erlaubt seit ${datumZeit(seit)}` : `${name} nicht erlaubt`}</span>
                   <Formular aktion={einwilligungAendern.bind(null, k.id, art, !seit)} bestaetigen={seit ? `Einwilligung „${name}“ widerrufen?` : `Hat der Kunde „${name}“ erlaubt (z. B. am Telefon)? Das wird mit Datum und deinem Namen festgehalten.`}>
-                    <Senden art="rahmen" klein vorab={seit ? "Widerrufen" : "Eingetragen"}>{seit ? "Widerrufen" : "Erlaubnis eintragen"}</Senden>
+                    <Senden art="rahmen" klein className="whitespace-nowrap" vorab={seit ? "Widerrufen" : "Eingetragen"}>{seit ? "Widerrufen" : "Erlaubnis eintragen"}</Senden>
                   </Formular>
                 </li>
               ))}
@@ -189,10 +195,10 @@ export default async function KundeDetail({ params }: { params: Promise<{ id: st
                     {fehlendeAngaben(f).length ? <Marke ton="warnung">Daten fehlen</Marke> : null}
                     {f.km_stand ? <span className="zahlen shrink-0 text-right text-sm text-grau">{new Intl.NumberFormat("de-DE").format(f.km_stand)} km</span> : null}
                   </summary>
-                  <Link href={`/admin/fahrzeuge/${f.id}`} data-nutzung="Fahrzeugakte" className="knopf knopf-rahmen knopf-klein mt-3">Fahrzeugakte öffnen</Link>
+                  <Link href={`/admin/fahrzeuge/${f.id}`} data-nutzung="Fahrzeugakte" className="knopf knopf-rahmen knopf-klein mt-3 app:max-sm:w-full">Fahrzeugakte öffnen</Link>
                   {/* Bei mehreren Fahrzeugen weiß der Knopf oben nicht, welches gemeint ist */}
                   {!einziges ? (
-                    <div className="mt-2 hidden flex-wrap gap-2 app:flex">
+                    <div className="knopfreihe knopfreihe-frei mt-2 hidden app:flex">
                       <form action={belegAnlegen.bind(null, "kostenvoranschlag", "app", k.id, f.id)}>
                         <Senden art="rahmen" klein>Kostenvoranschlag</Senden>
                       </form>

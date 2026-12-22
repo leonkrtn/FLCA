@@ -1,4 +1,5 @@
 import Link from "@/components/ort-link";
+import { Blaettern } from "@/components/admin/blaettern";
 import { Formular, Senden } from "@/components/admin/formular";
 import { StandortFelder } from "@/components/admin/standort-felder";
 import { Abschnitt, Auswahl, Feld, Kopf, Leer, Marke, Reiter, Schalter, Tabelle } from "@/components/admin/ui";
@@ -106,12 +107,12 @@ async function Wochenplan({ woche }: { woche?: string }) {
         <p className="font-semibold">
           KW {kw} <span className="font-normal text-grau">({kw % 2 === 0 ? "gerade" : "ungerade"}) · {datumKurzText(montag)} bis {datumKurzText(sonntag)}</span>
         </p>
-        <div className="flex flex-wrap gap-2">
-          <PlanUmschalter aktiv="woche" tag={montag <= heute && heute <= sonntag ? heute : montag} woche={montag} />
-          <Link href={`/admin/mitarbeiter?woche=${plusTage(montag, -7)}`} className="knopf knopf-rahmen knopf-klein">← Vorher</Link>
-          <Link href="/admin/mitarbeiter" className="knopf knopf-rahmen knopf-klein">Diese Woche</Link>
-          <Link href={`/admin/mitarbeiter?woche=${plusTage(montag, 7)}`} className="knopf knopf-rahmen knopf-klein">Nächste →</Link>
-        </div>
+        <Blaettern
+          ansichten={planAnsichten("woche", montag <= heute && heute <= sonntag ? heute : montag, montag)}
+          zurueck={{ href: `/admin/mitarbeiter?woche=${plusTage(montag, -7)}`, text: "Vorher" }}
+          heute={{ href: "/admin/mitarbeiter", text: "Diese Woche" }}
+          weiter={{ href: `/admin/mitarbeiter?woche=${plusTage(montag, 7)}`, text: "Nächste" }}
+        />
       </div>
       {sortiert.length ? (
         <div className="-mx-4 quer-scrollen bg-weiss md:mx-0">
@@ -467,15 +468,10 @@ async function Personen({ personen, standortRecht, einladenRecht }: { personen: 
 }
 
 /** Umschalter Woche ↔ Tag (Zeitleiste). */
-function PlanUmschalter({ aktiv, tag, woche }: { aktiv: "woche" | "tag"; tag: string; woche: string }) {
-  const k = (an: boolean) => `knopf knopf-klein ${an ? "knopf-dunkel" : "knopf-rahmen"}`;
-  return (
-    <span className="mr-2 inline-flex gap-1">
-      <Link href={`/admin/mitarbeiter?woche=${woche}`} className={k(aktiv === "woche")} aria-current={aktiv === "woche" ? "page" : undefined}>Woche</Link>
-      <Link href={`/admin/mitarbeiter?tag=${tag}`} className={k(aktiv === "tag")} aria-current={aktiv === "tag" ? "page" : undefined}>Tag</Link>
-    </span>
-  );
-}
+const planAnsichten = (aktiv: "woche" | "tag", tag: string, woche: string) => [
+  { href: `/admin/mitarbeiter?woche=${woche}`, text: "Woche", aktiv: aktiv === "woche" },
+  { href: `/admin/mitarbeiter?tag=${tag}`, text: "Tag", aktiv: aktiv === "tag" },
+];
 
 /**
  * Ein Tag als Zeitleiste: je Person eine Zeile mit Arbeitszeit (hell), Abwesenheit und Terminen in der Farbe der
@@ -543,12 +539,12 @@ async function Tagesplan({ tag }: { tag: string }) {
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <p className="font-semibold">{datumLangText(tag)}</p>
-        <div className="flex flex-wrap gap-2">
-          <PlanUmschalter aktiv="tag" tag={tag} woche={wochenbeginn(tag)} />
-          <Link href={`/admin/mitarbeiter?tag=${plusTage(tag, -1)}`} className="knopf knopf-rahmen knopf-klein">← Vortag</Link>
-          <Link href={`/admin/mitarbeiter?tag=${heute}`} className="knopf knopf-rahmen knopf-klein">Heute</Link>
-          <Link href={`/admin/mitarbeiter?tag=${plusTage(tag, 1)}`} className="knopf knopf-rahmen knopf-klein">Nächster →</Link>
-        </div>
+        <Blaettern
+          ansichten={planAnsichten("tag", tag, wochenbeginn(tag))}
+          zurueck={{ href: `/admin/mitarbeiter?tag=${plusTage(tag, -1)}`, text: "Vortag" }}
+          heute={{ href: `/admin/mitarbeiter?tag=${heute}`, text: "Heute" }}
+          weiter={{ href: `/admin/mitarbeiter?tag=${plusTage(tag, 1)}`, text: "Nächster" }}
+        />
       </div>
       {zeilen.length ? (
         <div className="-mx-4 quer-scrollen bg-flaeche p-4 md:mx-0">

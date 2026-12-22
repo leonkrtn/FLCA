@@ -1,5 +1,6 @@
 import { AuswahlFeld } from "@/components/auswahl-feld";
 import Link from "@/components/ort-link";
+import { ReiterWahl } from "./reiter-wahl";
 
 export { Kopf } from "./kopf";
 
@@ -38,53 +39,64 @@ export function Leer({ children }: { children: React.ReactNode }) {
   return <p className="py-6 text-center text-grau">{children}</p>;
 }
 
+/** So viele Reiter passen am Handy nebeneinander; mehr stehen dort als Auswahlfeld da, statt seitlich zu schieben. */
+const REITER_AM_HANDY = 3;
+
 /** Reiter als Links, Zustand steht in der URL (Zurück-Taste und Deep-Links funktionieren). */
 export function Reiter({ eintraege, aktiv }: { eintraege: { href: string; text: string; anzahl?: number }[]; aktiv: string }) {
+  const viele = eintraege.length > REITER_AM_HANDY;
   return (
-    <nav className="-mx-4 mb-6 flex gap-1 quer-scrollen border-b border-linie px-4 md:mx-0 md:px-0" aria-label="Ansicht">
-      {eintraege.map((e) => {
-        const ist = e.href === aktiv;
-        return (
-          <Link
-            key={e.href}
-            href={e.href}
-            aria-current={ist ? "page" : undefined}
-            className={`-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-semibold ${ist ? "border-tinte text-tinte" : "border-transparent text-grau hover:text-tinte"}`}
-          >
-            {e.text}
-            {e.anzahl ? <span className="zahlen rounded-full bg-tinte px-1.5 text-xs text-weiss">{e.anzahl}</span> : null}
-          </Link>
-        );
-      })}
-    </nav>
+    <>
+      {viele ? <ReiterWahl eintraege={eintraege} aktiv={aktiv} label="Ansicht" className="mb-6 hidden app:max-md:block" /> : null}
+      <nav className={`-mx-4 mb-6 flex gap-1 quer-scrollen border-b border-linie px-4 md:mx-0 md:px-0 ${viele ? "app:max-md:hidden" : ""}`} aria-label="Ansicht">
+        {eintraege.map((e) => {
+          const ist = e.href === aktiv;
+          return (
+            <Link
+              key={e.href}
+              href={e.href}
+              aria-current={ist ? "page" : undefined}
+              className={`-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-semibold ${ist ? "border-tinte text-tinte" : "border-transparent text-grau hover:text-tinte"}`}
+            >
+              {e.text}
+              {e.anzahl ? <span className="zahlen rounded-full bg-tinte px-1.5 text-xs text-weiss">{e.anzahl}</span> : null}
+            </Link>
+          );
+        })}
+      </nav>
+    </>
   );
 }
 
 /**
- * Bereiche einer Detailseite als Seitenleiste links (ab xl); schmaler als Reiter oben, die quer scrollen. Der Bereich
- * steht in der URL wie bei <Reiter>. Klebt ohne feste Höhe (kein `h-dvh`, siehe Fehlerbuch „dunkle linke Leiste“).
+ * Bereiche einer Detailseite als Seitenleiste links (ab xl); schmaler als Reiter oben, die quer scrollen, am Handy in
+ * der App als Auswahlfeld. Der Bereich steht in der URL wie bei <Reiter>. Klebt ohne feste Höhe (kein `h-dvh`, siehe
+ * Fehlerbuch „dunkle linke Leiste“).
  */
 export function Seitenleiste({ eintraege, aktiv, label }: { eintraege: { href: string; text: string; anzahl?: number; schluessel: string }[]; aktiv: string; label: string }) {
   return (
-    <nav
-      aria-label={label}
-      className="-mx-4 mb-6 flex gap-1 quer-scrollen border-b border-linie px-4 md:mx-0 md:px-0 xl:sticky xl:top-[calc(var(--kopf)+1.5rem)] xl:mb-0 xl:flex-col xl:gap-0.5 xl:self-start xl:overflow-visible xl:border-b-0"
-    >
-      {eintraege.map((e) => {
-        const ist = e.schluessel === aktiv;
-        return (
-          <Link
-            key={e.schluessel}
-            href={e.href}
-            aria-current={ist ? "page" : undefined}
-            className={`-mb-px flex items-center justify-between gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-semibold xl:mb-0 xl:border-b-0 xl:border-l-2 xl:py-2 ${ist ? "border-tinte text-tinte xl:bg-weiss" : "border-transparent text-grau hover:text-tinte"}`}
-          >
-            {e.text}
-            {e.anzahl ? <span className="zahlen rounded-full bg-rot px-1.5 text-xs text-weiss">{e.anzahl}</span> : null}
-          </Link>
-        );
-      })}
-    </nav>
+    <>
+      <ReiterWahl eintraege={eintraege} aktiv={eintraege.find((e) => e.schluessel === aktiv)?.href ?? ""} label={label} className="mb-6 hidden app:max-md:block" />
+      <nav
+        aria-label={label}
+        className="app:max-md:hidden -mx-4 mb-6 flex gap-1 quer-scrollen border-b border-linie px-4 md:mx-0 md:px-0 xl:sticky xl:top-[calc(var(--kopf)+1.5rem)] xl:mb-0 xl:flex-col xl:gap-0.5 xl:self-start xl:overflow-visible xl:border-b-0"
+      >
+        {eintraege.map((e) => {
+          const ist = e.schluessel === aktiv;
+          return (
+            <Link
+              key={e.schluessel}
+              href={e.href}
+              aria-current={ist ? "page" : undefined}
+              className={`-mb-px flex items-center justify-between gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-semibold xl:mb-0 xl:border-b-0 xl:border-l-2 xl:py-2 ${ist ? "border-tinte text-tinte xl:bg-weiss" : "border-transparent text-grau hover:text-tinte"}`}
+            >
+              {e.text}
+              {e.anzahl ? <span className="zahlen rounded-full bg-rot px-1.5 text-xs text-weiss">{e.anzahl}</span> : null}
+            </Link>
+          );
+        })}
+      </nav>
+    </>
   );
 }
 

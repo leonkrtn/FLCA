@@ -1,10 +1,19 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { Aktionen } from "@/components/mobil/aktionen";
 import { MobilKopf } from "@/components/mobil/teile";
 import Link, { useOrt } from "@/components/ort-link";
 
-type Angaben = { titel: string; unter?: React.ReactNode; children?: React.ReactNode; zurueck?: { href: string; text: string } };
+type Angaben = {
+  titel: string;
+  unter?: React.ReactNode;
+  /** Knöpfe, höchstens zwei: In der App stehen sie in einer Zeile */
+  children?: React.ReactNode;
+  /** Weitere Aktionen: am Rechner daneben, in der App hinter „•••“ (`Aktionen`) */
+  mehr?: React.ReactNode;
+  zurueck?: { href: string; text: string };
+};
 
 /**
  * Seitenkopf der Verwaltung: Titel links, Aktionen rechts. Der Titel steht immer in einer Zeile mit fester
@@ -16,7 +25,7 @@ export function Kopf(p: Angaben) {
   return app ? <KopfInDerApp {...p} /> : <KopfVerwaltung {...p} />;
 }
 
-function KopfVerwaltung({ titel, unter, children, zurueck }: Angaben) {
+function KopfVerwaltung({ titel, unter, children, mehr, zurueck }: Angaben) {
   return (
     <div className="mb-6 md:mb-8">
       {zurueck ? (
@@ -31,7 +40,12 @@ function KopfVerwaltung({ titel, unter, children, zurueck }: Angaben) {
             {titel}
           </span>
         </h1>
-        {children ? <div className="flex flex-wrap gap-2">{children}</div> : null}
+        {children || mehr ? (
+          <div className="flex flex-wrap gap-2">
+            {children}
+            {mehr}
+          </div>
+        ) : null}
       </div>
       {unter ? <div className="mt-1 text-grau">{unter}</div> : null}
     </div>
@@ -42,11 +56,11 @@ function KopfVerwaltung({ titel, unter, children, zurueck }: Angaben) {
 const standardZurueck = (pfad: string) => (pfad.endsWith("/alle") ? pfad.slice(0, -"/alle".length) : pfad === "/app/kalender" ? "/app" : "/app/mehr");
 
 /**
- * Derselbe Kopf in der App: oben der klebende Kopf aller App-Seiten, Unterzeile und Knöpfe darunter im Inhalt. Dort
- * dürfen sie umbrechen; im Kopf selbst wäre bei drei Knöpfen vom Titel nichts mehr übrig.
+ * Derselbe Kopf in der App: oben der klebende Kopf aller App-Seiten, Unterzeile und Knöpfe darunter im Inhalt, die
+ * Knöpfe in einer Zeile (`Aktionen`); im Kopf selbst wäre vom Titel nichts mehr übrig.
  * „zurück“ führt zur Seite, von der man kam; direkt geöffnet zu „Mehr“, bei Detailseiten zu ihrer Liste.
  */
-function KopfInDerApp({ titel, unter, children, zurueck }: Angaben) {
+function KopfInDerApp({ titel, unter, children, mehr, zurueck }: Angaben) {
   const { ziel } = useOrt();
   const pfad = usePathname();
   const nach = zurueck ? ziel(zurueck.href) : standardZurueck(pfad);
@@ -56,9 +70,9 @@ function KopfInDerApp({ titel, unter, children, zurueck }: Angaben) {
       <div className="contents [&>header]:-mx-4 md:[&>header]:-mx-8 md:[&>header]:px-8">
         <MobilKopf titel={titel} zurueck={nach} />
       </div>
-      <div className={`grid gap-3 pt-4 ${unter || children ? "mb-4" : ""}`}>
+      <div className={`grid gap-3 pt-4 ${unter || children || mehr ? "mb-4" : ""}`}>
         {unter ? <div className="text-sm text-grau">{unter}</div> : null}
-        {children ? <div className="flex flex-wrap gap-2">{children}</div> : null}
+        {children || mehr ? <Aktionen mehr={mehr}>{children}</Aktionen> : null}
       </div>
     </>
   );
