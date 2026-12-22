@@ -55,6 +55,11 @@ export function umsatz(rechnungen: RechnungZeile[], monat: string): { nettoCent:
   return { nettoCent, anzahl, schnittCent: anzahl ? Math.round(nettoCent / anzahl) : 0 };
 }
 
+/** Umsatz eines einzelnen Tages (Dashboard), gezählt wie im Monat: netto nach Rechnungsdatum, Stornos negativ. */
+export function umsatzAm(rechnungen: Pick<RechnungZeile, "status" | "rechnungsdatum" | "summe_netto_cent">[], tag: string): number {
+  return rechnungen.filter((r) => r.status !== "entwurf" && r.rechnungsdatum === tag).reduce((s, r) => s + Number(r.summe_netto_cent), 0);
+}
+
 export type Altersstufe = "nicht_faellig" | "bis30" | "bis60" | "ueber60";
 
 export const ALTERSSTUFEN: { schluessel: Altersstufe; titel: string }[] = [
@@ -128,7 +133,17 @@ export function auslastung(
   bisTag?: string,
 ): { belegtMin: number; moeglichMin: number; quote: number | null } {
   const { von, bis } = monatsGrenzen(monat);
-  const ende = bisTag && bisTag < bis ? bisTag : bis;
+  return auslastungZeitraum(termine, von, bisTag && bisTag < bis ? bisTag : bis, oeffnungszeiten, plaetze);
+}
+
+/** Dasselbe für einen beliebigen Zeitraum (`ende` ausschließlich), im Dashboard für den heutigen Tag. */
+export function auslastungZeitraum(
+  termine: Pick<TerminZeile, "status" | "tag" | "minuten">[],
+  von: string,
+  ende: string,
+  oeffnungszeiten: Record<string, Fenster[]>,
+  plaetze: number,
+): { belegtMin: number; moeglichMin: number; quote: number | null } {
   let moeglichMin = 0;
   for (let tag = von; tag < ende; tag = plusTage(tag, 1)) {
     for (const [a, b] of oeffnungszeiten[String(wochentag(tag))] ?? []) moeglichMin += Math.max(0, minuten(b) - minuten(a));

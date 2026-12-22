@@ -8,6 +8,7 @@ import { type BelegArt, gemerktLadenAktion } from "@/lib/aktionen/belege";
 import { auftragEntwurfSpeichernAktion } from "@/lib/aktionen/auftrag";
 import { kvEntwurfSpeichernAktion } from "@/lib/aktionen/kostenvoranschlaege";
 import { entwurfSpeichernAktion } from "@/lib/aktionen/rechnungen";
+import { zusatzSpeichernAktion } from "@/lib/aktionen/zusatz";
 import { LEER } from "@/lib/forms";
 import type { KundenTreffer } from "@/lib/kunden";
 import { besterTreffer, fahrzeugSchluessel, fahrzeugText, markeModellTrennen, markeNorm, modellNorm } from "@/lib/rechnung/aehnlich";
@@ -75,9 +76,11 @@ const TEXTE = {
     frage: "",
     pdf: (id: string) => `/admin/termine/${id}/auftrag/pdf`,
   },
+  // Zusatzarbeit: bleibt Entwurf, bis sie am Termin an den Kunden geht. Ein eigenes PDF gibt es nicht.
+  zusatz: { stellen: "Speichern und zurück", frage: "", pdf: null },
 } as const;
 
-const SPEICHERN = { rechnung: entwurfSpeichernAktion, kostenvoranschlag: kvEntwurfSpeichernAktion, auftrag: auftragEntwurfSpeichernAktion } as const;
+const SPEICHERN = { rechnung: entwurfSpeichernAktion, kostenvoranschlag: kvEntwurfSpeichernAktion, auftrag: auftragEntwurfSpeichernAktion, zusatz: zusatzSpeichernAktion } as const;
 
 function zeileFuer(p: Position, extra: Partial<Zeile> = {}): Zeile {
   return {
@@ -93,7 +96,8 @@ function zeileFuer(p: Position, extra: Partial<Zeile> = {}): Zeile {
 
 /**
  * Entwurf einer Rechnung oder eines Kostenvoranschlags bearbeiten, oder die Positionen eines Werkstattauftrags
- * (dann ohne Empfänger und Fahrzeug, die kommen vom Termin, und mit Kostengrenze statt Datum). Preise netto, Beträge werden live mit
+ * (dann ohne Empfänger und Fahrzeug, die kommen vom Termin, und mit Kostengrenze statt Datum) oder einer
+ * Zusatzarbeit (ebenso, `children` sind ihre eigenen Felder: Titel, Beschreibung, Fotos). Preise netto, Beträge werden live mit
  * derselben Funktion gerechnet wie auf dem PDF und in der E-Rechnung (lib/rechnung/berechnung.ts).
  *
  * Preise je Auto: Für Marke + Modell des Fahrzeugs setzt der Editor den zuletzt berechneten Preis einer
@@ -111,9 +115,11 @@ export function BelegEditor({
   zuletzt,
   kompakt = false,
   korrektur,
+  zusatzStand,
+  children,
 }: {
-  art: BelegArt | "auftrag";
-  /** Beleg, beim Auftrag der Termin */
+  art: BelegArt | "auftrag" | "zusatz";
+  /** Beleg, beim Auftrag der Termin, sonst die Zusatzarbeit */
   id: string;
   start: BelegDaten;
   daten: EditorDaten;
@@ -124,6 +130,9 @@ export function BelegEditor({
    * vorbelegt, wenn der Kunde das Original per Mail bekommen hat.
    */
   korrektur?: { original: string; fassung: string; gesendet: boolean };
+  /** Auftrag: übernommene Zusatzarbeiten beim Öffnen. Genehmigt der Kunde inzwischen etwas, lehnt das Speichern ab. */
+  zusatzStand?: number;
+  children?: React.ReactNode;
 }) {
   const { preisliste, preise, pakete, bezeichnungen, typen } = daten;
   const listeId = useId();
@@ -148,7 +157,7 @@ export function BelegEditor({
   /** true = Frage gestellt (Absenden verhindert), das Formular geht nach der Antwort mit diesem Knopf erneut ab */
   const karteiFragen = (ev: React.MouseEvent<HTMLButtonElement>): boolean => {
     const name = d.empfaenger.name?.trim();
-    if (auftrag || d.kunde_id || !name || kartei.current?.value) return false;
+    if (amTermin || d.kunde_id || !name || kartei.current?.value) return false;
     ev.preventDefault();
     const knopf = ev.currentTarget;
     void karteiFrage.fragen(name, art === "rechnung" ? "diese Rechnung" : "diesen Kostenvoranschlag").then((a) => {
@@ -159,6 +168,8 @@ export function BelegEditor({
     return true;
   };
   const auftrag = art === "auftrag";
+  // Gehört zu einem Termin: Kunde und Fahrzeug stehen dort, gestellt oder abgeschlossen wird hier nichts
+  const amTermin = auftrag || art === "zusatz";
   const [grenze, setGrenze] = useState(() => centZuText(start.kostengrenze_cent));
   const summen = useMemo(() => berechne(d.positionen), [d.positionen]);
   const ertrag = useMemo(() => rohertrag(d.positionen, summen), [d.positionen, summen]);
@@ -363,9 +374,11 @@ export function BelegEditor({
     <>
       {/* Eigenes Formular für die Vorschau (Formulare dürfen nicht ineinander stecken): schickt den
           aktuellen Stand per POST in einen neuen Tab, ohne zu speichern. */}
+      {t.pdf ? (
       <form id={vorschauId} method="post" action={t.pdf(id)} target="_blank" hidden>
         <input type="hidden" name="daten" value={JSON.stringify({ ...d, ...(auftrag && { kostengrenze_cent: grenze.trim() ? textZuCent(grenze) : null }) })} />
       </form>
+      ) : null}
     <form action={aktion} className="grid min-w-0 gap-8">
       <input ref={kartei} type="hidden" name="kartei" defaultValue="" />
       {karteiFrage.dialog}
@@ -374,14 +387,16 @@ export function BelegEditor({
         name="daten"
         value={JSON.stringify({ ...d, pakete: art === "rechnung" && stellenOffen ? paketWuensche : [], ...(auftrag && { kostengrenze_cent: grenze.trim() ? Math.round(textZuCent(grenze)) : null }) })}
       />
-      {auftrag ? <input type="hidden" name="ort" value={kompakt ? "app" : "admin"} /> : null}
+      {amTermin ? <input type="hidden" name="ort" value={kompakt ? "app" : "admin"} /> : null}
+      {zusatzStand != null ? <input type="hidden" name="zusatz_stand" value={zusatzStand} /> : null}
+      {children}
       <datalist id={listeId}>
         {[...new Set([...bezeichnungen, ...preisliste.map((a) => a.name)])].map((b) => (
           <option key={b} value={b} />
         ))}
       </datalist>
 
-      {auftrag ? null : (
+      {amTermin ? null : (
       <section className="grid gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold">Empfänger</h2>
@@ -462,7 +477,7 @@ export function BelegEditor({
             {autoName ? ` · Preise für ${autoName}` : ""}
           </p>
         </section>
-      ) : (
+      ) : amTermin ? null : (
       <section className={`grid gap-4 ${kompakt ? "" : "sm:grid-cols-2 lg:grid-cols-4"}`}>
         <h2 className={`font-semibold ${kompakt ? "" : "sm:col-span-2 lg:col-span-4"}`}>{art === "rechnung" ? "Fahrzeug und Leistung" : "Fahrzeug und Gültigkeit"}</h2>
         <MarkeModell
@@ -760,7 +775,7 @@ export function BelegEditor({
       </section>
 
       {/* Beim Auftrag steht, was der Kunde beanstandet, in der Fahrzeugannahme am Termin. */}
-      {auftrag ? null : (
+      {amTermin ? null : (
       <section>
         <label className="label" htmlFor="hw">Hinweis {art === "rechnung" ? "auf der Rechnung" : "für den Kunden"} (optional)</label>
         <textarea id="hw" rows={2} value={d.hinweis} onChange={(ev) => setD((x) => ({ ...x, hinweis: ev.target.value }))} className="feld" />
@@ -822,12 +837,12 @@ export function BelegEditor({
       {/* In der Handy-App sitzt die Tab-Leiste unten, die Knopfleiste klebt deshalb darüber statt dahinter. */}
       <div className={`sticky ${kompakt ? "bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))]" : "bottom-0"} z-10 -mx-4 grid grid-cols-[auto_auto_minmax(0,1fr)] items-center max-[359px]:grid-cols-2 gap-2 border-t border-linie bg-weiss px-4 py-3 md:static md:mx-0 md:flex md:flex-wrap md:gap-3 md:border-0 md:bg-transparent md:p-0`}>
         <button type="submit" name="weiter" value="" disabled={laeuft} className="knopf knopf-rahmen px-3 md:px-5">Speichern</button>
-        <DateiKnopf art="datei" formular={vorschauId} className="knopf knopf-rahmen px-3 md:px-5">Vorschau</DateiKnopf>
+        {t.pdf ? <DateiKnopf art="datei" formular={vorschauId} className="knopf knopf-rahmen px-3 md:px-5">Vorschau</DateiKnopf> : null}
         <button
           type={art === "rechnung" ? "button" : "submit"}
           name={art === "rechnung" ? undefined : "weiter"}
-          value={art === "rechnung" ? undefined : auftrag ? "zurueck" : "stellen"}
-          disabled={laeuft || (!auftrag && !regulaer.length)}
+          value={art === "rechnung" ? undefined : amTermin ? "zurueck" : "stellen"}
+          disabled={laeuft || (!amTermin && !regulaer.length)}
           // Wird es eng, bricht „Rechnung stellen“ um; unter 360 px (iPhone SE) steht der Knopf in einer eigenen Zeile,
           // weil „Abschließen“ sonst nicht neben die anderen beiden Knöpfe passt.
           className="knopf knopf-dunkel min-w-0 whitespace-normal px-3 text-center leading-tight max-[359px]:col-span-full md:whitespace-nowrap md:px-5"
@@ -840,7 +855,7 @@ export function BelegEditor({
         >
           {t.stellen}
         </button>
-        {auftrag ? null : (
+        {amTermin ? null : (
           <label className="col-span-full flex items-center gap-2 text-sm">
             <input type="checkbox" name="senden" defaultChecked={korrektur ? korrektur.gesendet : true} className="size-4 accent-tinte" />{" "}
             {korrektur ? "und mit der Stornorechnung per E-Mail an den Kunden senden" : "und per E-Mail senden"}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anfragen, auslastung, kostenvoranschlaege, monateBis, offenePosten, quote, termineErgebnis, umsatz, veraenderung, type RechnungZeile, type TerminZeile } from "./regeln";
+import { anfragen, auslastung, auslastungZeitraum, umsatzAm, kostenvoranschlaege, monateBis, offenePosten, quote, termineErgebnis, umsatz, veraenderung, type RechnungZeile, type TerminZeile } from "./regeln";
 
 const r = (x: Partial<RechnungZeile>): RechnungZeile => ({
   status: "gestellt",
@@ -82,6 +82,11 @@ describe("Anfragen und Termine", () => {
   });
 });
 
+it("Umsatz eines Tages zählt Stornos negativ und Entwürfe nicht", () => {
+  const r = (status: string, summe_netto_cent: number, rechnungsdatum = "2026-12-22") => ({ status, rechnungsdatum, summe_netto_cent });
+  expect(umsatzAm([r("gestellt", 10000), r("bezahlt", 5000), r("gestellt", -5000), r("entwurf", 900), r("gestellt", 700, "2026-12-21")], "2026-12-22")).toBe(10000);
+});
+
 describe("Auslastung", () => {
   const zeiten = { "1": [["08:00", "12:00"], ["13:00", "17:00"]] as [string, string][] };
 
@@ -91,6 +96,11 @@ describe("Auslastung", () => {
     expect(a.moeglichMin).toBe(4 * 480 * 2);
     expect(a.belegtMin).toBe(480);
     expect(a.quote).toBe(Math.round((480 / 3840) * 100));
+  });
+
+  it("ein einzelner Tag, wie im Dashboard", () => {
+    expect(auslastungZeitraum([{ status: "bestaetigt", tag: "2026-12-07", minuten: 120 }, { status: "angefragt", tag: "2026-12-07", minuten: 60 }], "2026-12-07", "2026-12-08", zeiten, 1)).toEqual({ belegtMin: 120, moeglichMin: 480, quote: 25 });
+    expect(auslastungZeitraum([], "2026-12-08", "2026-12-09", zeiten, 1).quote).toBeNull();
   });
 
   it("laufender Monat nur bis heute", () => {

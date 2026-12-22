@@ -38,7 +38,8 @@ export function AdminNav({ eintraege }: { eintraege: NavEintrag[] }) {
   const such = useSearchParams();
   const pathname = usePathname();
   const ausKalender = such.has("kal") && echterPfad === pathname && echterPfad.startsWith("/admin/termine");
-  const pfad = ausKalender ? KALENDER : echterPfad;
+  // Die Fahrzeugakte hat keinen eigenen Menüpunkt, sie gehört zur Kartei
+  const pfad = ausKalender ? KALENDER : unter(echterPfad, "/admin/fahrzeuge") ? "/admin/kunden" : echterPfad;
 
   const istAktiv = (href: string) => (href === "/admin" ? pfad === href : unter(pfad, href));
   const eintragAktiv = (e: NavEintrag) => istAktiv(e.href) || (e.kinder ?? []).some((k) => istAktiv(k.href));

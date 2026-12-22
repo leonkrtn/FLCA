@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { fehlendeAngaben } from "@/lib/fahrzeug-daten";
+import { zurueckgestelltAm } from "@/lib/fahrzeugakte/daten";
 import { weich } from "@/lib/fehler";
 import { db } from "@/lib/supabase/admin";
 
@@ -27,6 +28,26 @@ export async function FahrzeugHinweis({ fahrzeugId, kundeId, className = "" }: {
           {" "}
           <Link href={`/admin/kunden/${kundeId}`} className="underline">
             Zum Fahrzeug
+          </Link>
+        </>
+      ) : null}
+    </p>
+  );
+}
+
+/** Arbeiten, die der Kunde beim letzten Mal zurückgestellt hat: am neuen Termin gleich mit ansprechen. */
+export async function ZurueckgestelltHinweis({ fahrzeugId, terminId, akte = false, className = "" }: { fahrzeugId: string | null | undefined; terminId: string; akte?: boolean; className?: string }) {
+  if (!fahrzeugId) return null;
+  const liste = await weich(zurueckgestelltAm(fahrzeugId, terminId), [], "Zurückgestellte Arbeiten am Termin");
+  if (!liste.length) return null;
+  return (
+    <p className={`bg-kreide px-3 py-2 text-sm ${className}`}>
+      Beim letzten Besuch zurückgestellt: {liste.map((z) => z.titel).join(", ")}.
+      {akte ? (
+        <>
+          {" "}
+          <Link href={`/admin/fahrzeuge/${fahrzeugId}`} className="underline">
+            Zur Fahrzeugakte
           </Link>
         </>
       ) : null}

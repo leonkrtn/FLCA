@@ -20,15 +20,18 @@ import {
   zeitLoeschen,
   zeitNachtragen,
 } from "@/lib/aktionen/team";
+import { personalkostenSpeichern } from "@/lib/aktionen/personalkosten";
 import { benutzerMitRecht } from "@/lib/auth";
 import { type Fenster, WOCHENTAGE } from "@/lib/einstellungen";
-import { datum, datumKurzText, datumZeit, zeit } from "@/lib/format";
+import { datum, datumKurzText, datumZeit, euro, zeit } from "@/lib/format";
 import { KATEGORIEN } from "@/lib/inhalte";
 import { istPlanbar, loeschHindernisse, planPersonen, urlaubKonten, zeitkonto, zugangVon } from "@/lib/mitarbeiter";
 import { weich } from "@/lib/fehler";
 import { ausgegebenAn } from "@/lib/geraete/daten";
 import { startNachricht } from "@/lib/mitarbeiter-nachricht";
 import { WhatsappKnopf } from "@/components/mobil/whatsapp-knopf";
+import { personalkostenVon } from "@/lib/personalkosten/daten";
+import { KOSTEN_STANDARD, kostenRechnen } from "@/lib/personalkosten/regeln";
 import { abwesenheitAm, abwesenheitText, arbeitsfenster, kalenderwoche } from "@/lib/planung";
 import { darf, darfPersonalVon, ROLLEN, rollenName, type Rolle } from "@/lib/rollen";
 import { db } from "@/lib/supabase/admin";
@@ -43,7 +46,7 @@ type Profil = { id: string; name: string; email: string; telefon: string | null;
 type Abwesenheit = { id: string; art: "urlaub" | "krank" | "sonstiges"; von: string; bis: string; von_zeit: string | null; bis_zeit: string | null; status: string; notiz: string | null };
 
 /** Bereiche der Seitenleiste; der gewählte steht in der Adresse (`?bereich=`). */
-type Bereich = "uebersicht" | "arbeitszeit" | "abwesenheiten" | "faehigkeiten" | "zeiterfassung" | "konto";
+type Bereich = "uebersicht" | "arbeitszeit" | "abwesenheiten" | "faehigkeiten" | "zeiterfassung" | "kosten" | "konto";
 
 export default async function Person({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ bereich?: string; monat?: string; datum?: string }> }) {
   const b = await benutzerMitRecht("team");
@@ -79,6 +82,8 @@ export default async function Person({ params, searchParams }: { params: Promise
     { schluessel: "abwesenheiten", text: "Abwesenheiten", anzahl: offeneAntraege.length },
     { schluessel: "faehigkeiten", text: "Fähigkeiten" },
     ...(zeiterfassung ? [{ schluessel: "zeiterfassung" as const, text: "Zeiterfassung" }] : []),
+    // Gehalt und Stundenkosten sieht nur der Inhaber, auch nicht das Büro bei Mitarbeitern
+    ...(darf(b.rolle, "personal") ? [{ schluessel: "kosten" as const, text: "Personalkosten" }] : []),
     { schluessel: "konto", text: "Konto" },
   ];
   // Alte Links mit ?datum= (Kalender: „Arbeitszeit an diesem Tag ändern“) landen in der Arbeitszeit
@@ -126,6 +131,7 @@ export default async function Person({ params, searchParams }: { params: Promise
           {bereich === "abwesenheiten" ? <Abwesenheiten id={id} abw={abw} heute={heute} jahr={jahr} urlaub={urlaub} base={base} /> : null}
           {bereich === "faehigkeiten" ? <Faehigkeiten id={id} name={p.name || p.email} planbar={planbar} mitarbeiter={rolle === "mitarbeiter"} link={link} /> : null}
           {bereich === "zeiterfassung" && konto ? <Zeiterfassung id={id} monat={monat} konto={konto} link={link} /> : null}
+          {bereich === "kosten" ? <Kosten id={id} urlaubstage={Number(p.urlaubstage ?? 0)} link={link} /> : null}
           {bereich === "konto" ? <Konto b={b} p={p} rolle={rolle} personal={personal} planbar={planbar} urlaub={urlaub} jahr={jahr} /> : null}
         </div>
       </div>
@@ -237,6 +243,54 @@ async function Uebersicht({ id, aktiv, planbar, abw, heute, link }: { id: string
           </Abschnitt>
         ) : null}
       </div>
+    </>
+  );
+}
+
+/** Was die Person den Betrieb kostet (nur Inhaber): Gehalt samt Nebenkosten und daraus die Kosten je Stunde. */
+async function Kosten({ id, urlaubstage, link }: { id: string; urlaubstage: number; link: (x: Bereich, extra?: string) => string }) {
+  const [{ kosten: k, unmigriert }, { data: zeiten }] = await Promise.all([personalkostenVon(id), db().from("arbeitszeiten").select("*").eq("profil_id", id)]);
+  if (unmigriert) return <Leer>Dafür fehlt in der Datenbank noch die Migration 20261223100000_zusatzarbeiten_akte_suche.sql.</Leer>;
+  const plan = (zeiten ?? []) as Zeile[];
+  const r = k ? kostenRechnen(k, plan, urlaubstage) : null;
+  const eingabe = (cent: number) => (cent / 100).toLocaleString("de-DE", { minimumFractionDigits: cent % 100 ? 2 : 0 });
+  return (
+    <>
+      <Abschnitt titel="Personalkosten">
+        <Formular aktion={personalkostenSpeichern.bind(null, id)} className="grid gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Feld label="Bruttogehalt im Monat (€)" name="gehalt" wert={k ? eingabe(k.gehalt_monat_cent) : ""} inputMode="decimal" hilfe="Leer lassen, um nichts zu hinterlegen" />
+            <Feld label="Arbeitgeberanteil (%)" name="nebenkosten" wert={String(k?.nebenkosten_prozent ?? KOSTEN_STANDARD.nebenkosten_prozent).replace(".", ",")} inputMode="decimal" hilfe="Sozialversicherung und Umlagen, meist 20 bis 23 %. Minijob rund 30 %." />
+            <Feld label="Sonderzahlungen im Jahr (€)" name="sonderzahlung" wert={k?.sonderzahlung_jahr_cent ? eingabe(k.sonderzahlung_jahr_cent) : ""} inputMode="decimal" hilfe="Urlaubs- und Weihnachtsgeld, Prämien, brutto" />
+            <Feld label="Feiertage und Krankheit (Tage im Jahr)" name="fehltage" wert={String(k?.fehltage ?? KOSTEN_STANDARD.fehltage)} inputMode="numeric" hilfe={`Bezahlt, aber nicht gearbeitet. Der Urlaub (${urlaubstage} Tage) zählt schon mit.`} />
+          </div>
+          <div className="knopfreihe"><Senden>Speichern</Senden></div>
+        </Formular>
+        <p className="mt-4 text-sm text-grau">Sichtbar nur für Inhaber.</p>
+      </Abschnitt>
+      {r ? (
+        <Abschnitt titel="Kosten für den Betrieb">
+          <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2 2xl:grid-cols-4">
+            {[
+              ["Im Monat", euro(r.monat_cent), "im Durchschnitt, mit Sonderzahlungen"],
+              ["Im Jahr", euro(r.jahr_cent), ""],
+              ["Je bezahlte Stunde", r.je_bezahlte_stunde_cent === null ? "–" : euro(r.je_bezahlte_stunde_cent), ""],
+              ["Je Arbeitsstunde", r.je_arbeitsstunde_cent === null ? "–" : euro(r.je_arbeitsstunde_cent), r.arbeitsstunden_jahr ? `bei ${r.arbeitsstunden_jahr.toLocaleString("de-DE")} Stunden Anwesenheit im Jahr` : ""],
+            ].map(([t, w, h]) => (
+              <div key={t}>
+                <dt className="text-sm text-grau">{t}</dt>
+                <dd className="zahlen text-2xl">{w}</dd>
+                {h ? <dd className="text-xs text-grau">{h}</dd> : null}
+              </div>
+            ))}
+          </dl>
+          {plan.length ? null : (
+            <p className="mt-4 text-sm">
+              Für die Kosten je Stunde fehlt der <Link href={link("arbeitszeit")} className="underline">Wochenplan</Link> dieser Person.
+            </p>
+          )}
+        </Abschnitt>
+      ) : null}
     </>
   );
 }

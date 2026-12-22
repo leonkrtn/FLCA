@@ -116,7 +116,7 @@ export async function PostfachSeite({ ort, sp, neu }: { ort: Ort; sp: Such; neu?
     <div className="vollbreite -mx-4 -my-6 md:-mx-8 lg:-mx-10 lg:-my-10">
       {auto}
       <Hinweis />
-      <div className={`grid lg:h-dvh ${spalten}`}>
+      <div className={`grid lg:h-[calc(100dvh-var(--kopf))] ${spalten}`}>
         <aside className={`hidden min-h-0 overflow-y-auto border-r border-linie bg-boden px-2 pt-4 ${offen ? "2xl:block" : "lg:block"}`}>
           <div className="px-1">{neuKnopf("knopf knopf-dunkel w-full")}</div>
           <OrdnerLeiste

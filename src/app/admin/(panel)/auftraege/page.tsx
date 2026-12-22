@@ -28,18 +28,20 @@ export default async function AuftragListe({ searchParams }: { searchParams: Pro
     weich(auftraegeOhneTermin(), [], "Werkstattaufträge ohne Termin"),
   ]);
 
-  let abfrage = db().from("termine").select(TERMIN_FELDER).not("auftrag_nummer", "is", null).limit(300);
+  const suche = q.trim();
+  // Gesucht wird in der Datenbank über alle Aufträge, nicht auf den ersten 300 (Fehlerbuch)
+  let abfrage = (suche ? db().rpc("termine_suchen", { suche }) : db().from("termine")).select(TERMIN_FELDER).not("auftrag_nummer", "is", null).limit(300);
   if (ansicht === "offen") abfrage = abfrage.in("status", ["angefragt", "bestaetigt"]).order("beginn");
   else abfrage = abfrage.order("auftrag_angelegt_am", { ascending: false });
   if (ansicht === "fertig") abfrage = abfrage.eq("status", "erledigt");
   // „Offen“ zeigt die wartenden Aufträge mit, zuerst: Sie sind genauso offen, nur noch ohne Zeit.
   const auftragOhne = ohne.filter((t) => t.auftrag_nummer);
-  const { data } = ansicht === "ohne" ? { data: auftragOhne } : await abfrage;
-  let auftraege = [...(ansicht === "offen" ? auftragOhne : []), ...((data ?? []) as Termin[])];
-  if (q) {
-    const s = q.toLowerCase();
-    auftraege = auftraege.filter((t) => [t.auftrag_nummer, t.kunde?.name, t.kunde?.telefon, t.fahrzeug?.kennzeichen, t.leistung_name].some((x) => x?.toLowerCase().includes(s)));
-  }
+  const ohneGesucht = suche && (ansicht === "offen" || ansicht === "ohne")
+    ? new Set((((await db().rpc("termine_suchen", { suche }).select("id, beginn").is("beginn", null)).data ?? []) as { id: string }[]).map((t) => t.id))
+    : null;
+  const passend = ohneGesucht ? auftragOhne.filter((t) => ohneGesucht.has(t.id)) : auftragOhne;
+  const { data } = ansicht === "ohne" ? { data: passend } : await abfrage;
+  const auftraege = [...(ansicht === "offen" ? passend : []), ...((data ?? []) as unknown as Termin[])];
 
   return (
     <>

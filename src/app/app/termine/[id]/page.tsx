@@ -7,8 +7,9 @@ import { FormulareBereich } from "@/components/admin/formulare-bereich";
 import { AnnahmeFormular, AuftragBereich, KvAmTerminBereich } from "@/components/admin/auftrag";
 import { TerminAktionen } from "@/components/admin/termin-aktionen";
 import { TerminLoeschen } from "@/components/admin/termin-loeschen";
+import { ZusatzBereich } from "@/components/admin/zusatz-bereich";
 import { AusDerWerkstatt } from "@/components/admin/werkstatt-meldungen";
-import { FahrzeugHinweis } from "@/components/admin/fahrzeug-hinweis";
+import { FahrzeugHinweis, ZurueckgestelltHinweis } from "@/components/admin/fahrzeug-hinweis";
 import { Marke } from "@/components/admin/ui";
 import { Karte, MobilKopf } from "@/components/mobil/teile";
 import { ablehnenAktion, absagenAktion, bestaetigenAktion, einplanenAktion, erledigtAktion, gegenvorschlagAktion, rechnungAusTermin, verschiebenAktion } from "@/lib/aktionen/termine";
@@ -41,6 +42,7 @@ export default async function AppTermin({ params }: { params: Promise<{ id: stri
     t.beginn ? Promise.resolve(null) : einplanenVorgabe(t),
   ]);
   const stand = auftragStand(t);
+  const zusatz = await ZusatzBereich({ t, ort: "app" });
   const offene = (rechnungen ?? []).find((r) => r.status !== "storniert" && !r.storno_zu);
   return (
     <>
@@ -55,6 +57,7 @@ export default async function AppTermin({ params }: { params: Promise<{ id: stri
           <p className="text-lg font-semibold">{t.kunde?.name}</p>
           <p className="text-grau">{[t.fahrzeug?.kennzeichen, t.fahrzeug?.marke_modell].filter(Boolean).join(" · ")}</p>
           <FahrzeugHinweis fahrzeugId={t.fahrzeug?.id} className="mt-2" />
+          <ZurueckgestelltHinweis fahrzeugId={t.fahrzeug?.id} terminId={t.id} className="mt-2" />
           {t.notiz_kunde ? <p className="mt-2 whitespace-pre-line">„{t.notiz_kunde}“</p> : null}
           {t.notiz_intern ? <p className="mt-2 text-sm text-grau">Intern: {t.notiz_intern}</p> : null}
           {t.kunde?.telefon ? (
@@ -100,6 +103,12 @@ export default async function AppTermin({ params }: { params: Promise<{ id: stri
           </h2>
           <AuftragBereich t={t} ort="app" />
         </Karte>
+        {zusatz ? (
+          <Karte>
+            <h2 id="zusatz" className="mb-3 scroll-mt-20 font-semibold">Zusatzarbeiten</h2>
+            {zusatz}
+          </Karte>
+        ) : null}
         {["abgelehnt", "storniert"].includes(t.status) ? null : (
           <Karte>
             <h2 className="mb-3 font-semibold">Formulare</h2>

@@ -1,22 +1,12 @@
 import "server-only";
-import path from "node:path";
-import { Document, Font, Image, Page, renderToBuffer, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import QRCode from "qrcode";
 import { einstellungen } from "../einstellungen";
 import { ENV } from "../env";
 import { datum } from "../format";
+import { pdfPuffer } from "../pdf-schrift";
 import type { SpiegelZeile } from "./afa";
 import { anlagenspiegel } from "./export";
-
-const wurzel = process.cwd();
-Font.register({
-  family: "Barlow",
-  fonts: [
-    { src: path.join(wurzel, "src/fonts/barlow-400.ttf"), fontWeight: 400 },
-    { src: path.join(wurzel, "src/fonts/barlow-600.ttf"), fontWeight: 600 },
-  ],
-});
-Font.registerHyphenationCallback((wort) => [wort]);
 
 const mm = (x: number) => x * 2.8346;
 const tinte = "#141414";
@@ -47,7 +37,7 @@ export async function etikettenPdf(geraete: { inventarnummer: string; name: stri
   const felder: ({ inventarnummer: string; name: string; qr: string } | null)[] = [...Array(leer).fill(null), ...geraete.map((g, i) => ({ ...g, qr: codes[i] }))];
   const seiten: (typeof felder)[] = [];
   for (let i = 0; i < felder.length; i += SPALTEN * ZEILEN) seiten.push(felder.slice(i, i + SPALTEN * ZEILEN));
-  return renderToBuffer(
+  return pdfPuffer(
     <Document title="Geräte-Etiketten" author={firma.name}>
       {seiten.map((s, i) => (
         <Page key={i} size="A4" style={e.seite}>
@@ -109,7 +99,7 @@ export async function anlagenspiegelPdf(jahr: number, daten?: Awaited<ReturnType
   const [{ firma }, s] = await Promise.all([einstellungen(), daten ?? anlagenspiegel(jahr)]);
   const gruppen = s.jeKategorie.map((k) => ({ ...k, eintraege: s.eintraege.filter((x) => (x.kategorie?.name ?? "Ohne Kategorie") === k.name) }));
   const abgaenge = s.eintraege.filter((x) => x.zeile.restbuchwertAbgang !== null);
-  return renderToBuffer(
+  return pdfPuffer(
     <Document title={`Anlagenspiegel ${jahr}`} author={firma.name}>
       <Page size="A4" orientation="landscape" style={a.seite}>
         <Text style={a.titel}>Anlagenspiegel {jahr}</Text>

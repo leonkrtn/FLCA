@@ -1,4 +1,4 @@
-import { AbschnittSkelett, KopfSkelett, Laedt } from "@/components/skelett";
+import { AbschnittSkelett, KopfSkelett, Laedt, S } from "@/components/skelett";
 
 /**
  * Übersicht der Verwaltung. Die Seitenleiste bleibt stehen, rechts erscheinen sofort die Kästen in ihrer
@@ -7,8 +7,9 @@ import { AbschnittSkelett, KopfSkelett, Laedt } from "@/components/skelett";
 export default function Laden() {
   return (
     <Laedt>
-      <KopfSkelett knopf={false} />
-      <div className="grid gap-x-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <KopfSkelett />
+      <S className="mb-8 h-44 w-full lg:h-[5.75rem]" />
+      <div className="grid gap-x-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div>
           <AbschnittSkelett zeilen={4} />
           <AbschnittSkelett zeilen={3} />

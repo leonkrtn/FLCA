@@ -39,6 +39,7 @@ export default async function AuftragBearbeiten({ params, searchParams }: { para
           id={id}
           daten={await editorDaten(fahrzeug)}
           zuletzt={[]}
+          zusatzStand={t.auftrag_zusatz_anzahl}
           start={{ kunde_id: t.kunde?.id ?? null, empfaenger: {}, fahrzeug, positionen: t.auftrag_positionen ?? [], kostengrenze_cent: t.auftrag_kostengrenze_cent ?? null, hinweis: "" }}
         />
       </Abschnitt>

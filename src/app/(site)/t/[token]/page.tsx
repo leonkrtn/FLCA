@@ -8,13 +8,17 @@ import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { kundenFormulare } from "@/lib/konto/daten";
 import { einstellungen } from "@/lib/einstellungen";
 import { scheinFuerAuftragNoetig } from "@/lib/fahrzeugschein";
-import { auftragStand, erteiltText } from "@/lib/auftrag-regeln";
+import { auftragStand, erteiltText, freigegebenBis } from "@/lib/auftrag-regeln";
 import { datumLangText, euro, euroGenau, telHref, zeit } from "@/lib/format";
 import { berechne, einzelpreisAnzeige, rabattText, zeilenbetrag } from "@/lib/rechnung/berechnung";
 import { db } from "@/lib/supabase/admin";
 import { terminPerToken } from "@/lib/termine";
 import { zahlungZumTermin } from "@/lib/zahlung/daten";
 import { jetztMs } from "@/lib/zeit";
+import { ZusatzAntwort } from "@/components/site/zusatz-antwort";
+import { weich } from "@/lib/fehler";
+import { rechnungZumTerminDa, zusatzFotos, zusatzZumTermin } from "@/lib/zusatz/daten";
+import { entscheidungText, istFernabsatz, type Zusatzarbeit, zusatzHindernis } from "@/lib/zusatz/regeln";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Ihr Termin", robots: { index: false, follow: false } };
@@ -48,7 +52,8 @@ export default async function KundenTermin({ params }: { params: Promise<{ token
   // Anfrage zur belegten Zeit und offener Gegenvorschlag haben eigene Texte
   // Online geschlossen (Auftrag über diesen Link, per Mail oder Telefon, oder angezahlt): Widerrufsfunktion zeigen (§ 356a BGB)
   const zahlung = await zahlungZumTermin(t.id);
-  const vertragOnline = Boolean(t.auftrag_erteilt_am && t.auftrag_erteilt_wie !== "unterschrift") || Boolean(zahlung && zahlung.status !== "offen" && zahlung.status !== "verfallen");
+  const zusatz = ((await weich(zusatzZumTermin(t.id), null, "Zusatzarbeiten auf der Terminseite")) ?? []).filter((z) => ["offen", "genehmigt", "abgelehnt"].includes(z.status));
+  const vertragOnline = zusatz.some((z) => z.status === "genehmigt" && istFernabsatz(z.entschieden_wie)) || Boolean(t.auftrag_erteilt_am && t.auftrag_erteilt_wie !== "unterschrift") || Boolean(zahlung && zahlung.status !== "offen" && zahlung.status !== "verfallen");
   const vorschlag = t.status === "angefragt" && Boolean(t.vorschlag_am);
   const [status, erklaerung] = vorschlag
     ? ["Unser Vorschlag", `${t.wunsch_beginn ? `Am ${datumLangText(t.wunsch_beginn)} um ${zeit(t.wunsch_beginn)} Uhr` : "Zu Ihrer Wunschzeit"} klappt es leider nicht. Passt Ihnen dieser Termin?`]
@@ -97,6 +102,8 @@ export default async function KundenTermin({ params }: { params: Promise<{ token
           <span className="text-grau">{firma.hinweisAnfahrt}</span>
         </dd>
       </dl>
+
+      {zusatz.length ? <Zusatz t={t} token={token} liste={zusatz} telefon={firma.telefon} /> : null}
 
       {t.auftrag_nummer ? <Auftrag t={t} token={token} scheinNoetig={await scheinFuerAuftragNoetig({ id: t.fahrzeug?.id })} /> : null}
 
@@ -163,6 +170,56 @@ export default async function KundenTermin({ params }: { params: Promise<{ token
   );
 }
 
+/** Zusatzarbeiten: erst, worüber der Kunde noch entscheiden soll, darunter, was er schon entschieden hat. */
+async function Zusatz({ t, token, liste, telefon }: { t: NonNullable<Awaited<ReturnType<typeof terminPerToken>>>; token: string; liste: Zusatzarbeit[]; telefon: string }) {
+  const offen = liste.filter((z) => z.status === "offen");
+  const entschieden = liste.filter((z) => z.status !== "offen");
+  const [fotos, hindernis] = await Promise.all([
+    offen.length ? weich(zusatzFotos(t.id, true), [], "Fotos zu Zusatzarbeiten") : [],
+    offen.length ? rechnungZumTerminDa(t.id).then((da) => zusatzHindernis(t, da)) : "",
+  ]);
+  const zahl = (n: number) => String(n).replace(".", ",");
+  return (
+    <section id="zusatz" className="mt-10 scroll-mt-24">
+      <h2 className="schmal mb-2 text-3xl">Uns ist noch etwas aufgefallen</h2>
+      {offen.length && !hindernis ? (
+        <>
+          <p className="mb-5 max-w-prose text-grau">Diese Arbeiten gehören noch nicht zu Ihrem Auftrag. Entscheiden Sie bitte einzeln, was wir gleich miterledigen sollen. Ohne Ihre Zusage machen wir nichts davon.</p>
+          <ZusatzAntwort
+            token={token}
+            name={t.kunde?.name ?? ""}
+            angebote={offen.map((z) => ({
+              id: z.id,
+              titel: z.titel,
+              beschreibung: z.beschreibung,
+              zeilen: z.positionen.map((p) => (p.rabatt ? rabattText(p) : `${zahl(p.menge)} ${p.einheit} ${p.text}`)),
+              cent: Number(z.summe_brutto_cent),
+              fotos: fotos.filter((f) => f.zusatz_id === z.id).map(({ id, url }) => ({ id, url })),
+            }))}
+          />
+        </>
+      ) : offen.length ? (
+        <p className="mb-5 max-w-prose text-grau">
+          {offen.map((z) => z.titel).join(", ")}: Online lässt sich das gerade nicht mehr freigeben. Bitte rufen Sie uns an: <a href={telHref(telefon)} className="underline">{telefon}</a>
+        </p>
+      ) : null}
+      {entschieden.length ? (
+        <ul className={`grid gap-2 ${offen.length ? "mt-6" : ""}`}>
+          {entschieden.map((z) => (
+            <li key={z.id} className="flex items-start justify-between gap-4 rounded-lg bg-flaeche px-4 py-3">
+              <span className="min-w-0">
+                <span className="font-semibold">{z.titel}</span>
+                <span className="block text-sm text-grau">{entscheidungText(z)}</span>
+              </span>
+              <span className={`zahlen shrink-0 ${z.status === "abgelehnt" ? "text-grau line-through" : ""}`}>{euro(Number(z.summe_brutto_cent))}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
 /** Werkstattauftrag für den Kunden: was gemacht wird, zu welchem Preis, und (solange offen) Auftrag erteilen. */
 function Auftrag({ t, token, scheinNoetig }: { t: NonNullable<Awaited<ReturnType<typeof terminPerToken>>>; token: string; scheinNoetig: boolean }) {
   const positionen = t.auftrag_positionen ?? [];
@@ -203,7 +260,7 @@ function Auftrag({ t, token, scheinNoetig }: { t: NonNullable<Awaited<ReturnType
         </>
       ) : null}
       {t.auftrag_kostengrenze_cent != null ? (
-        <p className="mt-4">Kostengrenze: Arbeiten bis {euro(t.auftrag_kostengrenze_cent)} sind freigegeben. Was darüber hinausgeht, besprechen wir vorher mit Ihnen.</p>
+        <p className="mt-4">Kostengrenze: Arbeiten bis {euro(freigegebenBis(t)!)} sind freigegeben. Was darüber hinausgeht, besprechen wir vorher mit Ihnen.</p>
       ) : null}
       <div className="mt-6 grid gap-4">
         {!erteilt && offen && positionen.length ? <AuftragErteilen token={token} name={t.kunde?.name ?? ""} scheinNoetig={scheinNoetig} /> : null}

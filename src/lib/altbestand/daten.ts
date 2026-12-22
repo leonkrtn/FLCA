@@ -8,6 +8,7 @@ import type { AltPosition } from "./lesen";
 export type FruehereRechnung = {
   id: string;
   kunde_id: string | null;
+  fahrzeug_id: string | null;
   nummer: string;
   korrektur: boolean;
   rechnungsdatum: string | null;
@@ -26,7 +27,7 @@ export type FruehereRechnung = {
 };
 
 const TABELLE_FEHLT = ["42P01", "PGRST205"];
-const SPALTEN = "id, kunde_id, nummer, korrektur, rechnungsdatum, leistungsdatum, kennzeichen, km_stand, steuer, netto_cent, mwst_cent, brutto_cent, endbetrag_cent, regulaer_cent, zahlart, positionen, datei";
+const SPALTEN = "id, kunde_id, fahrzeug_id, nummer, korrektur, rechnungsdatum, leistungsdatum, kennzeichen, km_stand, steuer, netto_cent, mwst_cent, brutto_cent, endbetrag_cent, regulaer_cent, zahlart, positionen, datei";
 
 /**
  * Frühere Rechnungen eines Kunden (Datenübernahme), je Rechnung die letzte Fassung, jüngste zuerst. Ohne

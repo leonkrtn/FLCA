@@ -91,7 +91,7 @@ export function Seitenleiste({ eintraege, aktiv, label }: { eintraege: { href: s
   return (
     <nav
       aria-label={label}
-      className="-mx-4 mb-6 flex gap-1 quer-scrollen border-b border-linie px-4 md:mx-0 md:px-0 xl:sticky xl:top-6 xl:mb-0 xl:flex-col xl:gap-0.5 xl:self-start xl:overflow-visible xl:border-b-0"
+      className="-mx-4 mb-6 flex gap-1 quer-scrollen border-b border-linie px-4 md:mx-0 md:px-0 xl:sticky xl:top-[calc(var(--kopf)+1.5rem)] xl:mb-0 xl:flex-col xl:gap-0.5 xl:self-start xl:overflow-visible xl:border-b-0"
     >
       {eintraege.map((e) => {
         const ist = e.schluessel === aktiv;
@@ -130,7 +130,7 @@ export function GruppenLeiste({
   className?: string;
 }) {
   return (
-    <nav aria-label={label} className={`xl:sticky xl:top-6 xl:self-start ${className}`}>
+    <nav aria-label={label} className={`xl:sticky xl:top-[calc(var(--kopf)+1.5rem)] xl:self-start ${className}`}>
       {gruppen.map((g) => (
         <div key={g.titel} className="mb-6 xl:mb-3">
           <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-[0.12em] text-grau xl:mb-1 xl:px-3">{g.titel}</p>

@@ -31,6 +31,8 @@ export type AuftragFelder = {
   auftrag_freigabe_bis_cent?: number | null;
   auftrag_freigabe_am?: string | null;
   auftrag_freigabe_wie?: string;
+  /** Wie viele genehmigte Zusatzarbeiten schon übernommen sind (Stand für den Editor, src/lib/zusatz) */
+  auftrag_zusatz_anzahl?: number;
 };
 
 export const TANKSTAENDE = ["Reserve", "1/4", "1/2", "3/4", "voll"] as const;
@@ -74,14 +76,22 @@ export function erteiltText(t: AuftragFelder): string {
 type GrenzFelder = Pick<AuftragFelder, "auftrag_kostengrenze_cent" | "auftrag_summe_brutto_cent" | "auftrag_freigabe_bis_cent">;
 
 /**
+ * Bis zu diesem Betrag hat der Kunde zugestimmt: die Kostengrenze oder, nach einer Zustimmung zu Mehrkosten oder
+ * Zusatzarbeiten, die höhere Summe. null = keine Grenze. Das steht auch auf allem, was der Kunde liest, sonst
+ * nennt der Auftrag eine Grenze unter der eigenen Summe.
+ */
+export function freigegebenBis(t: Pick<GrenzFelder, "auftrag_kostengrenze_cent" | "auftrag_freigabe_bis_cent">): number | null {
+  return t.auftrag_kostengrenze_cent == null ? null : Math.max(t.auftrag_kostengrenze_cent, t.auftrag_freigabe_bis_cent ?? 0);
+}
+
+/**
  * Um so viel Cent liegt der Auftrag über dem, was der Kunde freigegeben hat (Kostengrenze, oder nach einer
  * Zustimmung zu Mehrkosten die dabei freigegebene Summe); null = keine Grenze oder darunter. Über der Grenze
  * schuldet der Kunde den Mehrbetrag nur mit Zustimmung, und die muss die Werkstatt beweisen können.
  */
 export function ueberKostengrenze(t: GrenzFelder): number | null {
-  const grenze = t.auftrag_kostengrenze_cent;
-  if (grenze == null) return null;
-  const frei = Math.max(grenze, t.auftrag_freigabe_bis_cent ?? 0);
+  const frei = freigegebenBis(t);
+  if (frei == null) return null;
   const mehr = (t.auftrag_summe_brutto_cent ?? 0) - frei;
   return mehr > 0 ? mehr : null;
 }
@@ -90,7 +100,7 @@ export function ueberKostengrenze(t: GrenzFelder): number | null {
 export function grenzeText(t: GrenzFelder): string {
   const mehr = ueberKostengrenze(t);
   if (!mehr) return "";
-  const bis = Math.max(t.auftrag_kostengrenze_cent!, t.auftrag_freigabe_bis_cent ?? 0);
+  const bis = freigegebenBis(t)!;
   return `${euro(mehr)} über ${t.auftrag_freigabe_bis_cent ? `der Freigabe von ${euro(bis)}` : `der Kostengrenze von ${euro(bis)}`}. Vor den Mehrarbeiten den Kunden fragen und seine Zustimmung am Auftrag eintragen.`;
 }
 

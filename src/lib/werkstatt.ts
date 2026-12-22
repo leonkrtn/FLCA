@@ -20,6 +20,8 @@ export type Meldung = {
   text: string;
   menge: number;
   dringend: boolean;
+  /** Geschätzte Arbeitszeit für die Behebung (Befund) */
+  minuten?: number | null;
   status: "offen" | "bestellt" | "erledigt";
   erstellt_am: string;
   erledigt_am: string | null;

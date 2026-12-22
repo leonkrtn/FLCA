@@ -195,17 +195,23 @@ async function schreiben(): Promise<Eintrag[]> {
     ms: s.ms,
     ursache: s.ok ? undefined : { message: s.text, code: s.code },
   }));
-  // Geräteverwaltung: eigene Datenbankfunktion (eigene Migration); fehlt sie noch, nur gelb
-  const startG = Date.now();
-  const g = await dbRoh().rpc("systemcheck_geraete");
-  if (g.error && ["42883", "PGRST202"].includes(g.error.code ?? "")) {
-    liste.push({ gruppe: "Schreiben", name: "Geräteverwaltung", stand: "warnung", text: "Migration für die Geräteverwaltung fehlt.", ms: Date.now() - startG });
-  } else if (g.error) {
-    const ursache = new DbFehler(g.error, { funktion: "systemcheck_geraete" });
-    liste.push({ gruppe: "Schreiben", name: "Datenbankfunktion systemcheck_geraete()", stand: "fehler", text: ursache.message, ms: Date.now() - startG, ursache });
-  } else {
-    for (const s of (g.data ?? []) as { schritt: string; ok: boolean; text: string; code: string | null; ms: number }[]) {
-      liste.push({ gruppe: "Schreiben", name: `Geräte: ${s.schritt}`, stand: s.ok ? "ok" : "fehler", text: s.ok ? s.text : `${s.text} Die übrigen Schritte wurden nicht mehr geprüft.`, ms: s.ms, ursache: s.ok ? undefined : { message: s.text, code: s.code } });
+  // Eigene Datenbankfunktionen aus eigenen Migrationen; fehlt eine noch, nur gelb
+  const weitere = [
+    { funktion: "systemcheck_geraete", name: "Geräteverwaltung", kurz: "Geräte", migration: "Migration für die Geräteverwaltung fehlt." },
+    { funktion: "systemcheck_zusatz", name: "Zusatzarbeiten und Suche", kurz: "Zusatzarbeiten", migration: "Migration 20261223100000_zusatzarbeiten_akte_suche.sql fehlt." },
+  ];
+  for (const w of weitere) {
+    const beginn = Date.now();
+    const g = await dbRoh().rpc(w.funktion);
+    if (g.error && ["42883", "PGRST202"].includes(g.error.code ?? "")) {
+      liste.push({ gruppe: "Schreiben", name: w.name, stand: "warnung", text: w.migration, ms: Date.now() - beginn });
+    } else if (g.error) {
+      const ursache = new DbFehler(g.error, { funktion: w.funktion });
+      liste.push({ gruppe: "Schreiben", name: `Datenbankfunktion ${w.funktion}()`, stand: "fehler", text: ursache.message, ms: Date.now() - beginn, ursache });
+    } else {
+      for (const s of (g.data ?? []) as { schritt: string; ok: boolean; text: string; code: string | null; ms: number }[]) {
+        liste.push({ gruppe: "Schreiben", name: `${w.kurz}: ${s.schritt}`, stand: s.ok ? "ok" : "fehler", text: s.ok ? s.text : `${s.text} Die übrigen Schritte wurden nicht mehr geprüft.`, ms: s.ms, ursache: s.ok ? undefined : { message: s.text, code: s.code } });
+      }
     }
   }
   if (liste.every((s) => s.stand === "ok")) {

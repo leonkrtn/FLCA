@@ -18,6 +18,47 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-22 · PDFs: Der Buchstabe „O“ fehlt, aus „OF-AB 123“ wird „F-AB 123“
+
+- **Stand** behoben
+- **Wo** alle PDFs (`src/lib/rechnung/pdf.tsx`, `ablauf/pdf.tsx`, `geraete/pdf.tsx`, `fahrzeugakte/pdf.tsx`), jetzt
+  gemeinsam `src/lib/pdf-schrift.ts`.
+- **Was man sah** Auf einem Werkstattauftrag stand das Kennzeichen „F-AB 123“ statt „OF-AB 123“ und „rt, Datum“. Mal
+  ja, mal nein: Es hing davon ab, was der Server vorher gedruckt hatte. Schon verschickte Belege können betroffen
+  sein; die gespeicherten Daten und die eingebettete ZUGFeRD-XML waren immer richtig.
+- **Ursache** fontkit merkt sich jedes Zeichen beim ersten Laden. „Ö“ besteht aus „O“ und Punkten. Kam „Öl…“ vor dem
+  ersten „O“, wurde das „O“ nur als Baustein geladen, ohne Buchstaben dazu, und blieb so im Speicher. react-pdf lässt
+  Zeichen ohne Buchstaben weg, in diesem und jedem weiteren PDF bis zum Neustart.
+- **Behebung** `pdfPuffer` lädt einmal vorab alle einfachen Zeichen in beiden Schnitten; Test `pdf-schrift.test.ts`.
+- **Muster** `renderToBuffer` oder `Font.register` direkt benutzt; allgemein: geteilter Zwischenspeicher einer
+  Bibliothek, dessen Inhalt von der Reihenfolge der Aufrufe abhängt.
+- **Weitere Stellen** Alle vier PDF-Dateien umgestellt, kein direkter Aufruf mehr in `src`.
+
+### 2026-12-22 · Suchfunktionen: „column … does not exist“ trotz vorhandener Spalte
+
+- **Stand** behoben, vor der Veröffentlichung gefunden
+- **Wo** `src/lib/suche/daten.ts`, `rechnungen/page.tsx`, `auftraege/page.tsx`.
+- **Was man sah** Die neue Suche fand keine Kunden und Fahrzeuge, Rechnungen mit Statusfilter und Suche brachen ab.
+- **Ursache** Bei `db().rpc("…_suchen")` gibt PostgREST nur die Spalten aus `select` weiter. Wird nach einer anderen
+  sortiert oder gefiltert, gibt es sie für die Abfrage nicht. Bei `from(…)` geht das, deshalb fiel es nicht auf.
+- **Behebung** Die Spalten stehen mit in `select`.
+- **Muster** `rpc(…).select("a, b").order("c")` oder `.eq("c", …)` ohne `c` in der Auswahl.
+- **Weitere Stellen** Alle `_suchen`-Aufrufe geprüft; die übrigen wählen `*` oder die Spalte selbst.
+
+### 2026-12-22 · Suche bei Terminen, Werkstattaufträgen und Ablaufplänen findet Älteres nicht
+
+- **Stand** behoben, Migration vom 23.12. vor dem Deployment ausführen
+- **Wo** `src/app/admin/(panel)/termine/page.tsx`, `auftraege/page.tsx`, `ablaufplaene/page.tsx`.
+- **Was man sah** Sobald eine Ansicht mehr als 200 Termine bzw. 300 Aufträge oder Pläne hatte, blieb die Suche für
+  alles dahinter leer. Bei den Terminen versprach das Suchfeld außerdem „Nr.“, durchsuchte sie aber nicht.
+- **Ursache** Die Abfrage holte mit `.limit()` nur die ersten Zeilen, gefiltert wurde danach im Code.
+- **Behebung** Suche in der Datenbank (`termine_suchen`, `ablaufplaene_suchen` …).
+- **Muster** wie im Eintrag „Terminwechsel und abgeschnittene Suchergebnisse“: `.limit(…)` in der Abfrage und
+  `.filter(… includes(…))` auf dem Ergebnis.
+- **Weitere Stellen** Rechnungen und Kostenvoranschläge haben jetzt dieselbe Suche; die Summe in der Rechnungsliste
+  zählt alle Rechnungen der Ansicht statt nur der neuesten 300. Geräte, Partner und Preisliste filtern im Code, laden
+  aber alles (kleine Listen), bleibt so.
+
 ### 2026-12-22 · Zahlungszuordnung, Rechnungspositionen und DATEV
 
 - **Stand** im Code behoben, beide Migrationen vom 22.12. vor dem Deployment ausführen.

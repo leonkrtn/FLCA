@@ -183,6 +183,7 @@ export default async function KundeDetail({ params }: { params: Promise<{ id: st
                     {fehlendeAngaben(f).length ? <Marke ton="warnung">Daten fehlen</Marke> : null}
                     {f.km_stand ? <span className="zahlen shrink-0 text-right text-sm text-grau">{new Intl.NumberFormat("de-DE").format(f.km_stand)} km</span> : null}
                   </summary>
+                  <Link href={`/admin/fahrzeuge/${f.id}`} data-nutzung="Fahrzeugakte" className="knopf knopf-rahmen knopf-klein mt-3">Fahrzeugakte öffnen</Link>
                   <FahrzeugFormular kundeId={k.id} f={f} typen={typen} kundeEmail={k.email} />
                 </details>
               ))}

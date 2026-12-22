@@ -26,6 +26,8 @@ export type MailVorlage =
   | "auftrag_freigabe"
   | "auftrag_kopie"
   | "auftrag_bestaetigung"
+  | "zusatz_anfrage"
+  | "zusatz_bestaetigung"
   | "kostenvoranschlag"
   | "rechnung"
   | "rechnung_korrektur"
@@ -89,6 +91,8 @@ export const MAIL_VORLAGEN: { schluessel: MailVorlage; titel: string; wann: stri
   { schluessel: "auftrag_freigabe", titel: "Auftrag zur Freigabe", wann: "Werkstattauftrag an den Kunden, noch nicht erteilt", gruppe: "Werkstattauftrag", wie: "knopf" },
   { schluessel: "auftrag_kopie", titel: "Auftrag (Kopie)", wann: "Erteilter Werkstattauftrag wird erneut gesendet", gruppe: "Werkstattauftrag", wie: "knopf" },
   { schluessel: "auftrag_bestaetigung", titel: "Auftragsbestätigung", wann: "Kunde hat den Auftrag erteilt", gruppe: "Werkstattauftrag", wie: "pflicht" },
+  { schluessel: "zusatz_anfrage", titel: "Zusatzarbeiten zur Freigabe", wann: "Beim Arbeiten ist etwas aufgefallen, der Kunde soll entscheiden", gruppe: "Werkstattauftrag", wie: "knopf" },
+  { schluessel: "zusatz_bestaetigung", titel: "Zusatzarbeiten bestätigt", wann: "Kunde hat Zusatzarbeiten genehmigt", gruppe: "Werkstattauftrag", wie: "pflicht" },
   { schluessel: "kostenvoranschlag", titel: "Kostenvoranschlag", wann: "Kostenvoranschlag wird gesendet", gruppe: "Belege", wie: "knopf" },
   { schluessel: "rechnung", titel: "Rechnung", wann: "Rechnung wird gesendet", gruppe: "Belege", wie: "knopf" },
   { schluessel: "rechnung_korrektur", titel: "Berichtigte Rechnung", wann: "Korrektur einer Rechnung wird gesendet", gruppe: "Belege", wie: "knopf" },
@@ -200,6 +204,15 @@ export const MAIL_STANDARD: Record<MailVorlage, MailText> = {
     betreff: "Auftragsbestätigung {nummer}",
     text: "Hallo {name},\n\nvielen Dank für Ihren Auftrag {nummer} {fuer_fahrzeug}. {erteilt} Eine Kopie hängt als PDF an dieser Mail.\n\nDie Arbeiten kosten voraussichtlich {betrag}. {grenze_satz} {termin_satz}",
   },
+  zusatz_anfrage: {
+    betreff: "Rückfrage zu Ihrem Fahrzeug {fahrzeug}",
+    text: "Hallo {name},\n\nbeim Arbeiten an Ihrem Fahrzeug {fahrzeug} ist uns noch etwas aufgefallen: {arbeiten}. Alles zusammen würde {betrag} kosten.\n\nSagen Sie uns bitte kurz, was wir gleich miterledigen sollen. Ohne Ihre Zusage machen wir nichts davon.",
+    schluss: "Bei Fragen erreichen Sie uns unter {telefon}.",
+  },
+  zusatz_bestaetigung: {
+    betreff: "Zusatzarbeiten zu Ihrem Auftrag {nummer}",
+    text: "Hallo {name},\n\nvielen Dank für Ihre Antwort. Wir erledigen zusätzlich {fuer_fahrzeug}: {arbeiten}.\n\nDas sind {betrag} mehr, der ganze Auftrag {nummer} kostet damit voraussichtlich {gesamt}.",
+  },
   kostenvoranschlag: {
     betreff: "Ihr Kostenvoranschlag {nummer}",
     text: "Hallo {name},\n\nvielen Dank für Ihre Anfrage. Anbei erhalten Sie unseren Kostenvoranschlag {nummer} {fuer_fahrzeug} über {betrag}. {gueltig_satz}\n\nWenn alles passt, können Sie den Kostenvoranschlag mit einem Klick annehmen. {danach}",
@@ -273,6 +286,8 @@ export const MAIL_PLATZHALTER: [string, string][] = [
   ["frist", "Stunden, bis zu denen kostenlos abgesagt werden kann"],
   ["nummer", "Nummer von Auftrag, Kostenvoranschlag oder Rechnung"],
   ["betrag", "Betrag von Auftrag, Kostenvoranschlag oder Rechnung"],
+  ["arbeiten", "Zusatzarbeiten, um die es geht"],
+  ["gesamt", "Summe des ganzen Auftrags mit den Zusatzarbeiten"],
   ["grenze_satz", "Satz zur Kostengrenze, falls eine vereinbart ist"],
   ["termin_satz", "Satz zum Termin des Auftrags (oder dass er noch vereinbart wird)"],
   ["erteilt", "Satz, wann und wie der Auftrag erteilt wurde"],
@@ -323,6 +338,8 @@ export const MAIL_PLATZHALTER_JE: Record<MailVorlage, string[]> = {
   auftrag_freigabe: AUFTRAG,
   auftrag_kopie: AUFTRAG,
   auftrag_bestaetigung: [...AUFTRAG, "erteilt"],
+  zusatz_anfrage: ["name", "nummer", "fahrzeug", "fuer_fahrzeug", "arbeiten", "betrag", ...ALLGEMEIN],
+  zusatz_bestaetigung: ["name", "nummer", "fahrzeug", "fuer_fahrzeug", "arbeiten", "betrag", "gesamt", ...ALLGEMEIN],
   kostenvoranschlag: [...BELEG, "gueltig_satz", "danach"],
   rechnung: [...BELEG, "zahlung"],
   rechnung_korrektur: [...BELEG, "zahlung", "ersetzt"],

@@ -5,21 +5,32 @@ import { benutzerMitRecht } from "@/lib/auth";
 import { datum } from "@/lib/format";
 import { RECHNUNG_STATUS, type Rechnung } from "@/lib/rechnung/rechnungen";
 import { db } from "@/lib/supabase/admin";
+import { alle } from "@/lib/supabase/seiten";
 import { berlinDatum } from "@/lib/zeit";
 
 export const metadata = { title: "Rechnungen" };
 
-export default async function RechnungsListe({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+/** So viele Zeilen zeigt die Liste, die neuesten zuerst; Älteres findet die Suche. */
+const ANZEIGEN = 300;
+
+export default async function RechnungsListe({ searchParams }: { searchParams: Promise<{ status?: string; q?: string }> }) {
   await benutzerMitRecht("rechnungen");
-  const { status = "alle" } = await searchParams;
-  let q = db().from("rechnungen").select("*").order("erstellt_am", { ascending: false }).limit(300);
-  if (status !== "alle") q = q.eq("status", status);
-  const { data } = await q;
-  const liste = (data ?? []) as Rechnung[];
+  const { status = "alle", q = "" } = await searchParams;
+  const suche = q.trim();
+  const abfrage = (felder: string) => {
+    const a = (suche ? db().rpc("rechnungen_suchen", { suche }) : db().from("rechnungen")).select(felder);
+    return status === "alle" ? a : a.eq("status", status);
+  };
+  const [{ data }, betraege] = await Promise.all([
+    abfrage("*").order("erstellt_am", { ascending: false }).limit(ANZEIGEN),
+    // Die Summe zählt alle Rechnungen der Ansicht, auch wenn die Liste nur die neuesten zeigt.
+    alle<{ summe_brutto_cent: number }>((von, bis) => abfrage("id, status, summe_brutto_cent").neq("status", "entwurf").order("id").range(von, bis) as unknown as PromiseLike<{ data: unknown[] | null }>),
+  ]);
+  const liste = (data ?? []) as unknown as Rechnung[];
   const heute = berlinDatum();
   const monat = heute.slice(0, 7);
   const vormonat = new Date(Date.UTC(Number(monat.slice(0, 4)), Number(monat.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7);
-  const summe = liste.filter((r) => r.status !== "entwurf").reduce((s, r) => s + Number(r.summe_brutto_cent), 0);
+  const summe = betraege.reduce((s, r) => s + Number(r.summe_brutto_cent), 0);
   return (
     <>
       <Kopf titel="Rechnungen" unter="Häkchen setzen, um mehrere Rechnungen auf einmal herunterzuladen, zu senden oder als bezahlt zu markieren.">
@@ -30,6 +41,11 @@ export default async function RechnungsListe({ searchParams }: { searchParams: P
         aktiv={`/admin/rechnungen?status=${status}`}
         eintraege={[["alle", "Alle"], ["entwurf", "Entwürfe"], ["gestellt", "Offen"], ["bezahlt", "Bezahlt"], ["storniert", "Storniert"]].map(([k, t]) => ({ href: `/admin/rechnungen?status=${k}`, text: t }))}
       />
+      <form className="mb-4 max-w-sm">
+        <input type="hidden" name="status" value={status} />
+        <input name="q" defaultValue={q} placeholder="Suche: Nr., Name, Kennzeichen" className="feld" aria-label="Suche" />
+      </form>
+      {liste.length === ANZEIGEN ? <p className="mb-4 text-sm text-grau">Gezeigt werden die neuesten {ANZEIGEN}. Ältere findet die Suche.</p> : null}
       {liste.length ? (
         <RechnungsAuswahl
           summe={summe}
@@ -51,7 +67,7 @@ export default async function RechnungsListe({ searchParams }: { searchParams: P
         />
       ) : (
         <div className="bg-weiss">
-          <Leer>Keine Rechnungen.</Leer>
+          <Leer>{suche ? "Nichts passt zur Suche." : "Keine Rechnungen."}</Leer>
         </div>
       )}
     </>
