@@ -1,4 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
+import anbieter from "@/assets/wa-profis-logo-weiss.svg";
 import { Logo } from "@/components/logo";
 import type { Einstellungen } from "@/lib/einstellungen";
 import { WOCHENTAGE } from "@/lib/einstellungen";
@@ -68,15 +70,19 @@ export function Fuss({ e }: { e: Einstellungen }) {
         </div>
       </div>
       {/* Die Links waren nur so hoch wie die kleine Schrift (18 px) und am Telefon schwer zu treffen: py-3 */}
-      <div className="rand mt-12 flex flex-wrap items-center gap-x-6 border-t border-white/10 pt-3 text-xs text-grau-hell">
-        <span className="py-3">© {new Date().getFullYear()} {f.name}</span>
-        <Link href="/impressum" className="py-3 hover:text-hell">Impressum</Link>
-        <Link href="/datenschutz" className="py-3 hover:text-hell">Datenschutz</Link>
-        <Link href="/agb" className="py-3 hover:text-hell">AGB</Link>
-        <Link href="/widerruf" className="py-3 hover:text-hell">Widerrufsbelehrung</Link>
-        {/* Widerrufsfunktion (§ 356a BGB): auf jeder Seite, hervorgehoben vor den übrigen Links */}
-        <Link href="/vertrag-widerrufen" className="py-3 font-semibold text-tinte underline underline-offset-4 hover:text-hell">Vertrag widerrufen</Link>
-        <Link href="/login" className="py-3 hover:text-hell">Mitarbeiter-Login</Link>
+      <div className="rand mt-12 flex flex-col gap-4 border-t border-white/10 pt-3 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
+        <div className="flex flex-wrap items-center gap-x-6 text-xs text-grau-hell">
+          <span className="py-3">© {new Date().getFullYear()} {f.name}</span>
+          <Link href="/impressum" className="py-3 hover:text-hell">Impressum</Link>
+          <Link href="/datenschutz" className="py-3 hover:text-hell">Datenschutz</Link>
+          <Link href="/agb" className="py-3 hover:text-hell">AGB</Link>
+          <Link href="/widerruf" className="py-3 hover:text-hell">Widerrufsbelehrung</Link>
+          {/* Widerrufsfunktion (§ 356a BGB): auf jeder Seite, hervorgehoben vor den übrigen Links */}
+          <Link href="/vertrag-widerrufen" className="py-3 font-semibold text-tinte underline underline-offset-4 hover:text-hell">Vertrag widerrufen</Link>
+          <Link href="/login" className="py-3 hover:text-hell">Mitarbeiter-Login</Link>
+        </div>
+        {/* Anbieter der Website. 48 px hoch, darunter ist „powered by“ im Logo nicht mehr zu lesen */}
+        <Image src={anbieter} alt="Workshop, powered by WA-Profis" className="h-12 w-auto shrink-0 self-start lg:self-auto" />
       </div>
     </footer>
   );
