@@ -40,6 +40,17 @@ export function adresseZerlegen(roh: string): { name: string; adresse: string } 
   return { name: "", adresse: t.replace(/^<|>$/g, "").toLowerCase() };
 }
 
+/**
+ * Adresse der Firma: der Teil vor dem @ aus Einstellungen → E-Mail („Standardadresse“) auf der Domain von MAIL_FROM,
+ * sonst MAIL_FROM selbst. Ohne eingerichteten Versand leer.
+ */
+export function firmenAdresse(standardAdresse: string, mailFrom: string): string {
+  const von = adresseZerlegen(mailFrom).adresse;
+  const domain = von.split("@")[1] ?? "";
+  const lokal = standardAdresse.trim().toLowerCase();
+  return lokal && MAIL_NAME_MUSTER.test(lokal) && domain ? `${lokal}@${domain}` : von;
+}
+
 /** „Name <adresse>“ zum Versenden; Anführungszeichen im Namen stören den Kopf und fallen weg. */
 export function absender(name: string, adresse: string): string {
   const n = name.replace(/["<>\r\n]/g, "").trim();

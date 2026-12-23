@@ -6,6 +6,7 @@ import { zusatzOnlineAntworten } from "@/app/(site)/t/[token]/actions";
 import { useAntwortInsBild } from "@/components/site/ins-bild";
 import { euro } from "@/lib/format";
 import { LEER } from "@/lib/forms";
+import { abgesichert } from "@/lib/verbindung";
 
 /** Was der Kunde sieht. Bewusst keine ganzen Positionen: Darin stünde unser Einkaufspreis. */
 export type ZusatzAngebot = { id: string; titel: string; beschreibung: string; zeilen: string[]; cent: number; fotos: { id: string; url: string }[] };
@@ -16,7 +17,7 @@ export type ZusatzAngebot = { id: string; titel: string; beschreibung: string; z
  * Kunde alles ab, gibt es nichts zu bezahlen, dann heißt der Knopf schlicht „Antwort senden“.
  */
 export function ZusatzAntwort({ token, name, angebote }: { token: string; name: string; angebote: ZusatzAngebot[] }) {
-  const [zustand, aktion, laeuft] = useActionState(zusatzOnlineAntworten.bind(null, token), LEER);
+  const [zustand, aktion, laeuft] = useActionState(abgesichert(zusatzOnlineAntworten.bind(null, token)), LEER);
   useAntwortInsBild(zustand.status === "ok", laeuft, "zusatz");
   const [wahl, setWahl] = useState<Record<string, "ja" | "nein">>({});
   const summe = angebote.reduce((s, a) => s + (wahl[a.id] === "ja" ? a.cent : 0), 0);

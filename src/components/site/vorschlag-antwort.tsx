@@ -4,11 +4,12 @@ import { useActionState } from "react";
 import { vorschlagBeantworten } from "@/app/(site)/t/[token]/actions";
 import { useAntwortInsBild } from "@/components/site/ins-bild";
 import { LEER } from "@/lib/forms";
+import { abgesichert } from "@/lib/verbindung";
 
 /** Zwei Knöpfe für den Gegenvorschlag: passt / passt nicht. */
 export function VorschlagAntwort({ token }: { token: string }) {
-  const [ja, jaSenden, jaLaeuft] = useActionState(vorschlagBeantworten.bind(null, token, true), LEER);
-  const [nein, neinSenden, neinLaeuft] = useActionState(vorschlagBeantworten.bind(null, token, false), LEER);
+  const [ja, jaSenden, jaLaeuft] = useActionState(abgesichert(vorschlagBeantworten.bind(null, token, true)), LEER);
+  const [nein, neinSenden, neinLaeuft] = useActionState(abgesichert(vorschlagBeantworten.bind(null, token, false)), LEER);
   const fertig = [ja, nein].find((z) => z.status === "ok");
   useAntwortInsBild(Boolean(fertig), jaLaeuft || neinLaeuft, "stand");
   if (fertig) return <p className="w-full font-semibold">{fertig.meldung}</p>;

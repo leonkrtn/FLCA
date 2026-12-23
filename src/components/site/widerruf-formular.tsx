@@ -6,13 +6,14 @@ import { Haken } from "@/components/icons";
 import { useAntwortInsBild } from "@/components/site/ins-bild";
 import { FALLE, LEER } from "@/lib/forms";
 import type { WiderrufVorlage } from "@/lib/widerruf-regeln";
+import { abgesichert } from "@/lib/verbindung";
 
 /**
  * Widerrufsfunktion (§ 356a BGB): Name, Vertrag und E-Mail für die Eingangsbestätigung, dann „Widerruf bestätigen“.
  * Vom Termin, KV oder der Zahlung kommend ist alles vorausgefüllt; der Kunde kann es ändern.
  */
 export function WiderrufFormular({ vorlage }: { vorlage: WiderrufVorlage }) {
-  const [zustand, aktion, sendet] = useActionState(widerrufAbsenden, LEER);
+  const [zustand, aktion, sendet] = useActionState(abgesichert(widerrufAbsenden), LEER);
   useAntwortInsBild(zustand.status === "ok", sendet, "widerruf-da");
 
   if (zustand.status === "ok") {

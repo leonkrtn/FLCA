@@ -6,6 +6,7 @@ import { useFormStatus } from "react-dom";
 import { MarkeModell, type Typen } from "@/components/admin/marke-modell";
 import { kundeAnlegenAktion } from "@/lib/aktionen/kunden";
 import { LEER } from "@/lib/forms";
+import { abgesichert } from "@/lib/verbindung";
 
 const FELDER: { name: string; label: string; typ?: string; modus?: "tel" | "email" | "numeric"; auto?: string; breit?: boolean; gross?: boolean }[] = [
   { name: "name", label: "Name", auto: "name", breit: true },
@@ -22,7 +23,7 @@ const FELDER: { name: string; label: string; typ?: string; modus?: "tel" | "emai
  * Fahrzeug gleich mit, weil fast jeder Beleg ein Kennzeichen braucht.
  */
 export function KundeNeuFormular({ typen }: { typen: Typen }) {
-  const [zustand, aktion] = useActionState(kundeAnlegenAktion.bind(null, "app"), LEER);
+  const [zustand, aktion] = useActionState(abgesichert(kundeAnlegenAktion.bind(null, "app")), LEER);
   const w = (n: string) => zustand.werte?.[n] ?? "";
   return (
     <form action={aktion} key={zustand.versuch} className="grid gap-6">

@@ -4,10 +4,11 @@ import { useActionState } from "react";
 import { Absenden } from "@/components/admin/formular";
 import { abmelden, kontoAnlegenAktion } from "@/lib/aktionen/konto";
 import { LEER } from "@/lib/forms";
+import { abgesichert } from "@/lib/verbindung";
 
 /** Angaben für ein neues Kundenkonto. Die Adresse ist durch den Code schon bestätigt und steht fest. */
 export function KontoAnlegen({ email, weiter }: { email: string; weiter: string }) {
-  const [zustand, aktion, laeuft] = useActionState(kontoAnlegenAktion.bind(null, weiter), LEER);
+  const [zustand, aktion, laeuft] = useActionState(abgesichert(kontoAnlegenAktion.bind(null, weiter)), LEER);
   const feld = (name: string, label: React.ReactNode, extra: React.InputHTMLAttributes<HTMLInputElement>) => (
     <div className="min-w-0">
       <label htmlFor={name} className="label">

@@ -913,6 +913,23 @@ async function automatischePerson(t: { beginn: Date; ende: Date; bis: Date; leis
 }
 
 /**
+ * Kam ein Termin beim ersten Versuch doch an, obwohl das Handy keine Antwort bekam? Dann legt der zweite Versuch
+ * keinen doppelten an. Nur derselbe Name zur selben Zeit, eben erst eingetragen.
+ */
+export async function ebenEingetragen(e: { datum: string; uhrzeit: string; name: string }): Promise<string | null> {
+  const { data } = await db()
+    .from("termine")
+    .select("id, kunden!inner(name)")
+    .eq("beginn", berlin(e.datum, e.uhrzeit).toISOString())
+    .eq("status", "bestaetigt")
+    .eq("quelle", "admin")
+    .eq("kunden.name", e.name)
+    .gte("erstellt_am", new Date(Date.now() - 30 * 60000).toISOString())
+    .limit(1);
+  return (data?.[0]?.id as string | undefined) ?? null;
+}
+
+/**
  * Termin direkt eintragen (Telefonkunde). Ist sofort bestätigt. Neben Leistungen aus der Preisliste kann eine
  * frei beschriebene Arbeit dazukommen; die Dauer ist dann von Hand anzugeben, sonst gilt die Summe.
  * `mitarbeiter`: eine Person, null = niemand, „auto“ = wer frei ist und passt.
@@ -964,10 +981,8 @@ export async function terminEintragen(
     p_kapazitaet: await platzAm(einst.buchung.kapazitaet, slot.beginn),
     p_ueberbuchen: Boolean(e.ueberbuchen),
   });
-  // Vom Büro eingetragen: kein Kundensatz („inzwischen vergeben … wählen Sie“), sondern der Weg daran vorbei.
-  if (error?.message.includes("SLOT_BELEGT")) throw new TerminFehler("Zu der Zeit ist die Werkstatt voll (alle Arbeitsplätze belegt). Andere Uhrzeit wählen oder „trotzdem eintragen“ ankreuzen.");
-  if (error?.message.includes("PERSON_BELEGT")) throw new TerminFehler("Der Mitarbeiter hat zu der Zeit schon einen anderen Termin. Andere Person oder Uhrzeit wählen oder „trotzdem eintragen“ ankreuzen.");
-  if (error) dbFehler(error);
+  // Vom Büro eingetragen: „voll“ und „belegt“ sind Warnungen mit „Trotzdem speichern“, wie beim Umplanen
+  if (error) dbFehler(error, true);
   await angebotsPreiseFesthalten(id as string, gewaehlt);
   const termin = geplant((await terminLaden(id as string))!);
   await verlauf("termin", termin.id, `Termin eingetragen${termin.mitarbeiter ? ` für ${termin.mitarbeiter.name}` : ""}`, vonBenutzer);

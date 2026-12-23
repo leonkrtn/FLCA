@@ -8,6 +8,7 @@ import { useAntwortInsBild } from "@/components/site/ins-bild";
 import { ScheinUpload } from "@/components/site/schein-upload";
 import { kontoFuerBuchung, type KontoFuerBuchung } from "@/lib/aktionen/konto";
 import { FALLE, LEER } from "@/lib/forms";
+import { abgesichert } from "@/lib/verbindung";
 
 type LeistungKurz = {
   id: string;
@@ -105,7 +106,7 @@ export function Buchung({
   const [ladeFehler, setLadeFehler] = useState("");
   const [datum, setDatum] = useState<string | null>(null);
   const [uhrzeit, setUhrzeit] = useState<string | null>(null);
-  const [zustand, aktion, sendet] = useActionState(anfrageSenden, LEER);
+  const [zustand, aktion, sendet] = useActionState(abgesichert(anfrageSenden), LEER);
   useAntwortInsBild(zustand.status === "ok", sendet, "anfrage-da");
   const start = useRef(0);
   // Jede Änderung der Auswahl lädt neu; ältere Antworten, die später ankommen, werden verworfen.
@@ -191,7 +192,7 @@ export function Buchung({
   const zeiten = tag ? [...tag.slots.map((z) => ({ z, frei: true })), ...(tag.anfragbar ?? []).map((z) => ({ z, frei: false }))].sort((a, b) => a.z.localeCompare(b.z)) : [];
   const gewaehltEng = Boolean(tag && uhrzeit && !tag.slots.includes(uhrzeit));
 
-  if (zustand.status === "ok" && zustand.daten && !zustand.daten.spam) {
+  if (zustand.status === "ok" && zustand.daten) {
     const d = zustand.daten as { token: string; leistung: string; wann: string; email: string; frei?: boolean };
     return (
       <div id="anfrage-da" className="max-w-xl" role="status">

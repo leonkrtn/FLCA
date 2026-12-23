@@ -118,6 +118,14 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
                 {felder.map(([k, l]) => (
                   <Feld key={k} label={l} name={k} wert={e.firma[k]} />
                 ))}
+                {kasten === "Kontakt" ? (
+                  <p className="self-end text-grau sm:col-span-2 lg:col-span-3">
+                    E-Mail: <span className="text-tinte">{e.firma.email}</span>, die Adresse des Firmenpostfachs.{" "}
+                    <Link href="/admin/einstellungen?bereich=mail#adressen" className="underline">
+                      Unter E-Mail ändern
+                    </Link>
+                  </p>
+                ) : null}
                 {kasten === "Name und Anschrift" ? (
                   <Textfeld label="Hinweis zur Anfahrt" name="hinweisAnfahrt" wert={e.firma.hinweisAnfahrt} zeilen={2} className="sm:col-span-2 lg:col-span-3" />
                 ) : null}
@@ -339,7 +347,7 @@ const SELBST_GESPEICHERT = new Set<string>(["firma", "zeiten", "buchung", "kunde
 /** Firmendaten in Kästen: [Titel, wo die Angaben erscheinen, Felder]. Alle in einem Formular (`firmaSpeichern` liest alle). */
 const FIRMA_KAESTEN = [
   ["Name und Anschrift", "Website, Impressum, Rechnungen und Mails", [["name", "Firmenname"], ["inhaber", "Inhaber"], ["strasse", "Straße"], ["plz", "PLZ"], ["ort", "Ort"]]],
-  ["Kontakt", "Website, Rechnungen und Mails", [["telefon", "Telefon"], ["whatsapp", "WhatsApp-Nummer (nur Ziffern, mit 49)"], ["email", "E-Mail"], ["instagram", "Instagram-Name"]]],
+  ["Kontakt", "Website, Rechnungen und Mails", [["telefon", "Telefon"], ["whatsapp", "WhatsApp-Nummer (nur Ziffern, mit 49)"], ["instagram", "Instagram-Name"]]],
   ["Rechtliches und Steuern", "Impressum und Rechnungen", [["titel", "Gesetzliche Berufsbezeichnung, z. B. Kraftfahrzeugtechnikermeister"], ["rechtsform", "Rechtsform"], ["kammer", "Zuständige Kammer"], ["steuernummer", "Steuernummer"], ["ustId", "USt-IdNr."]]],
   ["Bankverbindung", "Rechnungen", [["iban", "IBAN"], ["bic", "BIC"], ["bank", "Bank"]]],
   ["Google-Bewertungen", "Startseite (mit Stand des Tages, an dem Note oder Anzahl geändert wurden) und Bitte um Bewertung", [["googleBewertungLink", "Link zu den Google-Bewertungen"], ["googleNote", "Google-Note"], ["googleAnzahl", "Anzahl Google-Bewertungen"]]],

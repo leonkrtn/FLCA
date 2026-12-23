@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adresseZerlegen, adressListe, antwortBetreff, betreffKern, htmlAlsText, mailNameAus, mailNameVon, nachrichtenIds, textAlsHtml, weiterleitenBetreff, zitat, zuordnen } from "./adressen";
+import { adresseZerlegen, adressListe, antwortBetreff, betreffKern, firmenAdresse, htmlAlsText, mailNameAus, mailNameVon, nachrichtenIds, textAlsHtml, weiterleitenBetreff, zitat, zuordnen } from "./adressen";
 
 describe("mailNameAus", () => {
   it("Vorname.Nachname klein", () => expect(mailNameAus("Flavio Ciurli")).toBe("flavio.ciurli"));
@@ -15,6 +15,16 @@ describe("Adressen", () => {
   it("mit Namen", () => expect(adresseZerlegen('"Max Muster" <Max@Beispiel.de>')).toEqual({ name: "Max Muster", adresse: "max@beispiel.de" }));
   it("nackt", () => expect(adresseZerlegen("max@beispiel.de")).toEqual({ name: "", adresse: "max@beispiel.de" }));
   it("Liste", () => expect(adressListe("a@b.de, C <c@d.de>; e@f.de")).toEqual(["a@b.de", "c@d.de", "e@f.de"]));
+});
+
+describe("firmenAdresse", () => {
+  const von = "FLC Automotive <info@flcautomotive.de>";
+  it("Standardadresse auf der Domain des Versands", () => expect(firmenAdresse("Service ", von)).toBe("service@flcautomotive.de"));
+  it("ohne oder mit ungültiger Standardadresse die Versandadresse", () => {
+    expect(firmenAdresse("", von)).toBe("info@flcautomotive.de");
+    expect(firmenAdresse("a b", von)).toBe("info@flcautomotive.de");
+  });
+  it("ohne eingerichteten Versand leer", () => expect(firmenAdresse("service", "")).toBe(""));
 });
 
 describe("zuordnen", () => {

@@ -2,8 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { KundenSuche } from "./kunden-suche";
-import type { Ergebnis } from "@/lib/forms";
+import { type Ergebnis, LEER } from "@/lib/forms";
 import type { KundenTreffer } from "@/lib/kunden";
+import { abgesichert } from "@/lib/verbindung";
 
 /**
  * Bestehenden Termin an einen anderen (oder überhaupt einen) Kunden aus der Kartei hängen. Gespeichert wird
@@ -26,7 +27,7 @@ export function TerminKundeAendern({
         gesperrt={laeuft}
         onWahl={(w) =>
           starten(async () => {
-            setErgebnis(await aktion(w.kunde.id, w.fahrzeug?.id ?? null));
+            setErgebnis(await abgesichert(() => aktion(w.kunde.id, w.fahrzeug?.id ?? null))(LEER, new FormData()));
           })
         }
       />
