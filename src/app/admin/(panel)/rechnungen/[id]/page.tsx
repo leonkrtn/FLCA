@@ -9,8 +9,9 @@ import { Verlauf } from "@/components/admin/verlauf";
 import { entwurfLoeschen } from "@/lib/aktionen/rechnungen";
 import { benutzerMitRecht } from "@/lib/auth";
 import { editorDaten } from "@/lib/rechnung/editor-daten";
-import { stornoStand } from "@/lib/rechnung/korrektur";
-import { bezuegeLaden, erinnerungStand, korrekturStand, RECHNUNG_STATUS, rechnungLaden } from "@/lib/rechnung/rechnungen";
+import { rechnungStand } from "@/lib/rechnung/korrektur";
+import { berlinDatum } from "@/lib/zeit";
+import { bezuegeLaden, erinnerungStand, korrekturStand, rechnungLaden } from "@/lib/rechnung/rechnungen";
 import { kundenSuchen } from "@/lib/kunden";
 import { db } from "@/lib/supabase/admin";
 
@@ -27,10 +28,11 @@ export default async function RechnungSeite({ params }: { params: Promise<{ id: 
     r.status === "entwurf" ? korrekturStand(r) : null,
     erinnerungStand(r),
   ]);
+  const stand = rechnungStand(r, berlinDatum());
   return (
     <>
       <Kopf
-        titel={r.storno_zu ? `Stornorechnung ${r.nummer}` : r.nummer ? `Rechnung ${r.nummer}` : korrektur ? `Korrektur zu ${korrektur.original}` : "Rechnungsentwurf"} marke={<Marke ton={r.status === "bezahlt" ? "ok" : r.status === "gestellt" ? "warnung" : "hell"}>{r.storno_zu ? stornoStand(r) : RECHNUNG_STATUS[r.status]}</Marke>}
+        titel={r.storno_zu ? `Stornorechnung ${r.nummer}` : r.nummer ? `Rechnung ${r.nummer}` : korrektur ? `Korrektur zu ${korrektur.original}` : "Rechnungsentwurf"} marke={<Marke ton={stand.ton}>{stand.text}</Marke>}
         zurueck={{ href: "/admin/rechnungen", text: "Rechnungen" }}
         mehr={
           r.status === "entwurf" ? (

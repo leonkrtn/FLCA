@@ -6,7 +6,7 @@ export async function terminZusatz(id: string) {
   const [fotos, rechnungen, verlauf, team] = await Promise.all([
     // „*“: die Spalte art (Arbeit oder Vorschaden) gibt es erst seit der Migration „werkstattauftrag“
     db().from("termin_fotos").select("*").eq("termin_id", id).order("erstellt_am"),
-    db().from("rechnungen").select("id, nummer, status, summe_brutto_cent, storno_zu").eq("termin_id", id).order("erstellt_am"),
+    db().from("rechnungen").select("id, nummer, status, summe_brutto_cent, bereits_bezahlt_cent, faellig_am, storno_zu").eq("termin_id", id).order("erstellt_am"),
     db().from("verlauf").select("text, erstellt_am, profil:profile(name)").eq("bezug_typ", "termin").eq("bezug_id", id).order("erstellt_am", { ascending: false }).limit(30),
     db().from("profile").select("id, name").eq("aktiv", true).not("rolle", "is", null).order("name"),
   ]);
@@ -14,7 +14,7 @@ export async function terminZusatz(id: string) {
   const signiert = pfade.length ? (await db().storage.from("auftragsfotos").createSignedUrls(pfade, 3600)).data ?? [] : [];
   return {
     fotos: (fotos.data ?? []).map((f, i) => ({ id: f.id as string, url: signiert[i]?.signedUrl ?? "", notiz: f.notiz as string, art: (f.art as string | undefined) ?? "arbeit" })),
-    rechnungen: (rechnungen.data ?? []) as { id: string; nummer: string | null; status: string; summe_brutto_cent: number; storno_zu: string | null }[],
+    rechnungen: (rechnungen.data ?? []) as { id: string; nummer: string | null; status: string; summe_brutto_cent: number; bereits_bezahlt_cent: number; faellig_am: string | null; storno_zu: string | null }[],
     verlauf: (verlauf.data ?? []) as unknown as { text: string; erstellt_am: string; profil: { name: string } | null }[],
     team: (team.data ?? []) as { id: string; name: string }[],
   };
@@ -25,10 +25,10 @@ export async function terminZusatz(id: string) {
  * storniert. Vom Kunden des Termins; hat der Termin keinen Kunden, die jüngsten.
  */
 export async function freieRechnungen(kundeId: string | null) {
-  let q = db().from("rechnungen").select("id, nummer, status, summe_brutto_cent, erstellt_am, empfaenger").is("termin_id", null).is("storno_zu", null).neq("status", "storniert");
+  let q = db().from("rechnungen").select("id, nummer, status, summe_brutto_cent, bereits_bezahlt_cent, faellig_am, erstellt_am, empfaenger").is("termin_id", null).is("storno_zu", null).neq("status", "storniert");
   if (kundeId) q = q.eq("kunde_id", kundeId);
   const { data } = await q.order("erstellt_am", { ascending: false }).limit(30);
-  return (data ?? []) as { id: string; nummer: string | null; status: string; summe_brutto_cent: number; erstellt_am: string; empfaenger: { name?: string; firma?: string } | null }[];
+  return (data ?? []) as { id: string; nummer: string | null; status: string; summe_brutto_cent: number; bereits_bezahlt_cent: number; faellig_am: string | null; erstellt_am: string; empfaenger: { name?: string; firma?: string } | null }[];
 }
 
 export type KvAmTermin = { id: string; nummer: string | null; status: string; summe_brutto_cent: number; gueltig_bis: string | null; erstellt_am: string; termin_id: string | null };

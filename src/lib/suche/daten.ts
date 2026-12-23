@@ -5,11 +5,13 @@ import { einstellungenSuchen, einstellungenVerzeichnis, trefferLink, verweiseFue
 import { weich } from "../fehler";
 import { datumKurzText, euro } from "../format";
 import { kvStatusText, type Kostenvoranschlag } from "../rechnung/kostenvoranschlaege";
-import { RECHNUNG_STATUS, type Rechnung } from "../rechnung/rechnungen";
+import { rechnungStand } from "../rechnung/korrektur";
+import type { Rechnung } from "../rechnung/rechnungen";
 import { darf, type Rolle } from "../rollen";
 import { db } from "../supabase/admin";
 import { STATUS_TEXT, TERMIN_FELDER, type Termin } from "../termine";
 import { WHATSAPP_STANDARD, WHATSAPP_VORLAGEN } from "../whatsapp";
+import { berlinDatum } from "../zeit";
 import { MINDESTLAENGE, type SuchGruppe, type SuchOrt } from "./regeln";
 
 /** So viele Treffer je Gruppe: genug zum Wiedererkennen, wer mehr braucht, tippt weiter oder öffnet die Liste. */
@@ -70,7 +72,7 @@ export async function ueberallSuchen(rolle: Rolle | null, q: string, ort: SuchOr
         return ((data ?? []) as unknown as Rechnung[]).map((r) => ({
           href: `/admin/rechnungen/${r.id}`,
           titel: zeile(r.nummer ?? "Entwurf", r.empfaenger?.firma || r.empfaenger?.name),
-          zusatz: zeile(euro(Number(r.summe_brutto_cent)), r.storno_zu ? "Storno" : RECHNUNG_STATUS[r.status], r.fahrzeug?.kennzeichen),
+          zusatz: zeile(euro(Number(r.summe_brutto_cent)), r.storno_zu ? "Storno" : rechnungStand(r, berlinDatum()).text, r.fahrzeug?.kennzeichen),
         }));
       },
       `/admin/rechnungen?q=${an}`,

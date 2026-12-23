@@ -75,7 +75,7 @@ export default async function AuftragListe({ searchParams }: { searchParams: Pro
         <>
       {auftraege.length ? (
         <div className="kasten karte bg-weiss p-4 md:p-5">
-          <Tabelle liste kopf={["Auftrag", "Termin", "Kunde", "Kennzeichen", "Leistung", "Stand", "Termin-Status", { text: "Summe", zahl: true }]}>
+          <Tabelle liste kopf={["Auftrag", "Termin", "Kunde", "Kennzeichen", "Leistung", "Stand", { text: "Termin-Status", klasse: "md:max-lg:hidden" }, { text: "Summe", zahl: true }]}>
             {auftraege.map((t) => {
               const stand = auftragStand(t);
               return (
@@ -84,11 +84,12 @@ export default async function AuftragListe({ searchParams }: { searchParams: Pro
                     <Link href={`/admin/termine/${t.id}`} className="font-semibold hover:underline">{t.auftrag_nummer}</Link>
                   </td>
                   <td className="zahlen whitespace-nowrap">{t.beginn ? datumKurzText(t.beginn) : <span className="font-sans text-grau">ohne Termin</span>}</td>
-                  <td>{t.kunde?.name}</td>
+                  <td className="max-w-[16rem] truncate md:max-lg:max-w-36">{t.kunde?.name}</td>
                   <td className="zahlen whitespace-nowrap">{t.fahrzeug?.kennzeichen}</td>
-                  <td>{t.leistung_name}</td>
+                  <td className="max-w-[16rem] truncate md:max-lg:max-w-36">{t.leistung_name}</td>
                   <td><Marke ton={AUFTRAG_STAND_TON[stand]}>{AUFTRAG_STAND_TEXT[stand]}</Marke></td>
-                  <td><Marke ton={TERMIN_TON[t.status]}>{STATUS_TEXT[t.status]}</Marke></td>
+                  {/* Auf dem iPad hochkant reicht der Platz nicht für beide Stände; der des Termins steht im Auftrag */}
+                  <td className="md:max-lg:hidden"><Marke ton={TERMIN_TON[t.status]}>{STATUS_TEXT[t.status]}</Marke></td>
                   <td className="zahl">{euro(t.auftrag_summe_brutto_cent ?? 0)}</td>
                 </tr>
               );

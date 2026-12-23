@@ -57,7 +57,7 @@ export function TabLeiste({ tabs }: { tabs: Tab[] }) {
               >
                 {t.icon}
                 <span className="max-w-full truncate">{t.text}</span>
-                {t.anzahl ? <span className="zahlen absolute left-1/2 top-1.5 h-[18px] min-w-[18px] rounded-full bg-rot px-1 text-center leading-[18px] text-hell ring-2 ring-leiste">{t.anzahl}</span> : null}
+                {t.anzahl ? <span className="zahlen absolute left-[calc(50%+0.5rem)] top-1 h-[18px] min-w-[18px] rounded-full bg-rot px-1 text-center leading-[18px] text-hell ring-2 ring-leiste">{t.anzahl}</span> : null}
               </Link>
             );
           })}

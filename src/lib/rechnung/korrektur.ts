@@ -27,6 +27,18 @@ export function erinnerbar(r: MitZahlung & { status: string; storno_zu?: string 
   return r.status === "gestellt" && !r.storno_zu && Boolean(r.faellig_am && r.faellig_am < heute) && offenerBetrag(r) > 0;
 }
 
+const RECHNUNG_STATUS = { entwurf: "Entwurf", gestellt: "Offen", bezahlt: "Bezahlt", storniert: "Storniert" } as const;
+
+/**
+ * Stand einer Rechnung für die Marke, überall derselbe: Früher rechnete nur die Rechnungsliste „Überfällig“ aus,
+ * in der Kundenakte stand dieselbe Rechnung als „Offen“.
+ */
+export function rechnungStand(r: Parameters<typeof erinnerbar>[0] & { zahlungsart?: string | null }, heute: string): { text: string; ton: "ok" | "rot" | "warnung" | "hell" } {
+  if (r.storno_zu) return { text: stornoStand(r), ton: r.status === "bezahlt" ? "ok" : r.status === "gestellt" ? "warnung" : "hell" };
+  if (erinnerbar(r, heute)) return { text: "Überfällig", ton: "rot" };
+  return { text: RECHNUNG_STATUS[r.status as keyof typeof RECHNUNG_STATUS] ?? r.status, ton: r.status === "bezahlt" ? "ok" : r.status === "gestellt" ? "warnung" : "hell" };
+}
+
 /** Die Korrektur ist mit dem schon Gezahlten erledigt, wenn nichts mehr offen ist (dann gleich „bezahlt“). */
 export function durchZahlungErledigt(r: MitZahlung): boolean {
   return Number(r.bereits_bezahlt_cent ?? 0) > 0 && offenerBetrag(r) <= 0;

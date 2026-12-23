@@ -15,11 +15,12 @@ import { entwurfLoeschen } from "@/lib/aktionen/rechnungen";
 import { kundenSuchen } from "@/lib/kunden";
 import { db } from "@/lib/supabase/admin";
 import { editorDaten } from "@/lib/rechnung/editor-daten";
-import { stornoStand } from "@/lib/rechnung/korrektur";
+import { rechnungStand } from "@/lib/rechnung/korrektur";
+import { berlinDatum } from "@/lib/zeit";
 import { WhatsappKnopf } from "@/components/mobil/whatsapp-knopf";
 import { whatsappVermerken } from "@/lib/aktionen/whatsapp";
 import { rechnungWhatsapp } from "@/lib/whatsapp-daten";
-import { bezuegeLaden, erinnerungStand, korrekturStand, RECHNUNG_STATUS, rechnungLaden } from "@/lib/rechnung/rechnungen";
+import { bezuegeLaden, erinnerungStand, korrekturStand, rechnungLaden } from "@/lib/rechnung/rechnungen";
 
 export default async function AppRechnung({ params }: { params: Promise<{ id: string }> }) {
   await benutzerMitRecht("rechnungen");
@@ -35,6 +36,7 @@ export default async function AppRechnung({ params }: { params: Promise<{ id: st
     erinnerungStand(r),
     db().from("verlauf").select("text, erstellt_am").eq("bezug_typ", "rechnung").eq("bezug_id", id).order("erstellt_am", { ascending: false }),
   ]);
+  const stand = rechnungStand(r, berlinDatum());
   return (
     <>
       <MobilKopf titel={r.storno_zu ? `Stornorechnung ${r.nummer}` : r.nummer ? r.nummer : korrektur ? `Korrektur zu ${korrektur.original}` : "Entwurf"} aktion={r.status === "entwurf" ? <Aktionen mehr={
@@ -42,7 +44,7 @@ export default async function AppRechnung({ params }: { params: Promise<{ id: st
                 <HerkunftFeld />
                 <Senden art="gefahr">Entwurf löschen</Senden>
               </form>
-        } /> : <Marke ton={r.status === "bezahlt" ? "ok" : r.status === "gestellt" ? "warnung" : "hell"}>{r.storno_zu ? stornoStand(r) : RECHNUNG_STATUS[r.status]}</Marke>} zurueck={r.termin_id ? `/app/termine/${r.termin_id}` : "/app/rechnungen"} />
+        } /> : <Marke ton={stand.ton}>{stand.text}</Marke>} zurueck={r.termin_id ? `/app/termine/${r.termin_id}` : "/app/rechnungen"} />
       <div className="px-4 pb-2 pt-4 md:px-8">
         {r.status !== "entwurf" || r.termin_id ? <Aktionen
           mehr={r.status === "entwurf" ? null : <DateiKnopf art="datei" href={`/admin/rechnungen/${r.id}/xml`} className="knopf">E-Rechnung (XML)</DateiKnopf>}

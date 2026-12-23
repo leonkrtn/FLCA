@@ -119,7 +119,7 @@ function MobilKopfSkelett({ zurueck = false, band = false }: { zurueck?: boolean
             <S className="h-11 w-full" />
           </div>
         ) : null}
-        <div aria-hidden className="absolute inset-x-0 top-full h-3 rounded-b-md bg-graphit" />
+        <div aria-hidden className="absolute inset-x-0 top-[calc(100%-1px)] h-[calc(0.75rem+1px)] rounded-b-md bg-graphit" />
       </div>
       <div aria-hidden className="h-3" />
     </>

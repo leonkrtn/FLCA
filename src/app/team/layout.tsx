@@ -34,7 +34,7 @@ export default async function TeamLayout({ children }: { children: React.ReactNo
   const post = await weich(zugang(b).then(ungelesen), { eigene: 0, firma: 0, zugewiesen: 0, gesamt: 0 }, "Zähler Mail (Team)");
   return (
     <div className="handy-app min-h-dvh bg-grund pb-[calc(var(--leiste-h)+env(safe-area-inset-bottom))]" data-app="team">
-      <div className="mx-auto max-w-xl">{children}</div>
+      <div className="mx-auto max-w-240">{children}</div>
       <Auffrischen />
       {nutzung.aktiv ? <NutzungErfassen /> : null}
       <NachTastatur />

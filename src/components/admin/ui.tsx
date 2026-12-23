@@ -66,9 +66,9 @@ export function Kuerzel({ name }: { name: string }) {
   );
 }
 
-/** Zahl vorn in einer Zeile („3 Terminanfragen“): rund, rot wenn es drängt. */
+/** Zahl vorn in einer Zeile („3 Terminanfragen“): rund, rot wenn es drängt. Feste Breite, damit die Texte daneben bei „1“ und „62“ an derselben Kante beginnen. */
 export function Menge({ anzahl, rot = false }: { anzahl: number; rot?: boolean }) {
-  return <span className={`zahlen inline-grid h-7 min-w-7 shrink-0 place-items-center rounded-full px-2 text-sm font-semibold ${rot ? "bg-rot text-hell" : "bg-boden text-tinte"}`}>{anzahl > 99 ? "99+" : anzahl}</span>;
+  return <span className={`zahlen inline-grid h-7 w-8 shrink-0 place-items-center rounded-full text-sm font-semibold ${rot ? "bg-rot text-hell" : "bg-boden text-tinte"}`}>{anzahl > 99 ? "99+" : anzahl}</span>;
 }
 
 export type Kachel = { titel: string; wert: React.ReactNode; unter?: React.ReactNode; href?: string; rot?: boolean };
@@ -330,7 +330,7 @@ export function Angaben({ zeilen }: { zeilen: ([string, React.ReactNode] | null)
  * (globals.css), der erste Link öffnet die ganze Zeile. Dort fehlt der Tabellenkopf; was ohne ihn unklar wäre, bekommt
  * mit `vor` ein Wort davor.
  */
-export function Tabelle({ kopf, liste, children }: { kopf: (string | { text: string; zahl?: boolean; vor?: string })[]; liste?: boolean; children: React.ReactNode }) {
+export function Tabelle({ kopf, liste, children }: { kopf: (string | { text: string; zahl?: boolean; vor?: string; klasse?: string })[]; liste?: boolean; children: React.ReactNode }) {
   const vor = Object.fromEntries(kopf.flatMap((k, i) => (typeof k === "object" && k.vor ? [[`--vor-${i + 1}`, `"${k.vor} "`]] : []))) as React.CSSProperties;
   return (
     <div className={`tabelle -mx-4 quer-scrollen md:-mx-5 ${liste ? "zeilenliste" : ""}`} style={liste ? vor : undefined}>
@@ -340,7 +340,7 @@ export function Tabelle({ kopf, liste, children }: { kopf: (string | { text: str
             {kopf.map((k) => {
               const t = typeof k === "string" ? { text: k } : k;
               return (
-                <th key={t.text} className={`px-3 font-medium first:pl-4 last:pr-4 md:first:pl-5 md:last:pr-5 ${t.zahl ? "text-right" : ""}`}>
+                <th key={t.text} className={`px-3 font-medium first:pl-4 last:pr-4 md:first:pl-5 md:last:pr-5 ${t.zahl ? "text-right" : ""} ${t.klasse ?? ""}`}>
                   {t.text}
                 </th>
               );

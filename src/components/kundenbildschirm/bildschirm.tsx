@@ -103,7 +103,7 @@ function Ablauf({ schluessel, firma, datenschutz, agb, sprache, setSprache, neu 
     );
   }
 
-  const ansage: [string, string?] =
+  const ansage: [React.ReactNode, string?] =
     schritt === "suche"
       ? [t("bekannt"), t("bekanntUnter")]
       : schritt === "auswahl"
@@ -113,7 +113,7 @@ function Ablauf({ schluessel, firma, datenschutz, agb, sprache, setSprache, neu 
             ? [`${t("willkommen")}, ${kunde.maske?.name ?? kunde.name}`, kunde.maske ? t("verdecktHinweis") : undefined]
             : [t("neuUnter"), t("einleitung")]
           : schritt === "auftrag" && auftraege[0]
-            ? [`${t("auftragTitel")} ${auftraege[0].nummer}`, t("auftragEinleitung")]
+            ? [<>{t("auftragTitel")} <span className="whitespace-nowrap">{auftraege[0].nummer}</span></>, t("auftragEinleitung")]
             : schritt === "fertig"
               ? [t("fertigTitel"), t("fertigText")]
               : [t("willkommen"), t("einleitung")];
@@ -207,7 +207,7 @@ function Rahmen({
   sprache: Sprache;
   setSprache: (s: Sprache) => void;
   neu?: () => void;
-  titel: string;
+  titel: React.ReactNode;
   text?: string;
   children: React.ReactNode;
 }) {

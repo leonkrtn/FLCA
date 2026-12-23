@@ -5,7 +5,8 @@ import { Kopf, Leer, Reiter } from "@/components/admin/ui";
 import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { benutzerMitRecht } from "@/lib/auth";
 import { datum } from "@/lib/format";
-import { RECHNUNG_STATUS, type Rechnung } from "@/lib/rechnung/rechnungen";
+import { rechnungStand } from "@/lib/rechnung/korrektur";
+import type { Rechnung } from "@/lib/rechnung/rechnungen";
 import { db } from "@/lib/supabase/admin";
 import { alle } from "@/lib/supabase/seiten";
 import { berlinDatum } from "@/lib/zeit";
@@ -47,7 +48,7 @@ export default async function RechnungsListe({ searchParams }: { searchParams: P
         <RechnungsAuswahl
           summe={summe}
           zeilen={liste.map((r) => {
-            const ueberfaellig = r.status === "gestellt" && Boolean(r.faellig_am && r.faellig_am < heute);
+            const stand = rechnungStand(r, heute);
             return {
               id: r.id,
               nummer: r.nummer,
@@ -55,8 +56,8 @@ export default async function RechnungsListe({ searchParams }: { searchParams: P
               empfaenger: r.empfaenger?.firma || r.empfaenger?.name || "",
               kennzeichen: r.fahrzeug?.kennzeichen ?? "",
               status: r.status,
-              statusText: ueberfaellig ? "Überfällig" : r.storno_zu ? "Storno" : RECHNUNG_STATUS[r.status],
-              ton: r.status === "bezahlt" ? "ok" : r.status === "gestellt" ? (ueberfaellig ? "rot" : "warnung") : "hell",
+              statusText: r.storno_zu ? "Storno" : stand.text,
+              ton: stand.ton,
               betrag: Number(r.summe_brutto_cent),
               email: Boolean(r.empfaenger?.email),
             };

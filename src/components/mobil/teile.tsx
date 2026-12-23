@@ -30,8 +30,8 @@ export function MobilKopf({ titel, zurueck, aktion, band }: { titel: string; zur
       {/* -mt-px: Auf manchen Displays bliebe sonst zwischen beiden Teilen eine haarfeine helle Linie */}
       <div className="kopf-dunkel voll-breit relative -mt-px">
         {band ? <div className="kopfband flex items-start gap-2 empty:hidden">{band}</div> : null}
-        {/* Runde Ecken nach unten als schmaler Streifen, damit der Kopf flach bleibt */}
-        <div aria-hidden className="absolute inset-x-0 top-full h-3 rounded-b-md bg-graphit" />
+        {/* Runde Ecken nach unten als schmaler Streifen, damit der Kopf flach bleibt; 1 px überlappend, sonst dieselbe helle Linie */}
+        <div aria-hidden className="absolute inset-x-0 top-[calc(100%-1px)] h-[calc(0.75rem+1px)] rounded-b-md bg-graphit" />
       </div>
       <div aria-hidden className="h-3" />
     </>
@@ -152,7 +152,7 @@ export function MobilReiter({ eintraege, aktiv }: { eintraege: { href: string; t
           key={e.href}
           href={e.href}
           aria-current={e.href === aktiv ? "page" : undefined}
-          className={`flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-sm px-2 text-sm font-semibold ${e.href === aktiv ? "bg-tinte text-boden" : "text-grau"}`}
+          className={`flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-sm px-2 text-sm font-semibold max-[22.4rem]:px-0 max-[22.4rem]:text-xs ${e.href === aktiv ? "bg-tinte text-boden" : "text-grau"}`}
         >
           <span className="truncate">{e.text}</span>
           {e.anzahl ? <span className="zahlen font-normal opacity-70">{e.anzahl}</span> : null}

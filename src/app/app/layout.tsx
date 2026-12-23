@@ -53,7 +53,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ]);
   return (
     <div className="handy-app min-h-dvh bg-grund pb-[calc(var(--leiste-h)+env(safe-area-inset-bottom))]" data-app="werkstatt">
-      <div className="mx-auto max-w-xl has-[.app-breit]:max-w-[1264px]">{children}</div>
+      {/* Auf dem iPad haben alle Seiten dieselbe Breite, sonst springt der Titel beim Wechseln */}
+      <div className="mx-auto max-w-240">{children}</div>
       <VerlaufMerken />
       <PushAbgleich />
       <Auffrischen />

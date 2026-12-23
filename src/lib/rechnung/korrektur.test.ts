@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { erinnerbar, bereitsBezahlt, durchZahlungErledigt, fassungsNummer, grundPruefen, offenerBetrag, stornoStand, zahlungseingang } from "./korrektur";
+import { erinnerbar, bereitsBezahlt, durchZahlungErledigt, fassungsNummer, grundPruefen, offenerBetrag, rechnungStand, stornoStand, zahlungseingang } from "./korrektur";
 
 describe("Rechnungskorrektur", () => {
   it("Nummer der Fassung", () => {
@@ -62,4 +62,16 @@ describe("erinnerbar", () => {
   });
   it.each(["entwurf", "bezahlt", "storniert"])("nie bei „%s“", (status) => expect(erinnerbar({ ...r, status }, "2026-12-11")).toBe(false));
   it("nie bei einer Stornorechnung", () => expect(erinnerbar({ ...r, storno_zu: "x" }, "2026-12-11")).toBe(false));
+});
+
+describe("rechnungStand", () => {
+  const r = { summe_brutto_cent: 1000, status: "gestellt", faellig_am: "2026-12-19" };
+  it("nennt eine offene Rechnung erst nach dem Fälligkeitstag überfällig", () => {
+    expect(rechnungStand(r, "2026-12-19")).toEqual({ text: "Offen", ton: "warnung" });
+    expect(rechnungStand(r, "2026-12-20")).toEqual({ text: "Überfällig", ton: "rot" });
+    expect(rechnungStand({ ...r, status: "bezahlt" }, "2026-12-20")).toEqual({ text: "Bezahlt", ton: "ok" });
+  });
+  it("nennt eine Stornorechnung nie überfällig", () => {
+    expect(rechnungStand({ ...r, summe_brutto_cent: -1000, storno_zu: "x" }, "2026-12-20").text).toBe("Zu erstatten");
+  });
 });

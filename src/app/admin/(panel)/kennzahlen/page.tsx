@@ -109,7 +109,7 @@ export default async function KennzahlenSeite({ searchParams }: { searchParams: 
         >
           {[...zeilen].reverse().map((z) => (
             <tr key={z.monat} className={z.monat === monat ? "font-semibold" : undefined}>
-              <td>
+              <td className="whitespace-nowrap">
                 <Link href={z.monat === aktuell ? "/admin/kennzahlen" : `/admin/kennzahlen?monat=${z.monat}`} className="hover:underline">
                   {monatText(`${z.monat}-01`)}
                 </Link>

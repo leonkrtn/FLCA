@@ -133,14 +133,14 @@ export function RechnungsAuswahl({ zeilen, summe }: { zeilen: Zeile[]; summe: nu
                         className="block size-[18px] cursor-pointer accent-tinte"
                       />
                     </td>
-                    <td className="font-semibold tabular-nums">
+                    <td className="whitespace-nowrap font-semibold tabular-nums">
                       <Link href={`/admin/rechnungen/${z.id}`} className="hover:underline">
                         {z.nummer ?? "Entwurf"}
                       </Link>
                     </td>
                     <td className="whitespace-nowrap tabular-nums">{z.datum}</td>
-                    <td className="max-w-[16rem] truncate">{z.empfaenger}</td>
-                    <td className="tabular-nums">{z.kennzeichen}</td>
+                    <td className="max-w-[16rem] truncate md:max-lg:max-w-40">{z.empfaenger}</td>
+                    <td className="whitespace-nowrap tabular-nums">{z.kennzeichen}</td>
                     <td>
                       <Marke ton={z.ton}>{z.statusText}</Marke>
                     </td>

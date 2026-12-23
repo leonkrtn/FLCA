@@ -30,12 +30,12 @@ export default async function KostenvoranschlagListe({ searchParams }: { searchP
           <Tabelle liste kopf={["Nummer", "Datum", "Empfänger", "Kennzeichen", { text: "Gültig bis", vor: "gültig bis" }, "Status", { text: "Betrag", zahl: true }]}>
             {liste.map((k) => (
               <tr key={k.id} className="hover:bg-papier">
-                <td className="font-semibold tabular-nums">
+                <td className="whitespace-nowrap font-semibold tabular-nums">
                   <Link href={`/admin/kostenvoranschlaege/${k.id}`} className="hover:underline">{k.nummer ?? "Entwurf"}</Link>
                 </td>
                 <td className="whitespace-nowrap tabular-nums">{datum(k.datum ?? k.erstellt_am)}</td>
-                <td className="max-w-[16rem] truncate">{k.empfaenger?.firma || k.empfaenger?.name}</td>
-                <td className="tabular-nums">{k.fahrzeug?.kennzeichen}</td>
+                <td className="max-w-[16rem] truncate md:max-lg:max-w-36">{k.empfaenger?.firma || k.empfaenger?.name}</td>
+                <td className="whitespace-nowrap tabular-nums">{k.fahrzeug?.kennzeichen}</td>
                 <td className="whitespace-nowrap tabular-nums">{datum(k.gueltig_bis)}</td>
                 <td>
                   <Marke ton={kvTon(k)}>{kvStatusText(k)}</Marke>

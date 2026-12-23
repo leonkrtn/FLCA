@@ -696,7 +696,8 @@
     gap: 0.5rem;
   }
   .aktionszeile > * {
-    flex: 1 1 0;
+    /* Nicht 0: Ein Knopf mit Innenabstand wäre dann breiter als einer im Formular, dessen Hülle keinen hat */
+    flex: 1 1 1.25rem;
     min-width: 0;
   }
   .aktionszeile > form {
@@ -704,7 +705,7 @@
   }
   .aktionszeile > .knopf,
   .aktionszeile > form > .knopf {
-    padding: 0.25rem 0.5rem;
+    padding: 0.25rem;
   }
   .aktionszeile > .aktionen-mehr {
     flex: none;
@@ -713,7 +714,7 @@
   /* Auf dem iPad nicht über den ganzen Bildschirm gezogen */
   @media (width >= 48rem) {
     .aktionszeile > :not(.aktionen-mehr) {
-      flex: 0 0 13rem;
+      flex: 0 1 13rem;
     }
   }
   /* Blatt mit den weiteren Aktionen: dieselben Knöpfe als Zeilen. Knöpfe in einem Dialog darin (Kunde löschen) nicht. */
@@ -960,6 +961,13 @@ html:has(.handy-app.konto-app) {
 .handy-app :is(input, textarea, select) {
   -webkit-user-select: text;
   user-select: text;
+}
+
+/* iPad hochkant: engere Spalten, sonst verschwindet rechts gerade der Betrag und man muss schieben */
+@media (48rem <= width < 64rem) {
+  .tabelle :is(th, td):not(:first-child, :last-child) {
+    padding-inline: 0.5rem;
+  }
 }
 
 /*

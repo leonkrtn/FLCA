@@ -4,7 +4,8 @@ import { Auswahl } from "@/components/admin/ui";
 import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { rechnungAusTermin, rechnungLoesen, rechnungVerknuepfen } from "@/lib/aktionen/termine";
 import { datum, datumZeit, euro, preis } from "@/lib/format";
-import { RECHNUNG_STATUS } from "@/lib/rechnung/rechnungen";
+import { rechnungStand } from "@/lib/rechnung/korrektur";
+import { berlinDatum } from "@/lib/zeit";
 import type { freieRechnungen, terminZusatz } from "@/lib/termin-daten";
 import type { Termin } from "@/lib/termine";
 import type { zahlungZumTermin } from "@/lib/zahlung/daten";
@@ -96,7 +97,7 @@ export function TerminRechnungen({
           {rechnungen.map((r) => (
             <li key={r.id} className="flex min-h-12 items-center gap-2 px-4 md:px-5">
               <Link href={`${basis}/${r.id}`} className="flex min-w-0 flex-1 justify-between gap-2 min-h-12 items-center font-semibold hover:underline">
-                <span className="min-w-0">{r.nummer ? <>{r.nummer} <span className="font-normal text-grau">· {r.storno_zu ? "Storno" : RECHNUNG_STATUS[r.status as keyof typeof RECHNUNG_STATUS]}</span></> : "Entwurf"}</span>
+                <span className="min-w-0">{r.nummer ? <>{r.nummer} <span className="font-normal text-grau">· {r.storno_zu ? "Storno" : rechnungStand(r, berlinDatum()).text}</span></> : "Entwurf"}</span>
                 <span className="zahlen">{euro(r.summe_brutto_cent)}</span>
               </Link>
               {/* Stornorechnungen hängen an ihrem Original und gehen mit ihm */}
@@ -130,7 +131,7 @@ export function TerminRechnungen({
             leer="bitte wählen"
             optionen={frei.map((r) => [
               r.id,
-              [r.nummer ?? `Entwurf vom ${datum(r.erstellt_am)}`, euro(r.summe_brutto_cent), RECHNUNG_STATUS[r.status as keyof typeof RECHNUNG_STATUS], t.kunde ? "" : r.empfaenger?.firma || r.empfaenger?.name]
+              [r.nummer ?? `Entwurf vom ${datum(r.erstellt_am)}`, euro(r.summe_brutto_cent), rechnungStand(r, berlinDatum()).text, t.kunde ? "" : r.empfaenger?.firma || r.empfaenger?.name]
                 .filter(Boolean)
                 .join(" · "),
             ])}

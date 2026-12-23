@@ -15,10 +15,9 @@ import { KundeLoeschen, type LoeschFolgen } from "@/components/admin/kunde-loesc
 import { fruehereRechnungen } from "@/lib/altbestand/daten";
 import { benutzerMitRecht } from "@/lib/auth";
 import { datum, datumZeit, euro, telHref, datumKurzText, zeit } from "@/lib/format";
-import { offenerBetrag } from "@/lib/rechnung/korrektur";
-import { jetztMs } from "@/lib/zeit";
+import { offenerBetrag, rechnungStand } from "@/lib/rechnung/korrektur";
+import { berlinDatum, jetztMs } from "@/lib/zeit";
 import { kvStatusText, type Kostenvoranschlag, kvTon } from "@/lib/rechnung/kostenvoranschlaege";
-import { RECHNUNG_STATUS } from "@/lib/rechnung/rechnungen";
 import { darf } from "@/lib/rollen";
 import { TERMIN_TON } from "@/lib/status";
 import { db } from "@/lib/supabase/admin";
@@ -282,7 +281,7 @@ export default async function KundeDetail({ params }: { params: Promise<{ id: st
                     unter={[datum(r.rechnungsdatum), bezug].filter(Boolean).join(" · ")}
                     rechts={
                       <Betrag betrag={r.summe_brutto_cent}>
-                        <Marke ton={r.status === "bezahlt" ? "ok" : r.status === "gestellt" ? "warnung" : "hell"}>{RECHNUNG_STATUS[r.status as keyof typeof RECHNUNG_STATUS]}</Marke>
+                        <Marke ton={rechnungStand(r, berlinDatum()).ton}>{rechnungStand(r, berlinDatum()).text}</Marke>
                       </Betrag>
                     }
                   />
