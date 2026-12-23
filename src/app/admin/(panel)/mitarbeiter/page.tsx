@@ -241,8 +241,8 @@ async function Faehigkeiten({ personen }: { personen: Profil[] }) {
 /** Offene Anträge, Urlaubskonto je Person, Monatskalender (wer fehlt wann) und wer demnächst nicht da ist. */
 async function Urlaub({ personen, offen, jahrWahl, monatWahl }: { personen: Profil[]; offen: Antrag[]; jahrWahl?: string; monatWahl?: string }) {
   const heute = berlinDatum();
-  const jahr = jahrWahl && /^\d{4}$/.test(jahrWahl) ? jahrWahl : monatWahl && /^\d{4}-\d{2}$/.test(monatWahl) ? monatWahl.slice(0, 4) : heute.slice(0, 4);
-  const monat = monatWahl && /^\d{4}-\d{2}$/.test(monatWahl) && monatWahl.startsWith(jahr) ? monatWahl : heute.startsWith(jahr) ? heute.slice(0, 7) : `${jahr}-01`;
+  const jahr = jahrWahl && /^\d{4}$/.test(jahrWahl) ? jahrWahl : monatWahl && /^\d{4}-(0[1-9]|1[0-2])$/.test(monatWahl) ? monatWahl.slice(0, 4) : heute.slice(0, 4);
+  const monat = monatWahl && /^\d{4}-(0[1-9]|1[0-2])$/.test(monatWahl) && monatWahl.startsWith(jahr) ? monatWahl : heute.startsWith(jahr) ? heute.slice(0, 7) : `${jahr}-01`;
   const [konten, { data: abw }] = await Promise.all([
     urlaubKonten(jahr),
     db().from("abwesenheiten").select("id, profil_id, art, von, bis, von_zeit, bis_zeit, status, notiz").neq("status", "abgelehnt").lte("von", `${jahr}-12-31`).gte("bis", `${jahr}-01-01`).order("von"),

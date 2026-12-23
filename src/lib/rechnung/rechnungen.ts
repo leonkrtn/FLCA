@@ -10,7 +10,7 @@ import { db, DbFehler, dbRoh, pruefe } from "../supabase/admin";
 import { berlinDatum, plusTage } from "../zeit";
 import { laufendeAngebote } from "../angebote/daten";
 import { angeboteAnwenden, type GebuchterAngebotsPreis } from "../angebote/preise";
-import { berechne, type Position, vorzeichenWechseln } from "./berechnung";
+import { berechne, type Position, rabattZuHoch, vorzeichenWechseln } from "./berechnung";
 import { arbeitsMinuten, lohnEinsetzen, positionenAusLeistungen } from "../auftrag-regeln";
 import { kundeAusBeleg, markeUndModell } from "../kunden";
 import { merken, type PaketWunsch } from "./preisgedaechtnis";
@@ -325,6 +325,7 @@ export async function stellen(id: string, vonBenutzer: string, pakete: PaketWuns
     const art = istXRechnung(r) ? "XRechnung (Behörde, Leitweg-ID)" : "E-Rechnung";
     throw new Error(`Für eine gültige ${art} fehlt noch: ${fehlt.join("; ")}.`);
   }
+  if (!r.storno_zu && rabattZuHoch(r.positionen)) throw new Error("Der Rabatt ist höher als die Summe der Positionen. Bitte prüfen.");
   // Alles, woran eine Korrektur scheitern kann, vor dem Storno prüfen: Das Storno lässt sich nicht zurücknehmen.
   const original = r.korrektur_zu ? await rechnungLaden(r.korrektur_zu) : null;
   const grund = original ? grundPruefen(r.korrektur_grund ?? "") : "";
@@ -375,6 +376,7 @@ export async function stellen(id: string, vonBenutzer: string, pakete: PaketWuns
     if (error) {
       if (error.message.includes("KEINE_POSITIONEN")) throw new Error("Die Rechnung hat keine Positionen.");
       if (error.message.includes("KEIN_GRUND")) throw new Error("Bitte den Grund der Korrektur angeben.");
+      if (error.message.includes("FALSCHER_STATUS")) throw new Error("Die Rechnung ist schon gestellt.");
       throw new DbFehler(error, { funktion: "rechnung_korrektur_stellen" });
     }
     nummer = data as string;
@@ -382,6 +384,7 @@ export async function stellen(id: string, vonBenutzer: string, pakete: PaketWuns
     const { data, error } = await dbRoh().rpc("rechnung_stellen", { p_id: id, p_firma: firma });
     if (error) {
       if (error.message.includes("KEINE_POSITIONEN")) throw new Error("Die Rechnung hat keine Positionen.");
+      if (error.message.includes("FALSCHER_STATUS")) throw new Error("Die Rechnung ist schon gestellt.");
       throw new DbFehler(error);
     }
     nummer = data as string;
@@ -797,6 +800,16 @@ export async function alsUnbezahlt(id: string, vonBenutzer: string): Promise<voi
   await punkteAbgleichen(id);
 }
 
+/** Nur wenn die Stornorechnung noch nicht gestellt ist: Entwurf weg, Original wieder im alten Stand. */
+async function stornoZuruecknehmen(originalId: string, status: string, stornoId: string): Promise<void> {
+  if (stornoId) {
+    const { data } = await db().from("rechnungen").select("status").eq("id", stornoId).maybeSingle();
+    if (data && data.status !== "entwurf") return;
+    await db().from("rechnungen").delete().eq("id", stornoId).eq("status", "entwurf");
+  }
+  await db().from("rechnungen").update({ status }).eq("id", originalId).eq("status", "storniert");
+}
+
 /**
  * Storno: eine eigene Rechnung mit negativen Beträgen und eigener Nummer, die auf das Original verweist.
  * Das Original bleibt unverändert erhalten (GoBD) und bekommt nur den Status „storniert“.
@@ -811,21 +824,31 @@ export async function alsUnbezahlt(id: string, vonBenutzer: string): Promise<voi
 export async function stornieren(id: string, vonBenutzer: string, korrekturGrund = ""): Promise<string> {
   const r = await rechnungLaden(id);
   if (!r || !["gestellt", "bezahlt"].includes(r.status) || r.storno_zu) throw new Error("Diese Rechnung kann nicht storniert werden.");
-  const stornoId = await entwurfAnlegen(
-    {
-      kunde_id: r.kunde_id,
-      termin_id: r.termin_id,
-      empfaenger: r.empfaenger,
-      fahrzeug: r.fahrzeug,
-      leistungsdatum: r.leistungsdatum,
-      positionen: vorzeichenWechseln(r.positionen),
-      hinweis: korrekturGrund ? `Storno zu Rechnung ${r.nummer}. Grund: ${korrekturGrund}. Eine berichtigte Rechnung folgt.` : `Storno zu Rechnung ${r.nummer}`,
-    },
-    vonBenutzer,
-  );
-  await db().from("rechnungen").update({ storno_zu: id }).eq("id", stornoId);
-  const nummer = await stellen(stornoId, vonBenutzer);
-  await db().from("rechnungen").update({ status: "storniert" }).eq("id", id);
+  // Zuerst das Original belegen, in einem Schritt mit der Prüfung: Zwei gleichzeitige Klicks stellten sonst zwei
+  // Stornorechnungen, und die lassen sich nicht mehr löschen. Scheitert das Storno, gilt das Original wieder.
+  const { data: belegt } = await db().from("rechnungen").update({ status: "storniert" }).eq("id", id).eq("status", r.status).select("id");
+  if (!belegt?.length) throw new Error("Diese Rechnung wird gerade storniert oder wurde geändert. Bitte die Seite neu laden.");
+  let stornoId = "";
+  let nummer: string;
+  try {
+    stornoId = await entwurfAnlegen(
+      {
+        kunde_id: r.kunde_id,
+        termin_id: r.termin_id,
+        empfaenger: r.empfaenger,
+        fahrzeug: r.fahrzeug,
+        leistungsdatum: r.leistungsdatum,
+        positionen: vorzeichenWechseln(r.positionen),
+        hinweis: korrekturGrund ? `Storno zu Rechnung ${r.nummer}. Grund: ${korrekturGrund}. Eine berichtigte Rechnung folgt.` : `Storno zu Rechnung ${r.nummer}`,
+      },
+      vonBenutzer,
+    );
+    await db().from("rechnungen").update({ storno_zu: id }).eq("id", stornoId);
+    nummer = await stellen(stornoId, vonBenutzer);
+  } catch (error) {
+    await weich(() => stornoZuruecknehmen(id, r.status, stornoId), undefined, "Gescheitertes Storno zurücknehmen");
+    throw error;
+  }
   await verlauf("rechnung", id, `Storniert durch ${nummer}`, vonBenutzer);
   await punkteAbgleichen(id);
   const nichtsZuErstatten = !r.bezahlt_am || Boolean(korrekturGrund);

@@ -107,10 +107,12 @@ export function Stempeln({
         {/* Pause als eigenes Formular: Ein Tipp, ohne Standort; stoppt auch die Uhr am Auftrag. */}
         {eingestempelt ? (
           <Formular aktion={pauseUmschalten} sofort={() => setzeStand({ seit: stand.seit, pauseSeit: pause ? null : jetzt() })} className="grid">
+            <input type="hidden" name="will" value={pause ? "weiter" : "pause"} />
             <Senden art={pause ? "rot" : "rahmen"}>{pause ? "Pause beenden" : "Pause"}</Senden>
           </Formular>
         ) : null}
         <Formular aktion={stempeln} sofort={() => setzeStand(eingestempelt ? { seit: null, pauseSeit: null } : { seit: jetzt(), pauseSeit: null })} className="stempel grid">
+          <input type="hidden" name="will" value={eingestempelt ? "geht" : "kommt"} />
           <input type="hidden" name="lat" />
           <input type="hidden" name="lng" />
           <input type="hidden" name="genauigkeit" />

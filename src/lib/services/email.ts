@@ -199,18 +199,21 @@ export function webhookPruefen(roh: string, kopf: Headers): WebhookMeldung {
 export async function eingangLaden(id: string): Promise<EingangsMail> {
   const { data, error } = await new Resend(ENV.resendApiKey).emails.receiving.get(id);
   if (error || !data) throw new Error(`Resend: Mail ${id} nicht lesbar (${error?.message ?? "leer"})`);
+  // Nullzeichen (kaputt kodierte Mails) nimmt die Datenbank nicht an: Die Mail käme nie an, auch nicht beim erneuten
+  // Zustellen. Ohne das Zeichen fehlt nichts.
+  const rein = <T extends string | null | undefined>(s: T) => (s ? s.replaceAll("\u0000", "") : s) as T;
   // Kopfzeilen kommen je nach Absender groß oder klein geschrieben
   const kopf = (name: string) => Object.entries(data.headers ?? {}).find(([k]) => k.toLowerCase() === name)?.[1] ?? null;
   return {
     id: data.id,
-    von: data.from,
+    von: rein(data.from),
     an: data.to ?? [],
     cc: data.cc ?? [],
     fuer: data.received_for?.length ? data.received_for : [...(data.to ?? []), ...(data.cc ?? [])],
     antwortAn: data.reply_to?.[0] ?? null,
-    betreff: data.subject ?? "",
-    text: data.text,
-    html: data.html,
+    betreff: rein(data.subject) ?? "",
+    text: rein(data.text),
+    html: rein(data.html),
     messageId: data.message_id || kopf("message-id"),
     inReplyTo: kopf("in-reply-to"),
     referenzen: kopf("references"),

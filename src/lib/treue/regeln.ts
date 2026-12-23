@@ -54,6 +54,9 @@ export type Buchung = { punkte: number; erstellt_am: string };
 /**
  * Punktestand am Stichtag. Gutschriften verfallen `verfallJahre` nach ihrem Datum; Einlösungen und
  * Rücknahmen verbrauchen zuerst die ältesten noch gültigen Punkte. Was beim Verfall noch übrig war, ist weg.
+ * Reichen die Punkte nicht (zwei Einlösungen gleichzeitig, Storno nach dem Einlösen), geht der Stand unter 0 und
+ * spätere Gutschriften gleichen das zuerst aus: `praemieEinloesen` erkennt daran, dass es zurücknehmen muss.
+ * Was schon verfallen ist, zählt bei einer Rücknahme nicht als Schuld.
  * `baldVerfallend`: wie viele davon in den nächsten 90 Tagen ablaufen (Hinweis im Konto), ab `baldAm`.
  */
 export function punkteStand(buchungen: Buchung[], heute: string, verfallJahre: number): { stand: number; baldVerfallend: number; baldAm: string | null } {
@@ -66,14 +69,22 @@ export function punkteStand(buchungen: Buchung[], heute: string, verfallJahre: n
   const sortiert = [...buchungen].sort((a, b) => new Date(a.erstellt_am).getTime() - new Date(b.erstellt_am).getTime());
   // Offene Gutschriften als Töpfe, älteste zuerst
   const toepfe: { rest: number; ablauf: number }[] = [];
+  let verfallen = 0;
+  let schuld = 0;
   const verfallenBis = (zeit: number) => {
-    for (const t of toepfe) if (verfallJahre > 0 && t.ablauf <= zeit) t.rest = 0;
+    for (const t of toepfe) {
+      if (verfallJahre <= 0 || t.ablauf > zeit) continue;
+      verfallen += t.rest;
+      t.rest = 0;
+    }
   };
   for (const b of sortiert) {
     const zeit = new Date(b.erstellt_am).getTime();
     verfallenBis(zeit);
     if (b.punkte > 0) {
-      toepfe.push({ rest: b.punkte, ablauf: plusJahre(b.erstellt_am) });
+      const ausgleich = Math.min(schuld, b.punkte);
+      schuld -= ausgleich;
+      toepfe.push({ rest: b.punkte - ausgleich, ablauf: plusJahre(b.erstellt_am) });
       continue;
     }
     let offen = -b.punkte;
@@ -83,9 +94,12 @@ export function punkteStand(buchungen: Buchung[], heute: string, verfallJahre: n
       t.rest -= weg;
       offen -= weg;
     }
+    const ausVerfallenem = Math.min(verfallen, offen);
+    verfallen -= ausVerfallenem;
+    schuld += offen - ausVerfallenem;
   }
   verfallenBis(stichtag);
-  const stand = toepfe.reduce((s, t) => s + t.rest, 0);
+  const stand = toepfe.reduce((s, t) => s + t.rest, 0) - schuld;
   const grenze = stichtag + 90 * 86400000;
   const bald = toepfe.filter((t) => t.rest > 0 && verfallJahre > 0 && t.ablauf <= grenze);
   const baldAm = bald.length ? new Date(Math.min(...bald.map((t) => t.ablauf))).toISOString().slice(0, 10) : null;

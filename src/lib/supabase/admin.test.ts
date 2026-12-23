@@ -56,6 +56,17 @@ describe("db() wirft bei Datenbankfehlern", () => {
     expect(data).toBeNull();
   });
 
+  it("behandelt eine Kennung, die keine UUID ist, beim Lesen eines Datensatzes als „nicht gefunden“", async () => {
+    const uuid = { code: "22P02", message: 'invalid input syntax for type uuid: "abc"' };
+    const { c } = client(400, uuid);
+    expect(await c.from("termine").select("*").eq("id", "abc").maybeSingle()).toMatchObject({ data: null, error: null });
+    expect(await c.from("termine").select("*").eq("id", "abc").single()).toMatchObject({ data: null, error: null });
+    // Listen, Änderungen und andere falsche Werte bleiben Fehler
+    await expect(c.from("termine").select("*").eq("id", "abc")).rejects.toThrow(/22P02/);
+    await expect(c.from("termine").update({ status: "x" }).eq("id", "abc").select("id").maybeSingle()).rejects.toThrow(/22P02/);
+    await expect(client(400, { ...uuid, message: 'invalid input syntax for type integer: "abc"' }).c.from("termine").select("*").eq("nr", "abc").maybeSingle()).rejects.toThrow(/22P02/);
+  });
+
   it("wirft bei .single() mit mehreren Treffern", async () => {
     const { c } = client(406, { code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned", details: "The result contains 2 rows" });
     await expect(c.from("termine").select("id").single()).rejects.toThrow(/mehrere/);
