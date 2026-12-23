@@ -148,6 +148,8 @@ function SuchFenster({ feld, anfang, pfad, schliessen }: { feld: React.RefObject
             </button>
           </div>
         </div>
+        {/* Die Treffer beginnen darunter und laufen beim Scrollen unter die Rundung */}
+        <div aria-hidden className="kopf-rundung voll-breit -mb-(--kopf-rundung-h)" />
         {genug ? (
           <div
             aria-busy={laedt}
@@ -163,7 +165,7 @@ function SuchFenster({ feld, anfang, pfad, schliessen }: { feld: React.RefObject
               else merken({ q, pfad });
             }}
             // Endet über der unteren Leiste, damit man sieht, dass man noch auf derselben Seite ist
-            className="abdunkeln grid max-h-[calc(100dvh-var(--kopfleiste-h)-env(safe-area-inset-top,0px)-var(--leiste-h)-env(safe-area-inset-bottom,0px)-1rem)] gap-6 overflow-y-auto overscroll-contain rounded-b-xl bg-boden px-4 pb-6 pt-4 md:px-8"
+            className="abdunkeln grid max-h-[calc(100dvh-var(--kopfleiste-h)-env(safe-area-inset-top,0px)-var(--leiste-h)-env(safe-area-inset-bottom,0px)-1rem)] gap-6 overflow-y-auto overscroll-contain rounded-b-xl bg-boden px-4 pb-6 pt-7 md:px-8"
           >
             {antwort.gruppen.map((g) => (
               <Gruppe key={g.titel} titel={g.titel}>

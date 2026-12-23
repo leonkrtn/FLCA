@@ -106,7 +106,7 @@ export function MailListe({
   return (
     <div className="flex min-h-0 flex-col">
       {auswahl.length ? (
-        <div className={`sticky ${unterKopf(mobil)} z-10 flex items-center gap-0.5 border-b border-linie bg-weiss px-2 py-1.5 text-sm`}>
+        <div className={`sticky ${unterKopf(mobil)} z-10 flex items-center gap-0.5 border-b border-linie bg-weiss px-2 pb-1.5 text-sm ${mobil ? "pt-[calc(var(--kopf-rundung-h)+0.375rem)]" : "pt-1.5"}`}>
           <span className="mr-1 whitespace-nowrap px-1 font-semibold">{auswahl.length} gewählt</span>
           <IconKnopf klein text="Als gelesen markieren" onClick={() => ausfuehren(auswahl, { art: "gelesen" })}>
             <Gelesen />

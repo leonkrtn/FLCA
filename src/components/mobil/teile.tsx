@@ -10,7 +10,9 @@ import { ZurueckLink } from "./zurueck";
  * deshalb einzeilig, was nicht passt, wird gekürzt; eine Unterzeile gibt es nicht (Wunsch des Betreibers), solche
  * Angaben stehen im Inhalt.
  *
- * Er besteht aus zwei Teilen. Die Leiste mit „zurück“, Titel und Knöpfen klebt; das Band scrollt darunter weg. So bleibt beim Lesen nur eine flache schwarze Leiste stehen, ganz ohne Skript.
+ * Er besteht aus drei Teilen. Die Leiste mit „zurück“, Titel und Knöpfen klebt; das Band scrollt darunter weg; die runden
+ * Ecken (`kopf-rundung`) sitzen unter dem Band und bleiben beim Scrollen unter der Leiste stehen. So bleibt beim Lesen nur
+ * eine flache schwarze Leiste mit Rundung, ganz ohne Skript.
  *
  * Voll deckend und mit dem Abstand für die Statusleiste in der Leiste selbst (nicht in der Hülle darum): So reicht sie
  * bis an den oberen Rand, iOS 26 erkennt sie als Leiste und führt ihre Farbe unter der Uhr weiter, statt Titel und
@@ -31,10 +33,8 @@ export function MobilKopf({ titel, zurueck, aktion, band }: { titel: string; zur
       {/* -mt-px: Auf manchen Displays bliebe sonst zwischen beiden Teilen eine haarfeine helle Linie */}
       <div className="kopf-dunkel kopf-seite voll-breit relative -mt-px">
         {band ? <div className="kopfband flex items-start gap-2 empty:hidden">{band}</div> : null}
-        {/* Runde Ecken nach unten als schmaler Streifen, damit der Kopf flach bleibt; 1 px überlappend, sonst dieselbe helle Linie */}
-        <div aria-hidden className="absolute inset-x-0 top-[calc(100%-1px)] h-[calc(0.75rem+1px)] rounded-b-md bg-graphit" />
       </div>
-      <div aria-hidden className="h-3" />
+      <div aria-hidden className="kopf-rundung voll-breit" />
     </>
   );
 }

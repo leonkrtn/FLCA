@@ -115,6 +115,7 @@
   --knopf-klein-h: 2.5rem;
   --kopfleiste-h: 3.75rem;
   --kopfband-h: 3.75rem;
+  --kopf-rundung-h: 0.75rem;
   --rand: 1rem;
   --bogen: 1.5rem;
   --leiste-h: 4rem;
@@ -613,6 +614,21 @@
   .kopfleiste {
     height: calc(var(--kopfleiste-h) + env(safe-area-inset-top, 0px));
     padding-top: env(safe-area-inset-top, 0px);
+  }
+  /*
+   * Runde Ecken unter dem Kopf der Apps. Eigener Streifen nach Leiste und Band, damit der Kopf flach bleibt: Er steht
+   * unter dem Band und klebt beim Scrollen unter der Leiste, die Rundung ist also immer da (Wunsch des Betreibers).
+   * 1 px überlappend, sonst bleibt auf manchen Displays eine haarfeine helle Linie.
+   */
+  .kopf-rundung {
+    position: sticky;
+    top: calc(var(--kopfleiste-h) + env(safe-area-inset-top, 0px) - 1px);
+    z-index: 29;
+    height: calc(var(--kopf-rundung-h) + 1px);
+    margin-top: -1px;
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+    background: var(--color-graphit);
+    pointer-events: none;
   }
   /* Der Fokusring läge sonst unter der klebenden Leiste */
   .kopfband .feld:focus {
