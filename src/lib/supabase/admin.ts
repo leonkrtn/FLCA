@@ -24,7 +24,8 @@ function client(): SupabaseClient {
  * Liste oder „nicht gefunden“ (so blieb ein mehrdeutiger Join wochenlang unbemerkt). Wer einen Fehler
  * gezielt in eine eigene Meldung übersetzt (doppeltes Kennzeichen, belegter Termin), nimmt `dbRoh()`.
  *
- * Ausnahme: `.single()` ohne Treffer bleibt `data: null`, damit „nicht gefunden“ weiter so behandelt wird.
+ * Ausnahme: `.single()` ohne Treffer bleibt `data: null`, damit „nicht gefunden“ weiter so behandelt wird; ebenso
+ * das Lesen eines einzelnen Datensatzes mit einer Kennung, die keine UUID ist.
  */
 export function db(): SupabaseClient {
   werfend ??= mitFehlern(client());
@@ -41,7 +42,7 @@ export function dbRoh(): SupabaseClient {
 // ---------------------------------------------------------------------------
 
 type PostgrestFehler = { message: string; code?: string; details?: string | null; hint?: string | null };
-type Kontext = { tabelle?: string; funktion?: string; vorgang?: string };
+type Kontext = { tabelle?: string; funktion?: string; vorgang?: string; /** `.single()`/`.maybeSingle()` */ einer?: boolean };
 
 const MIGRATION = "Wahrscheinlich ist eine Migration aus supabase/migrations noch nicht im SQL-Editor von Supabase ausgeführt.";
 
@@ -114,6 +115,14 @@ function keinTreffer(f: PostgrestFehler): boolean {
   return f.code === "PGRST116" && /\b0 rows\b/.test(`${f.details ?? ""} ${f.message}`);
 }
 
+/**
+ * Ein einzelner Datensatz mit einer Kennung, die keine sein kann (abgeschnittener Link, vertippte Adresse): Den gibt
+ * es nicht. Die Seite zeigt dann „nicht gefunden“ statt der Fehlerseite, und das Fehlerprotokoll bleibt leer.
+ */
+function kaputteKennung(f: PostgrestFehler, k: Kontext): boolean {
+  return Boolean(k.einer) && k.vorgang === "lesen" && f.code === "22P02" && /type uuid/.test(f.message);
+}
+
 const VORGANG: Record<string, string> = { select: "lesen", insert: "anlegen", upsert: "speichern", update: "ändern", delete: "löschen" };
 
 /**
@@ -131,6 +140,7 @@ export function mitFehlern(c: SupabaseClient): SupabaseClient {
             (wert as (a: (v: unknown) => unknown) => Promise<unknown>)
               .call(t, (antwort: unknown) => {
                 const f = (antwort as { error?: PostgrestFehler | null })?.error;
+                if (f && kaputteKennung(f, kontext)) return { ...(antwort as object), data: null, error: null };
                 if (f && !keinTreffer(f)) throw new DbFehler(f, kontext);
                 return antwort;
               })
@@ -139,10 +149,13 @@ export function mitFehlern(c: SupabaseClient): SupabaseClient {
         if (typeof wert !== "function") return wert;
         return (...args: unknown[]) => {
           const ergebnis = (wert as (...a: unknown[]) => unknown).apply(t, args);
-          if (ergebnis === t) return proxy;
+          if (ergebnis === t) {
+            if (name === "single" || name === "maybeSingle") kontext.einer = true;
+            return proxy;
+          }
           if (ergebnis && typeof ergebnis === "object" && typeof (ergebnis as { then?: unknown }).then === "function") {
             const vorgang = typeof name === "string" && VORGANG[name] ? VORGANG[name] : kontext.vorgang;
-            return huelle(ergebnis as object, { ...kontext, vorgang });
+            return huelle(ergebnis as object, { ...kontext, vorgang, ...((name === "single" || name === "maybeSingle") && { einer: true }) });
           }
           return ergebnis;
         };

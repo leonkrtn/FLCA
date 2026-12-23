@@ -6,6 +6,7 @@ import { einstellungen } from "../einstellungen";
 import { ENV } from "../env";
 import { melden } from "../ereignisse";
 import { fehlerMelden } from "../fehler";
+import { kuerzen } from "../forms";
 import { darf, type Rolle } from "../rollen";
 import { eingangAnhang, eingangLaden, type Mail, mailer, standardAbsender, type Versandergebnis } from "../services/email";
 
@@ -313,7 +314,7 @@ export async function versandAblegen(mail: Mail, ergebnis: Versandergebnis): Pro
       richtung: "ausgang",
       ordner: ergebnis.ok ? "gesendet" : "ausgang",
       versand: ergebnis.ok ? null : "fehler",
-      versand_fehler: ergebnis.ok ? null : ergebnis.fehler.slice(0, 500),
+      versand_fehler: ergebnis.ok ? null : kuerzen(ergebnis.fehler, 500),
       resend_id: ergebnis.ok ? (ergebnis.id ?? null) : null,
       gespraech: g.id,
       zugewiesen_an: g.zugewiesen,
@@ -323,7 +324,7 @@ export async function versandAblegen(mail: Mail, ergebnis: Versandergebnis): Pro
       cc: liste(mail.cc),
       bcc: liste(mail.bcc),
       antwort_an: mail.antwortAn ? adresseZerlegen(mail.antwortAn).adresse : null,
-      betreff: mail.betreff.slice(0, 300),
+      betreff: kuerzen(mail.betreff, 300),
       text: mail.text?.trim() || htmlAlsText(mail.html ?? ""),
       html: mail.html ?? null,
       anhaenge,
@@ -705,7 +706,7 @@ export async function entwurfSpeichern(z: Zugang, e: Entwurf): Promise<string> {
     an: e.an,
     cc: e.cc,
     bcc: e.bcc,
-    betreff: e.betreff.slice(0, 300),
+    betreff: kuerzen(e.betreff, 300),
     html,
     text: htmlAlsText(html),
     anhaenge: e.anhaenge,
@@ -797,7 +798,7 @@ export async function versenden(id: string): Promise<"gesendet" | "nicht_faellig
     return "gesendet";
   } catch (fehler) {
     const grund = fehler instanceof Error ? fehler.message : String(fehler);
-    await db().from("mails").update({ versand: "fehler", versand_fehler: grund.slice(0, 500) }).eq("id", m.id);
+    await db().from("mails").update({ versand: "fehler", versand_fehler: kuerzen(grund, 500) }).eq("id", m.id);
     await fehlerMelden(fehler, "Mail senden");
     if (m.gesendet_von) {
       const p = (await personen()).find((x) => x.id === m.gesendet_von);

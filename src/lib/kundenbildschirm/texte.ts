@@ -96,6 +96,7 @@ const DE = {
   fehlerGeraet: "Dieser Bildschirm ist nicht mehr freigeschaltet. Bitte im Büro Bescheid geben.",
   fehlerAllgemein: "Das hat leider nicht geklappt. Bitte versuchen Sie es noch einmal oder fragen Sie im Büro.",
   fehlerAuftrag: "Dieser Auftrag kann nicht mehr unterschrieben werden. Bitte fragen Sie im Büro.",
+  fehlerGeaendert: "Der Auftrag wurde inzwischen geändert. Bitte brechen Sie ab und öffnen Sie ihn neu oder fragen Sie im Büro.",
   fehlerZuViele: "Bitte einen Moment warten und dann noch einmal versuchen.",
 };
 
@@ -186,6 +187,7 @@ const EN: Record<TextSchluessel, string> = {
   fehlerGeraet: "This screen is no longer activated. Please let the office know.",
   fehlerAllgemein: "Sorry, that did not work. Please try again or ask at the office.",
   fehlerAuftrag: "This order can no longer be signed. Please ask at the office.",
+  fehlerGeaendert: "This order has been changed in the meantime. Please cancel and open it again, or ask at the office.",
   fehlerZuViele: "Please wait a moment and try again.",
 };
 

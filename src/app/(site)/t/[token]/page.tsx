@@ -8,6 +8,7 @@ import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { kundenFormulare } from "@/lib/konto/daten";
 import { einstellungen } from "@/lib/einstellungen";
 import { scheinFuerAuftragNoetig } from "@/lib/fahrzeugschein";
+import { auftragFassung } from "@/lib/auftrag";
 import { auftragStand, erteiltText, freigegebenBis } from "@/lib/auftrag-regeln";
 import { datumLangText, euro, euroGenau, telHref, zeit } from "@/lib/format";
 import { berechne, einzelpreisAnzeige, rabattText, zeilenbetrag } from "@/lib/rechnung/berechnung";
@@ -263,7 +264,7 @@ function Auftrag({ t, token, scheinNoetig }: { t: NonNullable<Awaited<ReturnType
         <p className="mt-4">Kostengrenze: Arbeiten bis {euro(freigegebenBis(t)!)} sind freigegeben. Was darüber hinausgeht, besprechen wir vorher mit Ihnen.</p>
       ) : null}
       <div className="mt-6 grid gap-4">
-        {!erteilt && offen && positionen.length ? <AuftragErteilen token={token} name={t.kunde?.name ?? ""} scheinNoetig={scheinNoetig} /> : null}
+        {!erteilt && offen && positionen.length ? <AuftragErteilen token={token} name={t.kunde?.name ?? ""} fassung={auftragFassung(t)} scheinNoetig={scheinNoetig} /> : null}
         <a href={`/t/${token}/auftrag`} className="knopf knopf-rahmen justify-self-start">Auftrag als PDF</a>
       </div>
     </section>

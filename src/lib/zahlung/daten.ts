@@ -201,7 +201,8 @@ async function erstatten(z: Zahlung, grund: string): Promise<boolean> {
     await fehlerMelden(new Error(`Erstattung von ${z.betrag_cent ?? 0} Cent nicht möglich (Zahlung ${z.id}): ${grund}`), "Anzahlung erstatten");
     return false;
   }
-  const ref = await dienst.erstatten(z.zahlung_ref, z.betrag_cent);
+  // Schlüssel je Zahlung: Zwei Absagen zur selben Zeit (Kunde und Büro) erstatten bei Stripe trotzdem nur einmal
+  const ref = await dienst.erstatten(z.zahlung_ref, z.betrag_cent, `erstattung-${z.id}-${z.betrag_cent}`);
   await db().from("zahlungen").update({ status: "erstattet", erstattet_am: new Date().toISOString(), erstattung_ref: ref }).eq("id", z.id).in("status", ["bezahlt", "einbehalten"]);
   if (z.termin_id) await verlauf("termin", z.termin_id, `${euro(z.betrag_cent)} erstattet (${grund})`, null);
   await melden("zahlung.erstattet", { termin_id: z.termin_id, kunde_id: z.kunde_id, betrag_cent: z.betrag_cent });
@@ -218,7 +219,7 @@ async function einbehalten(z: Zahlung, grund: string): Promise<void> {
   let erstattungRef: string | null = null;
   if (zurueck > 0) {
     const dienst = zahlungsdienst();
-    if (dienst && z.zahlung_ref) erstattungRef = await dienst.erstatten(z.zahlung_ref, zurueck);
+    if (dienst && z.zahlung_ref) erstattungRef = await dienst.erstatten(z.zahlung_ref, zurueck, `rest-${z.id}`);
     else await fehlerMelden(new Error(`Erstattung von ${zurueck} Cent nicht möglich (Zahlung ${z.id}): Rest über der Anzahlung`), "Anzahlung erstatten");
   }
   const aenderung = erstattungRef ? { status: "einbehalten", betrag_cent: bleibt, erstattet_am: new Date().toISOString(), erstattung_ref: erstattungRef } : { status: "einbehalten" };

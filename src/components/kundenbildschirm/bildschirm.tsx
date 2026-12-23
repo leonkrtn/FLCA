@@ -558,6 +558,7 @@ function AuftragUnterschreiben({
     <form action={aktion} className="grid gap-6">
       <input type="hidden" name="sprache" value={sprache} />
       <input type="hidden" name="bild" value={bild} />
+      <input type="hidden" name="fassung" value={a.fassung} />
       <dl className="liste">
         <Angabe name={t("termin")} wert={a.termin[sprache]} />
         {a.fahrzeug ? <Angabe name={t("fahrzeug")} wert={a.fahrzeug} /> : null}

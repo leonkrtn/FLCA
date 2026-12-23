@@ -17,12 +17,14 @@ import { abgesichert } from "@/lib/verbindung";
  *   Ohne dieses Häkchen dürften wir 14 Tage lang nicht anfangen; deshalb ist es Pflicht.
  * Die Bestätigung mit Belehrung kommt danach per Mail (auftrag.ts, kundeBestaetigen).
  */
-export function AuftragErteilen({ token, name, scheinNoetig = false }: { token: string; name: string; scheinNoetig?: boolean }) {
+/** `fassung`: Stand des Auftrags, den der Kunde gerade sieht (`auftragFassung`), die Aktion vergleicht ihn. */
+export function AuftragErteilen({ token, name, fassung, scheinNoetig = false }: { token: string; name: string; fassung: string; scheinNoetig?: boolean }) {
   const [zustand, aktion, laeuft] = useActionState(abgesichert(auftragOnlineErteilen.bind(null, token)), LEER);
   useAntwortInsBild(zustand.status === "ok", laeuft, "auftrag");
   if (zustand.status === "ok") return <p className="text-lg font-semibold" role="status">{zustand.meldung}</p>;
   return (
     <form action={aktion} className="grid max-w-xl gap-4">
+      <input type="hidden" name="fassung" value={fassung} />
       <label className="block">
         <span className="label">Ihr Name</span>
         <input name="name" defaultValue={zustand.werte?.name ?? name} required autoComplete="name" className="feld" />

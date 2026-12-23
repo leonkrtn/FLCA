@@ -18,7 +18,9 @@ const ANZEIGEN = 300;
 
 export default async function RechnungsListe({ searchParams }: { searchParams: Promise<{ status?: string; q?: string }> }) {
   await benutzerMitRecht("rechnungen");
-  const { status = "alle", q = "" } = await searchParams;
+  const { status: wahl = "", q = "" } = await searchParams;
+  // Ein unbekannter Stand in der Adresse zeigt alle; die Datenbank nähme ihn nicht an
+  const status = ["entwurf", "gestellt", "bezahlt", "storniert"].includes(wahl) ? wahl : "alle";
   const suche = q.trim();
   const abfrage = (felder: string) => {
     const a = (suche ? db().rpc("rechnungen_suchen", { suche }) : db().from("rechnungen")).select(felder);

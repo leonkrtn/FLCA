@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { euroGenau, zahlAusText } from "../format";
-import { alsNetto, berechne, einzelpreisAnzeige, nettoAusBrutto, nettoAusBruttoPreis, rohertrag, vorzeichenWechseln } from "./berechnung";
+import { alsNetto, berechne, einzelpreisAnzeige, nettoAusBrutto, nettoAusBruttoPreis, rabattZuHoch, rohertrag, vorzeichenWechseln } from "./berechnung";
 
 describe("nettoAusBrutto", () => {
   it("40 € Radwechsel", () => expect(nettoAusBrutto(4000, 19)).toEqual({ netto: 3361, steuer: 639 }));
@@ -120,5 +120,19 @@ describe("Zahlen aus Eingaben", () => {
     expect(zahlAusText("40 €")).toBe(40);
     expect(zahlAusText("")).toBeNull();
     expect(zahlAusText("abc")).toBeNull();
+  });
+});
+
+describe("rabattZuHoch", () => {
+  const arbeit = { text: "Arbeit", menge: 1, einheit: "Std", einzel_netto_cent: 1000, mwst_satz: 19 };
+  const rabatt = (r: { prozent?: number; betrag_cent?: number }) => ({ text: "Rabatt", menge: 1, einheit: "", einzel_netto_cent: 0, mwst_satz: 19, rabatt: r });
+  it("meldet nur einen Rabatt über der Summe", () => {
+    expect(rabattZuHoch([arbeit, rabatt({ betrag_cent: 5000 })])).toBe(true);
+    expect(rabattZuHoch([arbeit, rabatt({ betrag_cent: 1000 })])).toBe(false);
+    expect(rabattZuHoch([arbeit, rabatt({ prozent: 100 })])).toBe(false);
+  });
+  it("lässt eine Gutschrift mit negativen Preisen zu", () => {
+    expect(rabattZuHoch([{ ...arbeit, einzel_netto_cent: -1000 }])).toBe(false);
+    expect(rabattZuHoch([{ ...arbeit, einzel_netto_cent: -1000 }, rabatt({ prozent: 10 })])).toBe(false);
   });
 });

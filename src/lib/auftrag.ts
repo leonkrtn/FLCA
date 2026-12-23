@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { after } from "next/server";
 import { type Annahme, annahmeZeilen, auftragStand, bruttoVon, type ErteiltWie, erteiltText, freigabeText, freigegebenBis, grenzeText, positionenAusLeistungen, ueberKostengrenze } from "./auftrag-regeln";
 import { einstellungen } from "./einstellungen";
@@ -270,6 +271,17 @@ export async function auftragErteilen(
     ]);
   });
 }
+
+/**
+ * Kennung dessen, was der Kunde auf seiner Terminseite vor sich hat: Arbeiten, Preise, Kostengrenze. Ändert das Büro
+ * den Auftrag, während die Seite offen ist, darf der Klick auf „Zahlungspflichtig beauftragen“ nicht den neuen Preis
+ * erteilen, den der Kunde nie gesehen hat (§ 312j Abs. 2 BGB).
+ */
+export const auftragFassung = (t: Pick<Termin, "auftrag_positionen" | "auftrag_summe_brutto_cent" | "auftrag_kostengrenze_cent" | "auftrag_beschreibung">) =>
+  createHash("sha256")
+    .update(JSON.stringify([t.auftrag_positionen ?? [], t.auftrag_summe_brutto_cent ?? 0, t.auftrag_kostengrenze_cent ?? null, t.auftrag_beschreibung ?? ""]))
+    .digest("hex")
+    .slice(0, 20);
 
 /** Versehentlich erteilt (falsche Unterschrift, falscher Termin): zurück auf „nicht erteilt“. */
 export async function erteilungZuruecknehmen(terminId: string, vonBenutzer: string): Promise<void> {

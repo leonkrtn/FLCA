@@ -44,6 +44,9 @@ function neu() {
   revalidatePath("/app", "layout");
 }
 
+/** Elternzeit und lange Krankheit passen hinein; länger ist es ein Tippfehler im Jahr. */
+const ABWESENHEIT_MAX_TAGE = 1100;
+
 /** Kürzer lässt Supabase nicht zu; das Startpasswort gilt ohnehin nur bis zur ersten Anmeldung. */
 const STARTPASSWORT_MIN = 8;
 
@@ -456,6 +459,10 @@ export async function abwesenheitMelden(fuer: string | null, _v: Ergebnis, fd: F
     const von = text(fd, "von", 10);
     const bis = text(fd, "bis", 10) || von;
     if (!istDatum(von) || !istDatum(bis) || bis < von) return { status: "fehler", meldung: "Bitte einen gültigen Zeitraum angeben." };
+    // Vertipptes Jahr: Krank gilt sofort und gäbe sonst alle Termine auf Jahre hinaus an Kollegen
+    if (bis > plusTage(von, ABWESENHEIT_MAX_TAGE) || von < plusTage(berlinDatum(), -ABWESENHEIT_MAX_TAGE) || von > plusTage(berlinDatum(), 2 * ABWESENHEIT_MAX_TAGE)) {
+      return { status: "fehler", meldung: "Bitte das Jahr prüfen: Der Zeitraum ist zu lang oder liegt zu weit weg." };
+    }
     const vonZeit = text(fd, "von_zeit", 5);
     const bisZeit = text(fd, "bis_zeit", 5);
     const stunden = Boolean(vonZeit || bisZeit);
@@ -587,6 +594,12 @@ export async function stempeln(_v: Ergebnis, fd: FormData): Promise<Ergebnis> {
     if (!b.zeiterfassung) return { status: "fehler", meldung: "Für Sie ist keine Zeiterfassung eingeschaltet." };
     const { data: offen } = await db().from("zeiteintraege").select("*").eq("profil_id", b.id).is("ende", null).maybeSingle();
     const bestaetigt = text(fd, "bestaetigt", 5) === "ja";
+    // Was der Knopf sagte: Auf einer veralteten Seite (anderes Gerät, zweiter Tipp) stempelte „Einstempeln“ sonst aus.
+    const will = text(fd, "will", 5);
+    if ((will === "kommt" && offen) || (will === "geht" && !offen && !bestaetigt)) {
+      neu();
+      return { status: "fehler", meldung: offen ? "Du bist schon eingestempelt." : "Du bist schon ausgestempelt." };
+    }
     const name = b.name || b.email;
     if (offen) {
       const ort = await ortLesen(fd, "geht");
@@ -637,11 +650,16 @@ export async function stempeln(_v: Ergebnis, fd: FormData): Promise<Ergebnis> {
 }
 
 /** Pause beginnen oder beenden (nur eingestempelt). */
-export async function pauseUmschalten(_v: Ergebnis): Promise<Ergebnis> {
-  return sicher(null, async () => {
+export async function pauseUmschalten(_v: Ergebnis, fd: FormData): Promise<Ergebnis> {
+  return sicher(fd, async () => {
     const b = await benutzerMitRecht("werkstatt");
     const { data: offen } = await db().from("zeiteintraege").select("*").eq("profil_id", b.id).is("ende", null).maybeSingle();
     if (!offen) return { status: "fehler", meldung: "Erst einstempeln." };
+    const will = text(fd, "will", 6);
+    if ((will === "pause" && offen.pause_seit) || (will === "weiter" && !offen.pause_seit)) {
+      neu();
+      return { status: "fehler", meldung: offen.pause_seit ? "Die Pause läuft schon." : "Die Pause ist schon beendet." };
+    }
     const jetzt = new Date();
     if (offen.pause_seit) {
       await db().from("zeiteintraege").update({ pause_minuten: (offen.pause_minuten ?? 0) + pausenMinuten(offen.pause_seit, jetzt), pause_seit: null }).eq("id", offen.id);

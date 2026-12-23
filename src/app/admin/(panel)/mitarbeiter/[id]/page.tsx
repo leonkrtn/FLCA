@@ -54,7 +54,7 @@ export default async function Person({ params, searchParams }: { params: Promise
   const { id } = await params;
   const sp = await searchParams;
   const vorgabeDatum = istDatum(sp.datum) ? sp.datum : "";
-  const monat = sp.monat && /^\d{4}-\d{2}$/.test(sp.monat) ? sp.monat : berlinDatum().slice(0, 7);
+  const monat = sp.monat && /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.monat) ? sp.monat : berlinDatum().slice(0, 7);
   const heute = berlinDatum();
   const jahr = heute.slice(0, 4);
   // Keine ID (z. B. „/admin/mitarbeiter/antrag“ ohne Antrag): Seite fehlt, statt die Datenbank mit Unsinn zu fragen.
