@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Absenden } from "@/components/admin/formular";
 import { AuswahlFeld } from "@/components/auswahl-feld";
+import { Unten } from "@/components/icons";
 import { useAntwortInsBild } from "@/components/site/ins-bild";
 import { ScheinUpload } from "@/components/site/schein-upload";
 import {
@@ -276,9 +277,25 @@ function AngabenFeld({
   );
 }
 
+const SCHEIN_FELDER = [
+  "hsn",
+  "tsn",
+  "fin",
+  "erstzulassung",
+  "hu_faellig",
+  "leistung_kw",
+  "hubraum_ccm",
+  "kraftstoff",
+  "motorcode",
+  "reifengroesse",
+  "km_stand",
+  "schein",
+];
+
 /**
- * Neues Auto mit allen Angaben vom Fahrzeugschein (Wunsch des Betreibers), beschriftet mit den Feldnummern, die auf dem
- * Schein stehen. Nur das Kennzeichen ist Pflicht; wer nicht tippen will, schickt ein Foto und das Büro trägt es ein.
+ * Neues Auto: Zu sehen sind nur Kennzeichen, Marke und Modell. Alles vom Fahrzeugschein ist freiwillig und zugeklappt,
+ * damit das lange Formular niemanden überfordert (Wunsch des Betreibers); beschriftet mit den Feldnummern, die auf dem
+ * Schein stehen. Wer nicht tippen will, schickt dort ein Foto und das Büro trägt es ein.
  */
 export function FahrzeugAnlegen() {
   const [offen, setOffen] = useState(false);
@@ -327,6 +344,11 @@ export function FahrzeugAnlegen() {
       {...extra}
     />
   );
+  // Nach einem Eingabefehler baut sich das Formular neu auf: Was unter der Klappe schon eingetragen ist oder nicht
+  // stimmt, muss dann zu sehen sein
+  const scheinOffen = SCHEIN_FELDER.some(
+    (k) => zustand.fehler?.[k] || zustand.werte?.[k],
+  );
   // Schlüsselnummern sind keine Wörter: Autokorrektur würde sie verändern
   const nummer = {
     autoCapitalize: "characters",
@@ -345,86 +367,98 @@ export function FahrzeugAnlegen() {
       <div className="grid gap-4">
         {feld("kennzeichen", "Kennzeichen", { ...nummer, required: true })}
         <div className="grid grid-cols-2 gap-3">
-          {feld("marke", "Marke (D.1)", { placeholder: "z. B. VW" })}
-          {feld("modell", "Modell (D.3)", { placeholder: "z. B. Golf 7" })}
+          {feld("marke", "Marke", { placeholder: "z. B. VW" })}
+          {feld("modell", "Modell", { placeholder: "z. B. Golf 7" })}
         </div>
       </div>
-      <fieldset className="grid gap-4">
-        <legend className="schmal mb-1 text-xl">
-          Angaben vom Fahrzeugschein
-        </legend>
-        <p className="text-sm text-grau">
-          Freiwillig. In Klammern steht das Feld auf dem Schein (Teil I). Was
-          Sie nicht finden, lassen Sie einfach frei.
-        </p>
-        <div className="grid grid-cols-2 gap-3">
-          {feld("hsn", "HSN (2.1)", {
-            ...nummer,
-            inputMode: "numeric",
-            placeholder: "z. B. 0603",
-          })}
-          {feld("tsn", "TSN (2.2)", { ...nummer, placeholder: "z. B. BGU" })}
-        </div>
-        {feld("fin", "FIN (E)", { ...nummer, placeholder: "17 Zeichen" })}
-        <div className="grid grid-cols-2 gap-3">
-          {feld("erstzulassung", "Erstzulassung (B)", {
-            placeholder: "TT.MM.JJJJ",
-          })}
-          {feld("hu_faellig", "Nächste HU", { placeholder: "MM/JJJJ" })}
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          {feld("leistung_kw", "Leistung in kW (P.2)", {
-            inputMode: "numeric",
-            placeholder: "z. B. 110",
-          })}
-          {feld("hubraum_ccm", "Hubraum in cm³ (P.1)", {
-            inputMode: "numeric",
-            placeholder: "z. B. 1968",
-          })}
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label htmlFor="neu-kraftstoff" className="label">
-              Kraftstoff (P.3)
-            </label>
-            <AuswahlFeld
-              id="neu-kraftstoff"
-              name="kraftstoff"
-              defaultValue={zustand.werte?.kraftstoff ?? ""}
-              className="feld"
-            >
-              {KRAFTSTOFFE.map(([w, t]) => (
-                <option key={w} value={w}>
-                  {t}
-                </option>
-              ))}
-            </AuswahlFeld>
+      <details
+        open={scheinOffen}
+        className="group rounded-lg bg-boden"
+      >
+        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+          <span className="min-w-0">
+            <span className="block font-semibold">
+              Angaben vom Fahrzeugschein
+            </span>
+            <span className="block text-sm text-grau">
+              Optional: selbst eintragen oder Foto
+            </span>
+          </span>
+          <Unten className="size-5 shrink-0 text-grau transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="grid gap-4 px-4 pb-4 pt-1">
+          <p className="text-sm text-grau">
+            In Klammern steht das Feld auf dem Schein (Teil I). Was Sie nicht
+            finden, lassen Sie einfach frei.
+          </p>
+          <div className="grid grid-cols-2 gap-3">
+            {feld("hsn", "HSN (2.1)", {
+              ...nummer,
+              inputMode: "numeric",
+              placeholder: "z. B. 0603",
+            })}
+            {feld("tsn", "TSN (2.2)", { ...nummer, placeholder: "z. B. BGU" })}
           </div>
-          {feld("motorcode", "Motorkennung", {
-            ...nummer,
-            maxLength: 12,
-            placeholder: "z. B. CAYC",
-          })}
+          {feld("fin", "FIN (E)", { ...nummer, placeholder: "17 Zeichen" })}
+          <div className="grid grid-cols-2 gap-3">
+            {feld("erstzulassung", "Erstzulassung (B)", {
+              placeholder: "TT.MM.JJJJ",
+            })}
+            {feld("hu_faellig", "Nächste HU", { placeholder: "MM/JJJJ" })}
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {feld("leistung_kw", "Leistung in kW (P.2)", {
+              inputMode: "numeric",
+              placeholder: "z. B. 110",
+            })}
+            {feld("hubraum_ccm", "Hubraum in cm³ (P.1)", {
+              inputMode: "numeric",
+              placeholder: "z. B. 1968",
+            })}
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="neu-kraftstoff" className="label">
+                Kraftstoff (P.3)
+              </label>
+              <AuswahlFeld
+                id="neu-kraftstoff"
+                name="kraftstoff"
+                defaultValue={zustand.werte?.kraftstoff ?? ""}
+                className="feld"
+              >
+                {KRAFTSTOFFE.map(([w, t]) => (
+                  <option key={w} value={w}>
+                    {t}
+                  </option>
+                ))}
+              </AuswahlFeld>
+            </div>
+            {feld("motorcode", "Motorkennung", {
+              ...nummer,
+              maxLength: 12,
+              placeholder: "z. B. CAYC",
+            })}
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {feld("reifengroesse", "Reifen (15.1)", {
+              placeholder: "205/55 R16 91V",
+            })}
+            {feld("km_stand", "Kilometerstand", {
+              inputMode: "numeric",
+              placeholder: "z. B. 85000",
+            })}
+          </div>
+          <div className="pt-2">
+            <ScheinUpload
+              pflicht={false}
+              fehler={zustand.fehler?.schein}
+              vorher={zustand.werte?.schein}
+              id="schein-neu"
+            />
+          </div>
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          {feld("reifengroesse", "Reifen (15.1)", {
-            placeholder: "205/55 R16 91V",
-          })}
-          {feld("km_stand", "Kilometerstand", {
-            inputMode: "numeric",
-            placeholder: "z. B. 85000",
-          })}
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend className="schmal mb-1 text-xl">Oder ein Foto schicken</legend>
-        <ScheinUpload
-          pflicht={false}
-          fehler={zustand.fehler?.schein}
-          vorher={zustand.werte?.schein}
-          id="schein-neu"
-        />
-      </fieldset>
+      </details>
       <div className="knopfreihe">
         <button type="submit" disabled={laeuft} className="knopf knopf-rot">
           {laeuft ? "Wird gespeichert …" : "Auto speichern"}
