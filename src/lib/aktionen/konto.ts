@@ -8,7 +8,7 @@ import { mailTexte } from "../email/texte";
 import { mail } from "../email/vorlagen";
 import { ENV } from "../env";
 import { fehlerMelden } from "../fehler";
-import { fehlendeAngaben, huMonat } from "../fahrzeug-daten";
+import { angabenVomKunden, fehlendeAngaben, huMonat, nurFehlendes } from "../fahrzeug-daten";
 import { scheinAblegen, scheinImEingang } from "../fahrzeugschein";
 import { datumLangText, kennzeichen as kennzeichenFormat, zahlAusText, zeit } from "../format";
 import { type Ergebnis, istEmail, istTelefon, text, werteAus } from "../forms";
@@ -27,6 +27,8 @@ import { istDatum } from "../zeit";
  * und prüfen zuerst das Konto (`kontoPflicht`): Was ein Kunde ändert, muss ihm gehören.
  */
 
+/** Feldlängen wie im Formular des Büros; bei den Nummern etwas mehr, weil sie mit Leerzeichen abgetippt werden */
+const ANGABEN_LAENGE: Record<string, number> = { marke: 60, modell: 60, fin: 30, motorcode: 12, erstzulassung: 20, hu_faellig: 10 };
 const schonGesendet = (email: string): Ergebnis => ({ status: "ok", daten: { email } });
 
 /** Schritt 1: Code per Mail. Legt ein neues Konto an, wenn es die Adresse noch nicht gibt. */
@@ -171,29 +173,44 @@ export async function kontoDatenSpeichern(_v: Ergebnis, fd: FormData): Promise<E
   );
 }
 
-/** Neues Fahrzeug im Konto, gleich mit Fahrzeugschein (Daten trägt das Büro ab). */
+/**
+ * Neues Fahrzeug im Konto. Der Kunde kann alles vom Fahrzeugschein gleich selbst eintragen (Wunsch des Betreibers) oder
+ * nur ein Foto schicken, dann trägt das Büro die Daten ab.
+ */
 export async function kontoFahrzeugAnlegen(_v: Ergebnis, fd: FormData): Promise<Ergebnis> {
   return sicher(
     fd,
     async (): Promise<Ergebnis> => {
       const k = await kontoPflicht();
-      if ((await imLimit("konto")) !== "ok") return { status: "fehler", meldung: "Zu viele Versuche. Bitte später noch einmal." };
+      if ((await imLimit("konto")) !== "ok") return { status: "fehler", meldung: "Zu viele Versuche. Bitte später noch einmal.", werte: werteAus(fd) };
       const kz = kennzeichenFormat(text(fd, "kennzeichen", 16));
-      const markeModell = text(fd, "fahrzeug", 120);
       const schein = text(fd, "schein", 80);
-      if (!kz || !/\d/.test(kz)) return { status: "fehler", fehler: { kennzeichen: "Bitte das Kennzeichen angeben, z. B. OF-AB 123." }, werte: werteAus(fd) };
-      if (schein && !(await scheinImEingang(schein))) return { status: "fehler", fehler: { schein: "Der Fahrzeugschein ist nicht angekommen. Bitte noch einmal hochladen." }, werte: werteAus(fd) };
+      const { daten, fehler } = angabenVomKunden((feld) => text(fd, feld, ANGABEN_LAENGE[feld] ?? 40));
+      if (!kz || !/\d/.test(kz)) fehler.kennzeichen = "Bitte das Kennzeichen angeben, z. B. OF-AB 123.";
+      if (schein && !(await scheinImEingang(schein))) fehler.schein = "Der Fahrzeugschein ist nicht angekommen. Bitte noch einmal hochladen.";
+      if (Object.keys(fehler).length) return { status: "fehler", meldung: "Bitte die markierten Felder prüfen.", fehler, werte: werteAus(fd) };
+      const vergeben: Ergebnis = { status: "fehler", meldung: "Dieses Kennzeichen ist bei uns schon eingetragen. Bitte rufen Sie uns kurz an.", werte: werteAus(fd) };
       const norm = kz.replace(/[^A-ZÄÖÜ0-9]/g, "");
-      const { data: da } = await db().from("fahrzeuge").select("id, kunde_id").eq("kennzeichen_norm", norm).maybeSingle();
+      const { data: da } = await db().from("fahrzeuge").select("*").eq("kennzeichen_norm", norm).maybeSingle();
       // Ein Kennzeichen eines anderen Kunden übernimmt das Konto nicht still: das klärt das Büro.
-      if (da && da.kunde_id !== k.kunde.id) return { status: "fehler", meldung: "Dieses Kennzeichen ist bei uns schon eingetragen. Bitte rufen Sie uns kurz an.", werte: werteAus(fd) };
-      const id =
-        (da?.id as string | undefined) ??
-        ((await db().from("fahrzeuge").insert({ kennzeichen: kz, kunde_id: k.kunde.id, marke_modell: markeModell }).select("id").single()).data!.id as string);
+      if (da && da.kunde_id !== k.kunde.id) return vergeben;
+      const ergaenzt = da ? nurFehlendes(da, daten) : daten;
+      let id: string;
+      if (da) {
+        id = da.id as string;
+        if (Object.keys(ergaenzt).length) await db().from("fahrzeuge").update(ergaenzt).eq("id", id).eq("kunde_id", k.kunde.id);
+      } else {
+        const { data: neu, error } = await dbRoh().from("fahrzeuge").insert({ ...daten, kennzeichen: kz, kunde_id: k.kunde.id }).select("id").single();
+        // Zwischen Nachsehen und Anlegen kann dasselbe Kennzeichen dazugekommen sein
+        if (error?.code === "23505") return vergeben;
+        if (error) throw new DbFehler(error, { tabelle: "fahrzeuge" });
+        id = neu.id as string;
+      }
       if (schein) await scheinAblegen(id, schein, "konto");
-      await melden("fahrzeug.angelegt", { kunde_id: k.kunde.id, fahrzeug_id: id });
+      await melden(da ? "fahrzeug.geaendert" : "fahrzeug.angelegt", { kunde_id: k.kunde.id, fahrzeug_id: id });
       revalidatePath("/konto/fahrzeuge");
-      return { status: "ok", meldung: schein ? "Fahrzeug angelegt. Wir übernehmen die Angaben aus dem Fahrzeugschein." : "Fahrzeug angelegt." };
+      const was = da ? "Dieses Auto war schon angelegt, fehlende Angaben haben wir ergänzt." : "Auto angelegt.";
+      return { status: "ok", meldung: schein && fehlendeAngaben({ ...da, ...ergaenzt }).length ? `${was} Den Rest übernehmen wir aus dem Fahrzeugschein.` : was };
     },
     true,
   );
@@ -201,7 +218,7 @@ export async function kontoFahrzeugAnlegen(_v: Ergebnis, fd: FormData): Promise<
 
 /**
  * Angaben eines eigenen Fahrzeugs ändern (Kennzeichen, Marke, Modell, Erstzulassung, HU, Reifen, Kilometer).
- * FIN, HSN, TSN und Motorkennbuchstaben bleiben dem Büro vorbehalten: Sie kommen vom Fahrzeugschein, und nach
+ * FIN, HSN, TSN und Motorkennbuchstaben trägt der Kunde nur beim Anlegen ein; danach ändert sie nur das Büro, denn nach
  * ihnen werden Teile bestellt.
  */
 export async function kontoFahrzeugSpeichern(fahrzeugId: string, _v: Ergebnis, fd: FormData): Promise<Ergebnis> {

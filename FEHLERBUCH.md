@@ -18,6 +18,21 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-23 · Hochgeladener Fahrzeugschein war nach einem Eingabefehler weg
+
+- **Stand:** behoben
+- **Wo:** `src/components/site/schein-upload.tsx`, benutzt in `/termin` und im Kundenkonto („Auto hinzufügen“)
+- **Was man sah:** (beim Umbau bemerkt) Foto hochgeladen, dann zum Beispiel ein falsches Kennzeichen abgeschickt: Die Texte
+  standen noch da, das Foto fehlte ohne Hinweis. In der Terminanfrage kam danach „Bitte ein Foto … hochladen“, im
+  Konto wurde das Auto ohne Schein angelegt.
+- **Ursache:** Die Formulare bauen sich nach jedem Absenden neu auf (`key={zustand.versuch}`) und füllen sich aus
+  `zustand.werte`. `ScheinUpload` merkte sich die Datei nur im eigenen Zustand, der dabei verloren geht.
+- **Behebung:** `vorher` gibt den schon hochgeladenen Pfad aus `zustand.werte` zurück; der Server prüft ihn wie zuvor.
+- **Muster:** Baustein mit eigenem `useState` in einem Formular mit `key={zustand.versuch}`, der seinen Wert nicht aus
+  `zustand.werte` wieder aufnimmt.
+- **Weitere Stellen:** Bewerbung nicht betroffen (die Datei steht dort außerhalb des Formulars). Kostenvoranschlag und
+  „Fahrzeugschein senden“ haben keinen `key` und behalten das Foto.
+
 ### 2026-12-23 · Handy-Apps: Jeder Seitenwechsel dauert mindestens eine Drittelsekunde
 
 - **Stand:** behoben

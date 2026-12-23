@@ -3,7 +3,7 @@ import { Angaben } from "@/components/admin/ui";
 import { Gruppe, Zeile } from "@/components/mobil/teile";
 import { FahrzeugAngaben, FahrzeugAnlegen, ScheinNachreichen } from "@/components/site/konto-aktionen";
 import { KontoKarte, KontoLeer } from "@/components/site/konto-ui";
-import { huText } from "@/lib/fahrzeug-daten";
+import { huText, KRAFTSTOFFE } from "@/lib/fahrzeug-daten";
 import { datum } from "@/lib/format";
 import { kontoFahrzeuge, kontoTermine } from "@/lib/konto/daten";
 import { kontoPflicht } from "@/lib/konto/sitzung";
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Autos" };
 
 /**
  * Fahrzeuge des Kontos. Kennzeichen, Marke, Modell, HU, Reifen und Kilometer ändert der Kunde selbst („Bearbeiten“);
- * FIN, Schlüsselnummern und Motor trägt nur das Büro vom Fahrzeugschein ab. Darunter, was an dem Auto schon gemacht wurde.
+ * FIN, Schlüsselnummern und Motor trägt er nur beim Anlegen ein, danach ändert sie das Büro. Darunter, was an dem Auto schon gemacht wurde.
  */
 export default async function KontoFahrzeuge() {
   const k = await kontoPflicht();
@@ -67,6 +67,9 @@ export default async function KontoFahrzeuge() {
                     ["FIN", f.fin],
                     ["HSN / TSN", f.hsn || f.tsn ? `${f.hsn || "–"} / ${f.tsn || "–"}` : ""],
                     ["Motor", f.motorcode],
+                    ["Leistung", f.leistung_kw ? `${f.leistung_kw} kW` : ""],
+                    ["Hubraum", f.hubraum_ccm ? `${f.hubraum_ccm.toLocaleString("de-DE")} cm³` : ""],
+                    ["Kraftstoff", f.kraftstoff ? KRAFTSTOFFE.find(([k]) => k === f.kraftstoff)?.[1] : ""],
                   ]}
                 />
                 {gemacht.length ? (
