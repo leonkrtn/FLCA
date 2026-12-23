@@ -20,7 +20,7 @@ export default async function Neu({ searchParams }: { searchParams: Promise<{ pa
   }
   return (
     <>
-      <Kopf titel="Eingangsrechnung erfassen" zurueck={{ href: "/admin/eingangsrechnungen", text: "Eingangsrechnungen" }} />
+      <Kopf titel="Rechnung erfassen" zurueck={{ href: "/admin/eingangsrechnungen", text: "Eingangsrechnungen" }} />
       <Abschnitt>
         <ErFormular
           partner={partner.filter((p) => p.aktiv)}

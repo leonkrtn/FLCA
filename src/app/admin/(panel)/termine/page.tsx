@@ -1,3 +1,4 @@
+import { Suchfeld } from "@/components/admin/suchfeld";
 import Link from "@/components/ort-link";
 import { Kopf, Leer, Marke, Reiter, Tabelle } from "@/components/admin/ui";
 import { AUFTRAG_STAND_TEXT, AUFTRAG_STAND_TON, auftragStand } from "@/lib/auftrag-regeln";
@@ -40,18 +41,13 @@ export default async function TerminListe({ searchParams }: { searchParams: Prom
     <>
       <Kopf titel="Termine">
         <Link href="/admin/auftraege/neu" className="knopf knopf-rahmen">Neuer Auftrag</Link>
-        <Link href="/admin/termine/neu" className="knopf knopf-dunkel">Termin eintragen</Link>
+        <Link href="/admin/termine/neu" className="knopf knopf-rot">Termin eintragen</Link>
       </Kopf>
       <Reiter
         aktiv={`/admin/termine?ansicht=${ansicht}`}
-        eintraege={Object.entries(ANSICHTEN).map(([k, t]) => ({ href: `/admin/termine?ansicht=${k}`, text: t, anzahl: k === "anfragen" ? (anfragen ?? 0) : undefined }))}
-      />
-      <form className="mb-4 max-w-sm">
-        <input type="hidden" name="ansicht" value={ansicht} />
-        <input name="q" defaultValue={q} placeholder="Suche: Name, Kennzeichen, Telefon, Nr." className="feld" aria-label="Suche" />
-      </form>
+        eintraege={Object.entries(ANSICHTEN).map(([k, t]) => ({ href: `/admin/termine?ansicht=${k}`, text: t, anzahl: k === "anfragen" ? (anfragen ?? 0) : undefined }))} rechts={<Suchfeld wert={q} text="Name, Kennzeichen, Telefon, Nr." versteckt={{ ansicht }} />} />
       {termine.length ? (
-        <div className="bg-weiss p-4 md:p-6">
+        <div className="kasten karte bg-weiss p-4 md:p-5">
           <Tabelle liste kopf={["Wann", "Leistung", "Kunde", "Kennzeichen", "Status", "Auftrag", "Mitarbeiter"]}>
             {termine.map((t) => (
               <tr key={t.id} className="hover:bg-papier">

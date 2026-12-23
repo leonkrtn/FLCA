@@ -1,12 +1,13 @@
+import { Aktionen } from "@/components/mobil/aktionen";
 import { notFound } from "next/navigation";
 import { Abschliessen, Checkliste, KommentarFormular, PunkteErgaenzen } from "@/components/ablauf";
 import { ScanEinlesen } from "@/components/mobil/ablauf-scan";
 import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { Klappe } from "@/components/mobil/klappe";
-import { Karte, MobilKopf } from "@/components/mobil/teile";
-import { Absenden, Formular, Senden } from "@/components/admin/formular";
+import { Gruppe, Inhalt, Karte, MobilKopf } from "@/components/mobil/teile";
+import { Formular, Senden } from "@/components/admin/formular";
 import { Auswahl, Feld, Textfeld } from "@/components/admin/ui";
-import { kommentareLaden, personName, planLaden, planNummer, punktAnsicht, punkteLaden, scansLaden } from "@/lib/ablauf/daten";
+import { kommentareLaden, personName, planLaden, punktAnsicht, punkteLaden, scansLaden } from "@/lib/ablauf/daten";
 import { ablaufLoeschen, ablaufOeffnen, ablaufSpeichern } from "@/lib/aktionen/ablauf";
 import { benutzerMitRecht } from "@/lib/auth";
 import { datumKurzText, datumZeit, zeit } from "@/lib/format";
@@ -35,8 +36,29 @@ export default async function AppAblaufplan({ params }: { params: Promise<{ id: 
 
   return (
     <>
-      <MobilKopf titel={p.titel} unter={`${planNummer(p)} · ${punkte.length - offen} von ${punkte.length} erledigt`} zurueck={t ? `/app/termine/${t.id}` : "/app/ablaufplaene"} />
-      <div className="grid gap-2 p-2">
+      <MobilKopf titel={p.titel} zurueck={t ? `/app/termine/${t.id}` : "/app/ablaufplaene"}
+        aktion={
+          <Aktionen
+            mehr={
+              <>
+                <DateiKnopf art="datei" href={`/admin/ablaufplaene/${p.id}/pdf`} className="knopf">
+                  Blatt zum Ausfüllen drucken
+                </DateiKnopf>
+                {p.erledigt_am ? (
+                  <Formular aktion={ablaufOeffnen.bind(null, p.id)}>
+                    <Senden art="rahmen" vorab="Wieder offen">Wieder öffnen</Senden>
+                  </Formular>
+                ) : null}
+                <Formular aktion={ablaufLoeschen.bind(null, p.id)} bestaetigen="Ablaufplan mit allen Haken, Fotos, Kommentaren und Scans löschen?">
+                  <Senden art="gefahr">Ablaufplan löschen</Senden>
+                </Formular>
+              </>
+            }
+          />
+        }
+      />
+      <Inhalt>
+        <div className="grid gap-2">
         <Karte href={t ? `/app/termine/${t.id}` : undefined}>
           {t ? (
             <>
@@ -55,31 +77,32 @@ export default async function AppAblaufplan({ params }: { params: Promise<{ id: 
           </Karte>
         ) : null}
         {p.erledigt_am ? (
-          <p className="bg-kreide px-4 py-3 font-semibold">
+          <p className="hinweis hinweis-ok">
             Abgeschlossen {datumZeit(p.erledigt_am)}
             {p.abschluss?.name ? ` von ${p.abschluss.name}` : ""}
           </p>
         ) : null}
 
-        <h2 className="px-2 pt-4 font-semibold">Blatt einscannen</h2>
-        <Karte>
-          <ScanEinlesen planId={p.id} />
-          <DateiKnopf art="datei" href={`/admin/ablaufplaene/${p.id}/pdf`} className="mt-3 inline-block py-2 text-sm text-grau underline">
-            Blatt zum Ausfüllen drucken
-          </DateiKnopf>
-        </Karte>
+        </div>
 
-        <h2 className="px-2 pt-4 font-semibold">Punkte</h2>
-        <Karte>
-          <Checkliste punkte={punkte.map((x) => punktAnsicht(x, b.id))} aendern buero />
-        </Karte>
-        <Karte>
-          <PunkteErgaenzen planId={p.id} buero />
-        </Karte>
+        <Gruppe titel="Punkte" rechts={<span className="zahlen">{punkte.length - offen} von {punkte.length} erledigt</span>}>
+          <Karte>
+            <Checkliste punkte={punkte.map((x) => punktAnsicht(x, b.id))} aendern buero />
+          </Karte>
+          <div className="mt-2 grid gap-2">
+            {!p.erledigt_am ? <Abschliessen planId={p.id} offen={offen} /> : null}
+            <Klappe id="punkte-neu" titel="Punkte hinzufügen">
+              <PunkteErgaenzen planId={p.id} buero />
+            </Klappe>
+            <Klappe id="einscannen" titel="Ausgefülltes Blatt einscannen">
+              <ScanEinlesen planId={p.id} />
+            </Klappe>
+          </div>
+        </Gruppe>
 
         {scans.length ? (
-          <>
-            <h2 className="px-2 pt-4 font-semibold">Eingescannte Blätter</h2>
+          <Gruppe titel="Eingescannte Blätter">
+            <div className="grid gap-2">
             {scans.map((s) => {
               const haken = Object.values((s.ergebnis.haken ?? {}) as Record<string, boolean>).filter(Boolean).length;
               return (
@@ -110,27 +133,28 @@ export default async function AppAblaufplan({ params }: { params: Promise<{ id: 
                 </Karte>
               );
             })}
-          </>
+            </div>
+          </Gruppe>
         ) : null}
 
-        <h2 className="px-2 pt-4 font-semibold">Kommentare</h2>
-        {kommentare.map((k) => (
-          <Karte key={k.id}>
-            <p className="whitespace-pre-line">{k.text}</p>
-            <p className="text-xs text-grau">
-              {k.profil?.name ?? "?"} · {datumZeit(k.erstellt_am)}
-            </p>
+        <Gruppe titel="Kommentare">
+          <Karte>
+            {kommentare.length ? (
+              <ul className="mb-4 grid gap-3">
+                {kommentare.map((k) => (
+                  <li key={k.id}>
+                    <p className="whitespace-pre-line">{k.text}</p>
+                    <p className="text-sm text-grau">
+                      {k.profil?.name ?? "?"} · {datumZeit(k.erstellt_am)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <KommentarFormular planId={p.id} />
           </Karte>
-        ))}
-        <Karte>
-          <KommentarFormular planId={p.id} />
-        </Karte>
+        </Gruppe>
 
-        {!p.erledigt_am ? (
-          <div className="px-2 pt-4">
-            <Abschliessen planId={p.id} offen={offen} />
-          </div>
-        ) : null}
         <Klappe id="plan" titel="Titel, Hinweis und Mitarbeiter">
           <Formular aktion={ablaufSpeichern.bind(null, p.id)} className="grid gap-4">
             <Feld label="Titel" name="titel" wert={p.titel} required maxLength={160} />
@@ -140,15 +164,7 @@ export default async function AppAblaufplan({ params }: { params: Promise<{ id: 
             <Senden className="w-full" vorab="Gespeichert">Speichern</Senden>
           </Formular>
         </Klappe>
-        {p.erledigt_am ? (
-          <Formular aktion={ablaufOeffnen.bind(null, p.id)} className="grid px-2 pt-2">
-            <Senden art="rahmen" vorab="Wieder offen">Wieder öffnen</Senden>
-          </Formular>
-        ) : null}
-        <Formular aktion={ablaufLoeschen.bind(null, p.id)} bestaetigen="Ablaufplan mit allen Haken, Fotos, Kommentaren und Scans löschen?" className="px-2">
-          <Absenden className="min-h-11 text-sm text-grau underline">Ablaufplan löschen</Absenden>
-        </Formular>
-      </div>
+      </Inhalt>
     </>
   );
 }

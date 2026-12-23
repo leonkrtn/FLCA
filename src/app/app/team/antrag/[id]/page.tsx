@@ -1,8 +1,8 @@
 import Link from "@/components/ort-link";
 import { notFound } from "next/navigation";
 import { Formular, Senden } from "@/components/admin/formular";
-import { Auswahl, Marke } from "@/components/admin/ui";
-import { Karte, MobilKopf } from "@/components/mobil/teile";
+import { Angaben, Auswahl, Hinweis, Marke } from "@/components/admin/ui";
+import { Gruppe, Inhalt, Karte, MobilKopf } from "@/components/mobil/teile";
 import { abwesenheitEntscheiden } from "@/lib/aktionen/team";
 import { antragLaden, tageText, vonBis, zeitraumText } from "@/lib/antrag";
 import { benutzerMitRecht } from "@/lib/auth";
@@ -25,56 +25,47 @@ export default async function AppAntrag({ params }: { params: Promise<{ id: stri
     <>
       <MobilKopf
         titel={wer}
-        unter={`${abwesenheitText(a)} · ${zeitraumText(a)}`}
         zurueck="/app/team"
         aktion={offen ? <Marke ton="warnung">beantragt</Marke> : a.status === "genehmigt" ? <Marke ton="ok">genehmigt</Marke> : <Marke ton="hell">abgelehnt</Marke>}
       />
-      <div className="grid gap-2 p-2">
+      <Inhalt>
         {hinweise.length ? (
-          <Karte className="border-l-4 border-kreide">
-            <h2 className="font-semibold">Worauf achten</h2>
-            <ul className="mt-1 grid gap-1 text-sm">
+          <Hinweis>
+            <ul className="grid gap-1">
               {hinweise.map((h) => (
                 <li key={h}>{h}</li>
               ))}
             </ul>
-          </Karte>
+          </Hinweis>
         ) : null}
-        <Karte>
-          <dl className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
-            <dt className="text-grau">Zeitraum</dt>
-            <dd className="zahlen">{zeitraumText(a)}{arbeitstage !== null ? ` (${tageText(arbeitstage)})` : ""}</dd>
-            {a.notiz ? (
-              <>
-                <dt className="text-grau">Notiz</dt>
-                <dd className="whitespace-pre-line break-words">{a.notiz}</dd>
-              </>
-            ) : null}
-            {konto?.anspruch ? (
-              <>
-                <dt className="text-grau">Resturlaub {jahr}</dt>
-                {/* Der Rest zählt einen offenen Antrag schon mit */}
-                <dd className={`zahlen ${konto.rest < 0 ? "text-rot" : ""}`}>{tageText(konto.rest)}{offen ? " nach diesem Antrag" : ""}</dd>
-              </>
-            ) : null}
-            <dt className="text-grau">Sonst nicht da</dt>
-            <dd>
-              {andere.length
-                ? andere.map((x) => (
-                    <span key={x.id} className="zahlen block">
-                      {name(x.profil_id)}, {abwesenheitText(x)} {zeitraumText(x)}
-                      {x.status === "beantragt" ? (
-                        <>
-                          {" "}(<Link href={`/app/team/antrag/${x.id}`} className="underline">beantragt</Link>)
-                        </>
-                      ) : null}
-                    </span>
-                  ))
-                : "niemand"}
-            </dd>
-          </dl>
-        </Karte>
+        <Gruppe titel="Antrag">
+            <Angaben
+              zeilen={[
+                ["Art", abwesenheitText(a)],
+                ["Zeitraum", <span key="z">{zeitraumText(a)}{arbeitstage !== null ? ` (${tageText(arbeitstage)})` : ""}</span>],
+                a.notiz ? ["Notiz", <span key="n" className="whitespace-pre-line break-words">{a.notiz}</span>] : null,
+                // Der Rest zählt einen offenen Antrag schon mit
+                konto?.anspruch ? [`Resturlaub ${jahr}`, <span key="r" className={konto.rest < 0 ? "text-rot" : ""}>{tageText(konto.rest)}{offen ? " danach" : ""}</span>] : null,
+                [
+                  "Sonst nicht da",
+                  andere.length
+                    ? andere.map((x) => (
+                        <span key={x.id} className="block">
+                          {name(x.profil_id)}, {abwesenheitText(x)} {zeitraumText(x)}
+                          {x.status === "beantragt" ? (
+                            <>
+                              {" "}(<Link href={`/app/team/antrag/${x.id}`} className="underline">beantragt</Link>)
+                            </>
+                          ) : null}
+                        </span>
+                      ))
+                    : "niemand",
+                ],
+              ]}
+            />
+          </Gruppe>
         {offen && vorschau ? (
+          <Gruppe titel="Entscheiden">
           <Karte>
             <Formular aktion={abwesenheitEntscheiden.bind(null, a.id)} className="grid gap-4">
               {!vorschau.termine.length ? (
@@ -104,13 +95,14 @@ export default async function AppAntrag({ params }: { params: Promise<{ id: stri
                 </>
               )}
               <div className="knopfreihe">
-                <Senden name="entscheidung" value="genehmigt" vorab="Genehmigt">Genehmigen</Senden>
-                <Senden art="rahmen" name="entscheidung" value="abgelehnt" vorab="Abgelehnt">Ablehnen</Senden>
+                <Senden art="rot" name="entscheidung" value="genehmigt" vorab="Genehmigt">Genehmigen</Senden>
+                <Senden art="gefahr" name="entscheidung" value="abgelehnt" vorab="Abgelehnt">Ablehnen</Senden>
               </div>
             </Formular>
           </Karte>
+          </Gruppe>
         ) : null}
-      </div>
+      </Inhalt>
     </>
   );
 }

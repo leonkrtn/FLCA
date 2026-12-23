@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { Suchen } from "@/components/icons";
 import { Fragment, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
 import { MINDESTLAENGE, seitenSuchen, type SuchGruppe, type SuchSeite } from "@/lib/suche/regeln";
 
@@ -92,7 +93,7 @@ export function KopfSuche({ seiten }: { seiten: SuchSeite[] }) {
         onMouseDown={(e) => e.preventDefault()}
         onMouseMove={() => setAktiv(nr)}
         onClick={(e) => oeffnen(href, e.metaKey || e.ctrlKey)}
-        className={`flex w-full items-baseline gap-3 px-3 py-1.5 text-left text-sm ${nr === gewaehlt ? "bg-boden" : ""}`}
+        className={`flex w-full items-baseline gap-3 px-4 py-2 text-left text-[0.9375rem] ${nr === gewaehlt ? "bg-boden" : ""}`}
       >
         <span className="min-w-0 shrink-0 truncate font-semibold [max-width:60%]">{titel}</span>
         {zusatz ? <span className="min-w-0 flex-1 truncate text-grau">{zusatz}</span> : null}
@@ -101,7 +102,8 @@ export function KopfSuche({ seiten }: { seiten: SuchSeite[] }) {
   );
 
   return (
-    <div className="relative w-full max-w-xl">
+    <div className="relative w-full max-w-md">
+      <Suchen className="pointer-events-none absolute left-3 top-3 size-5 text-grau" />
       <input
         ref={feld}
         type="search"
@@ -132,22 +134,22 @@ export function KopfSuche({ seiten }: { seiten: SuchSeite[] }) {
         autoComplete="off"
         autoCorrect="off"
         spellCheck={false}
-        placeholder="Suchen: Kunde, Kennzeichen, Auftrag, Rechnung, Einstellung"
+        placeholder="Kunde, Kennzeichen, Rechnung suchen"
         aria-label="In der Verwaltung suchen"
         role="combobox"
         aria-autocomplete="list"
         aria-controls={listeId}
         aria-expanded={zeigen}
         aria-activedescendant={zeigen && eintraege.length ? `${listeId}-${gewaehlt}` : undefined}
-        className="h-8 w-full rounded-md bg-boden px-3 text-sm placeholder:text-grau focus:outline-2 focus:outline-offset-0 focus:outline-tinte"
+        className="h-11 w-full rounded bg-boden pl-11 pr-3 text-[0.9375rem] placeholder:text-grau focus:outline-2 focus:outline-offset-0 focus:outline-grau"
       />
       {zeigen ? (
-        <div className="absolute inset-x-0 top-full z-40 mt-1.5 overflow-hidden rounded-lg border border-linie bg-weiss shadow-lg">
+        <div className="hell absolute left-0 top-full z-40 mt-2 w-[min(36rem,calc(100vw-2rem))] overflow-hidden rounded-lg bg-weiss shadow-xl">
           {eintraege.length ? (
             <ul id={listeId} role="listbox" aria-label="Treffer" aria-busy={laedt} className="max-h-[70vh] overflow-y-auto py-1.5">
               {gruppen.map((g, i) => (
                 <Fragment key={g.titel}>
-                  <li role="presentation" className="px-3 pb-1 pt-2.5 text-xs font-semibold text-grau">{g.titel}</li>
+                  <li role="presentation" className="px-4 pb-1 pt-3 text-sm text-grau">{g.titel}</li>
                   {g.treffer.map((t, j) => zeile(ab[i] + j, t.href, t.titel, t.zusatz, g.titel))}
                   {g.alle ? zeile(ab[i] + g.treffer.length, g.alle, "Alle anzeigen", undefined, `${g.titel}, alle`) : null}
                 </Fragment>

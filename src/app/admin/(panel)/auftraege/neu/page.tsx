@@ -1,5 +1,5 @@
 import { TerminFormular } from "@/components/admin/termin-formular";
-import { Abschnitt, Kopf } from "@/components/admin/ui";
+import { Kopf } from "@/components/admin/ui";
 import { eintragenAktion } from "@/lib/aktionen/termine";
 import { benutzerMitRecht } from "@/lib/auth";
 import { kundenSuchen, kundenWahl } from "@/lib/kunden";
@@ -31,11 +31,9 @@ export default async function NeuerAuftrag({ searchParams }: { searchParams: Pro
     <>
       <Kopf
         titel="Neuer Werkstattauftrag"
-        unter="Kunde und Fahrzeug wählen, danach die Positionen eintragen. Leistungen sind freiwillig; Datum und Uhrzeit bestimmen, wann das Auto im Kalender steht."
         zurueck={kunde ? { href: `/admin/kunden/${kunde.kunde.id}`, text: kunde.kunde.name } : { href: "/admin/auftraege", text: "Werkstattaufträge" }}
       />
-      <Abschnitt>
-        <TerminFormular
+      <TerminFormular
           aktion={eintragenAktion.bind(null, "/admin/termine")}
           leistungen={((leistungen ?? []) as Leistung[]).filter(istTerminLeistung)}
           team={team ?? []}
@@ -44,9 +42,8 @@ export default async function NeuerAuftrag({ searchParams }: { searchParams: Pro
           kunde={kunde}
           zuletzt={zuletzt}
           versteckt={{ auftrag: "1", weiter: "auftrag" }}
-          knopf="Auftrag anlegen und Positionen eintragen"
+          knopf="Weiter zu den Positionen"
         />
-      </Abschnitt>
     </>
   );
 }

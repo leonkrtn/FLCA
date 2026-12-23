@@ -18,7 +18,7 @@ export const metadata = { title: "Angebot bearbeiten" };
 function Kaestchen({ name, wert, an, children }: { name: string; wert: string; an: boolean; children: React.ReactNode }) {
   return (
     <label className="flex min-h-11 cursor-pointer items-center gap-3 py-1">
-      <input type="checkbox" name={name} value={wert} defaultChecked={an} className="size-5 shrink-0 accent-tinte" />
+      <input type="checkbox" name={name} value={wert} defaultChecked={an} className="size-5 shrink-0" />
       {children}
     </label>
   );
@@ -46,7 +46,15 @@ export default async function AngebotSeite({ params }: { params: Promise<{ id: s
 
   return (
     <>
-      <Kopf titel={neu ? "Neues Angebot" : a!.titel} zurueck={{ href: "/admin/angebote", text: "Angebote" }} unter={status ? <Marke ton={status === "läuft" ? "ok" : "hell"}>{status}</Marke> : undefined}>
+      <Kopf titel={neu ? "Neues Angebot" : a!.titel} zurueck={{ href: "/admin/angebote", text: "Angebote" }} marke={status ? <Marke ton={status === "läuft" ? "ok" : "hell"}>{status}</Marke> : undefined}
+        mehr={
+          neu ? null : (
+            <Formular aktion={angebotLoeschen.bind(null, id)} bestaetigen="Angebot endgültig löschen? Termine und Belege behalten ihre Angebotspreise.">
+              <Senden art="gefahr" vorab="Gelöscht">Angebot löschen</Senden>
+            </Formular>
+          )
+        }
+      >
         {status === "läuft" ? (
           <a href="/" target="_blank" className="knopf knopf-rahmen">
             Auf der Website ansehen
@@ -54,7 +62,7 @@ export default async function AngebotSeite({ params }: { params: Promise<{ id: s
         ) : null}
       </Kopf>
 
-      <Formular aktion={angebotSpeichern.bind(null, neu ? null : id)} className="grid items-start gap-x-8 lg:grid-cols-2">
+      <Formular aktion={angebotSpeichern.bind(null, neu ? null : id)} className="grid items-start gap-x-6 lg:grid-cols-2">
         <Abschnitt titel="Rabatt und Laufzeit">
           <div className="grid grid-cols-2 gap-4">
             <Feld label="Titel" name="titel" wert={a?.titel} required maxLength={80} className="col-span-2" placeholder="z. B. Reifensaison" />
@@ -98,7 +106,7 @@ export default async function AngebotSeite({ params }: { params: Promise<{ id: s
           </p>
           <fieldset className="mb-6">
             <legend className="label">Ganze Kategorien (nur Leistungen, keine Teile)</legend>
-            <div className="flex flex-wrap gap-x-8">
+            <div className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-4">
               {Object.entries(KATEGORIEN).map(([k, name]) => (
                 <Kaestchen key={k} name="kategorien" wert={k} an={a?.kategorien.includes(k) ?? false}>
                   <span className="font-semibold">{name}</span>
@@ -141,14 +149,6 @@ export default async function AngebotSeite({ params }: { params: Promise<{ id: s
           <Senden vorab={neu ? "Angelegt" : "Gespeichert"}>{neu ? "Anlegen" : "Speichern"}</Senden>
         </div>
       </Formular>
-
-      {!neu ? (
-        <Formular aktion={angebotLoeschen.bind(null, id)} bestaetigen="Angebot endgültig löschen? Termine und Belege behalten ihre Angebotspreise." className="mt-10 border-t border-linie pt-6">
-          <Senden art="rahmen" klein vorab="Gelöscht">
-            Angebot löschen
-          </Senden>
-        </Formular>
-      ) : null}
     </>
   );
 }

@@ -25,7 +25,7 @@ export function LektionInhalt({ l, bilder, ohneTitel = false }: { l: LektionAnze
       {l.kurz ? <p className="text-grau">{l.kurz}</p> : null}
       {video ? <VideoRahmen einbettung={video.einbettung} titel={l.titel} hoch={video.hoch} /> : null}
       {l.sicherheit ? (
-        <div role="note" className="border-l-4 border-rot bg-weiss px-4 py-3">
+        <div role="note" className="hinweis hinweis-rot">
           <p className="text-sm font-semibold text-rot">Sicherheit</p>
           <Zeilen text={l.sicherheit} />
         </div>

@@ -1,6 +1,6 @@
-import Link from "@/components/ort-link";
+import { Hinweis } from "@/components/admin/ui";
 import { notFound } from "next/navigation";
-import { MobilKopf } from "@/components/mobil/teile";
+import { Gruppe, Inhalt, Karte, MobilKopf, Zeile } from "@/components/mobil/teile";
 import { LektionInhalt } from "@/components/schulung/lektion";
 import { benutzerMitRecht } from "@/lib/auth";
 import { darf } from "@/lib/rollen";
@@ -23,37 +23,39 @@ export default async function TeamLektion({ params, searchParams }: { params: Pr
   const l = await lektionLaden(id);
   const pflegt = darf(b.rolle, "schulung");
   if (!l || (!sichtbar(l) && !pflegt)) notFound();
-  const [bilder, { kategorien, lektionen }] = await Promise.all([bildAdressen(l.inhalt), schulungLaden()]);
-  const kategorie = kategorien.find((k) => k.id === l.kategorie_id)?.name ?? "";
+  const [bilder, { lektionen }] = await Promise.all([bildAdressen(l.inhalt), schulungLaden()]);
   // „Siehe auch“ in der gewählten Reihenfolge; gelöschte, archivierte und Entwürfe fallen heraus
   const siehe = l.siehe_auch.map((x) => lektionen.find((y) => y.id === x)).filter((x) => x && sichtbar(x)) as typeof lektionen;
   const zurueck = zurueckNach(von);
 
   return (
     <>
-      <MobilKopf titel={l.titel} unter={kategorie} zurueck={zurueck} />
-      <div className="grid gap-4 p-4">
+      <MobilKopf titel={l.titel} zurueck={zurueck} />
+      <Inhalt>
         {!sichtbar(l) ? (
-          <p className="rounded-lg border border-linie px-4 py-3 text-sm">
+          <Hinweis>
             <span className="font-semibold">{l.archiviert_am ? "Archiviert." : "Entwurf."}</span> Das Team sieht diese Lektion noch nicht.
-          </p>
+          </Hinweis>
         ) : null}
-        <LektionInhalt l={l} bilder={bilder} ohneTitel />
+        <Karte className="py-4">
+          <LektionInhalt l={l} bilder={bilder} ohneTitel />
+        </Karte>
         {siehe.length ? (
-          <section className="mt-4 grid gap-2 border-t border-linie pt-4">
-            <h2 className="font-semibold">Siehe auch</h2>
-            {siehe.map((x) => {
-              const info = [x.video_url ? "Video" : "", dauerText(x.dauer_min)].filter(Boolean).join(" · ");
-              return (
-                <Link key={x.id} href={`/team/schulung/${x.id}${zurueck !== "/team/schulung" ? `?von=${encodeURIComponent(zurueck)}` : ""}`} className="karte block bg-weiss px-4 py-3 active:bg-papier">
-                  <p className="font-semibold">{x.titel}</p>
-                  {info ? <p className="zahlen text-xs text-grau">{info}</p> : null}
-                </Link>
-              );
-            })}
-          </section>
+          <Gruppe titel="Siehe auch">
+            <ul className="liste">
+              {siehe.map((x) => (
+                <Zeile
+                  key={x.id}
+                  href={`/team/schulung/${x.id}${zurueck !== "/team/schulung" ? `?von=${encodeURIComponent(zurueck)}` : ""}`}
+                  titel={x.titel}
+                  rechts={<span className="zahlen text-sm text-grau">{[x.video_url ? "Video" : "", dauerText(x.dauer_min)].filter(Boolean).join(" · ")}</span>}
+                  pfeil
+                />
+              ))}
+            </ul>
+          </Gruppe>
         ) : null}
-      </div>
+      </Inhalt>
     </>
   );
 }

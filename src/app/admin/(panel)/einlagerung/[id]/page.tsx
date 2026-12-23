@@ -2,7 +2,7 @@ import Link from "@/components/ort-link";
 import { notFound } from "next/navigation";
 import { EinlagerungFelder } from "@/components/admin/einlagerung-felder";
 import { Formular, Senden } from "@/components/admin/formular";
-import { Abschnitt, Feld, Kopf } from "@/components/admin/ui";
+import { Abschnitt, Feld, Kopf, Marke } from "@/components/admin/ui";
 import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { EinlagerungFotoFeld } from "@/components/admin/einlagerung-fotos";
 import { weich } from "@/lib/fehler";
@@ -29,9 +29,9 @@ export default async function EinlagerungDetail({ params }: { params: Promise<{ 
   );
   return (
     <>
-      <Kopf titel={`Einlagerung ${e.fahrzeug?.kennzeichen ?? ""}`} unter={`Nr. ${e.nummer} · ${e.ausgelagert_am ? `ausgelagert am ${datum(e.ausgelagert_am)}` : `im Lager seit ${datum(e.eingelagert_am)}`}`} zurueck={{ href: "/admin/einlagerung", text: "Einlagerung" }} />
-      <div className="grid gap-x-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <Abschnitt titel="Räder">
+      <Kopf titel={`Räder ${e.fahrzeug?.kennzeichen ?? ""}`} marke={<Marke ton={e.ausgelagert_am ? "hell" : "ok"}>{e.ausgelagert_am ? `ausgelagert ${datum(e.ausgelagert_am)}` : "im Lager"}</Marke>} zurueck={{ href: "/admin/einlagerung", text: "Einlagerung" }} />
+      <div className="spalten">
+        <Abschnitt titel="Räder" aktion={<span className="zahlen">Nr. {e.nummer}</span>}>
           <Formular aktion={einlagerungSpeichern.bind(null, e.id)} className="grid gap-4 sm:grid-cols-2">
             <EinlagerungFelder e={e} />
             <EinlagerungFotoFeld pflicht={false} />

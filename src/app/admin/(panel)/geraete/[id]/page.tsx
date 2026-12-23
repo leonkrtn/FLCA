@@ -1,6 +1,6 @@
 import Link from "@/components/ort-link";
 import { notFound } from "next/navigation";
-import { Kopf, Marke, Seitenleiste } from "@/components/admin/ui";
+import { Kopf, Seitenleiste } from "@/components/admin/ui";
 import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { StatusMarke } from "@/components/geraete/teile";
 import { benutzerMitRecht } from "@/lib/auth";
@@ -41,39 +41,25 @@ export default async function GeraetSeite({ params, searchParams }: { params: Pr
   ];
   const bereich: Bereich = eintraege.find((x) => x.schluessel === sp.bereich)?.schluessel ?? "uebersicht";
   const link = (x: Bereich) => (x === "uebersicht" ? base : `${base}?bereich=${x}`);
-  const bei = akte.ausgaben.find((x) => !x.zurueck_am);
   return (
     <>
       <Kopf
         titel={g.name}
-        zurueck={{ href: "/admin/geraete", text: "Geräte" }}
-        unter={
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span>
-              <span className="zahlen font-semibold text-tinte">{g.inventarnummer}</span>
-              {[akte.kategorie?.name, akte.standort?.name, bei ? `bei ${bei.profil_name}` : null]
-                .filter(Boolean)
-                .map((t) => ` · ${t}`)
-                .join("")}
-            </span>
-            <StatusMarke status={akte.status} pruefgerecht={pruefgerecht(akte.aufgaben, heute)} />
-            {g.ist_arbeitsplatz ? <Marke ton="hell">Arbeitsplatz</Marke> : null}
-          </span>
-        }
+        zurueck={{ href: "/admin/geraete", text: "Geräte" }} marke={<StatusMarke status={akte.status} pruefgerecht={pruefgerecht(akte.aufgaben, heute)} />}
       >
         <DateiKnopf art="datei" href={`/admin/geraete/etiketten/pdf?ids=${g.id}`} className="knopf knopf-rahmen">
           QR-Etikett
         </DateiKnopf>
       </Kopf>
       {akte.eltern ? (
-        <p className="-mt-4 mb-6 text-sm text-grau">
+        <p className="mb-4 text-sm text-grau">
           Zubehör von{" "}
           <Link href={`/admin/geraete/${akte.eltern.id}`} className="underline">
             {akte.eltern.name} ({akte.eltern.inventarnummer})
           </Link>
         </p>
       ) : null}
-      <div className="xl:grid xl:grid-cols-[13rem_minmax(0,1fr)] xl:gap-8">
+      <div className="xl:grid xl:grid-cols-[13rem_minmax(0,1fr)] xl:gap-6">
         <Seitenleiste label="Bereiche" aktiv={bereich} eintraege={eintraege.map((x) => ({ ...x, href: link(x.schluessel) }))} />
         <div className="min-w-0">
           {bereich === "uebersicht" ? <Uebersicht akte={akte} /> : null}

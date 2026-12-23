@@ -1,5 +1,6 @@
 "use client";
 
+import { Gruppe, Inhalt, Karte } from "@/components/mobil/teile";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Formular, Senden } from "@/components/admin/formular";
 import { euro } from "@/lib/format";
@@ -76,12 +77,12 @@ function beispiele(leistungen: Leistungswahl[], preisliste: Grundlagen["preislis
 
 type Wahl = "auto" | Art;
 /** Zwei Reihen: oben drei schmale, unten die beiden Belege (der Kostenvoranschlag braucht Platz) */
-const WAHLEN: [Wahl, string, string][] = [
-  ["auto", "Automatisch", "col-span-2"],
-  ["notiz", "Notiz", "col-span-2"],
-  ["termin", "Termin", "col-span-2"],
-  ["rechnung", "Rechnung", "col-span-3"],
-  ["kostenvoranschlag", "Kostenvoranschlag", "col-span-3"],
+const WAHLEN: [Wahl, string][] = [
+  ["auto", "Automatisch"],
+  ["notiz", "Notiz"],
+  ["termin", "Termin"],
+  ["rechnung", "Rechnung"],
+  ["kostenvoranschlag", "Kostenvoranschlag"],
 ];
 
 const KNOPF: Record<Art, string> = {
@@ -175,24 +176,20 @@ export function SprachEingabe({
   const anhalten = () => erkennung.current?.stop();
 
   return (
-    <div className="grid gap-2 p-2">
-      <div className="bg-weiss px-4 py-4">
+    <Inhalt>
+      <Karte>
         <Formular aktion={aktion} className="grid gap-4">
-          <fieldset>
-            <legend className="label">Was soll es werden?</legend>
-            <div className="grid grid-cols-6 gap-1 rounded-md bg-boden p-1">
-              {WAHLEN.map(([w, name, breite]) => (
-                <button
-                  key={w}
-                  type="button"
-                  aria-pressed={wahl === w}
-                  onClick={() => setWahl(w)}
-                  className={`${breite} min-h-10 truncate rounded-sm px-0.5 text-[12px] font-semibold min-[375px]:px-1 min-[375px]:text-[13px] ${wahl === w ? "bg-weiss text-tinte shadow-sm" : "text-grau"}`}
-                >
-                  {name}
-                </button>
-              ))}
-            </div>
+          <div>
+            <label className="block">
+              <span className="label">Was soll es werden?</span>
+              <select value={wahl} onChange={(e) => setWahl(e.target.value as Wahl)} className="feld">
+                {WAHLEN.map(([w, name]) => (
+                  <option key={w} value={w}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
             <p className="mt-1.5 text-sm text-grau" aria-live="polite">
               {wahl !== "auto" ? (
                 <>
@@ -210,7 +207,7 @@ export function SprachEingabe({
                 </>
               )}
             </p>
-          </fieldset>
+          </div>
 
           <input type="hidden" name="art" value={art ?? ""} />
           <label className="block">
@@ -249,7 +246,7 @@ export function SprachEingabe({
           {text.trim() && art ? <Vorschau art={art} text={text} leistungen={leistungen} team={team} typen={typen} grundlagen={grundlagen} /> : null}
 
           <div className="grid gap-2">
-            <Senden className="w-full">{art ? KNOPF[art] : "Weiter"}</Senden>
+            <Senden art="rot" className="w-full">{art ? KNOPF[art] : "Weiter"}</Senden>
             {art ? <p className="text-sm text-grau">{HINWEIS[art]}</p> : null}
             {text ? (
               <button type="button" onClick={() => setText("")} className="knopf knopf-rahmen w-full">
@@ -258,25 +255,23 @@ export function SprachEingabe({
             ) : null}
           </div>
         </Formular>
-      </div>
+      </Karte>
 
       {!text ? (
-        <div className="bg-weiss px-4 py-4">
-          <h2 className="font-semibold">Beispiele</h2>
-          <p className="mt-1 text-sm text-grau">Reihenfolge egal, fehlende Angaben werden im Formular ergänzt. Tippen übernimmt das Beispiel.</p>
-          <ul className="mt-3 grid gap-2">
+        <Gruppe titel="Beispiele" rechts="Tippen übernimmt eins">
+          <ul className="liste">
             {ARTEN.map((a) => (
               <li key={a}>
-                <button type="button" onClick={() => setText(vorlagen[a])} className="w-full rounded-md border border-linie px-3 py-2 text-left text-sm active:bg-papier">
-                  <span className="block font-semibold">{ART_TEXT[a]}</span>
+                <button type="button" onClick={() => setText(vorlagen[a])} className="w-full px-4 py-3 text-left text-sm text-grau active:bg-papier">
+                  <span className="block text-base font-semibold text-tinte">{ART_TEXT[a]}</span>
                   {vorlagen[a]}
                 </button>
               </li>
             ))}
           </ul>
-        </div>
+        </Gruppe>
       ) : null}
-    </div>
+    </Inhalt>
   );
 }
 
@@ -345,7 +340,7 @@ function Vorschau({
   }, [art, text, leistungen, team, typen, grundlagen]);
 
   return (
-    <div className="rounded-md border border-linie px-3 py-2" aria-live="polite">
+    <div className="rounded bg-boden px-4 py-3" aria-live="polite">
       <h2 className="mb-1 text-sm font-semibold">Erkannt</h2>
       <dl className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
         {zeilen

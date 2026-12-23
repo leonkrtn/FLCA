@@ -39,7 +39,7 @@ export function PushHinweis() {
 
   if (zustand === "ok") return null;
   return (
-    <div className="border-b border-linie bg-kreide px-4 py-3 text-sm" role="status">
+    <div className="hinweis" role="status">
       {zustand === "installieren" ? (
         <p>
           <strong>Push für neue Anfragen:</strong> Die App über <strong>Teilen → Zum Home-Bildschirm</strong> installieren und von dort öffnen.
@@ -56,7 +56,7 @@ export function PushHinweis() {
           <button
             type="button"
             disabled={zustand === "laeuft"}
-            className="knopf knopf-dunkel knopf-klein shrink-0"
+            className="knopf knopf-rahmen knopf-klein shrink-0"
             onClick={async () => {
               setZustand("laeuft");
               try {

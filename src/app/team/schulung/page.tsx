@@ -1,4 +1,4 @@
-import { Karte, MobilKopf } from "@/components/mobil/teile";
+import { Gruppe, Inhalt, MobilKopf, Zeile } from "@/components/mobil/teile";
 import { einstellungen } from "@/lib/einstellungen";
 import { unterweisungenFuer } from "@/lib/geraete/daten";
 import { SchulungSuche } from "@/components/mobil/schulung-suche";
@@ -29,19 +29,19 @@ export default async function TeamSchulung() {
   }));
   return (
     <>
-      <MobilKopf titel="Schulung" unter="Anleitungen und Videos" zurueck="/team/mehr" />
-      {unterweisungen.length ? (
-        <div className="grid gap-2 p-2">
-          <h2 className="px-2 pt-2 font-semibold">Unterweisungen an Geräten</h2>
-          {unterweisungen.map((u) => (
-            <Karte key={u.geraet.id} href={`/team/geraete/${u.geraet.id}#unterweisung`} className="border-l-4 border-kreide">
-              <span className="block font-semibold">{u.geraet.name}</span>
-              <span className="block text-sm text-grau">Betriebsanweisung lesen und bestätigen</span>
-            </Karte>
-          ))}
-        </div>
-      ) : null}
-      <SchulungSuche kategorien={kategorien.map((k) => ({ id: k.id, name: k.name }))} lektionen={liste} />
+      <MobilKopf titel="Schulung" zurueck="/team/mehr" />
+      <Inhalt>
+        {unterweisungen.length ? (
+          <Gruppe titel="Unterweisungen an Geräten" anzahl={unterweisungen.length}>
+            <ul className="liste">
+              {unterweisungen.map((u) => (
+                <Zeile key={u.geraet.id} href={`/team/geraete/${u.geraet.id}#unterweisung`} titel={u.geraet.name} unter="Betriebsanweisung lesen und bestätigen" pfeil />
+              ))}
+            </ul>
+          </Gruppe>
+        ) : null}
+        <SchulungSuche kategorien={kategorien.map((k) => ({ id: k.id, name: k.name }))} lektionen={liste} />
+      </Inhalt>
     </>
   );
 }

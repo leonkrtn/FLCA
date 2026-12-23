@@ -1,8 +1,8 @@
 import { Formular, Senden } from "@/components/admin/formular";
-import { Auswahl, Feld } from "@/components/admin/ui";
+import { Auswahl, Feld, Kacheln, Marke } from "@/components/admin/ui";
 import { AntragZeitraum } from "@/components/mobil/antrag-hinweis";
 import { EigeneReiter } from "@/components/mobil/eigene-reiter";
-import { Karte, MobilKopf } from "@/components/mobil/teile";
+import { Gruppe, Inhalt, Karte, MobilKopf, Zeile } from "@/components/mobil/teile";
 import { abwesenheitMelden, abwesenheitZurueckziehen } from "@/lib/aktionen/team";
 import { benutzerMitRecht } from "@/lib/auth";
 import { einstellungen } from "@/lib/einstellungen";
@@ -34,31 +34,21 @@ export default async function Abwesenheit() {
   const konto = konten.get(b.id);
   return (
     <>
-      <MobilKopf titel="Urlaub und krank" unter={konto?.anspruch ? `${tage(konto.rest)} Resturlaub ${jahr}` : undefined} />
-      <EigeneReiter zeiten={module.zeiterfassung && Boolean(b.zeiterfassung)} />
-      <div className="grid gap-2 p-2">
+      <MobilKopf titel="Urlaub und krank" band={<EigeneReiter zeiten={module.zeiterfassung && Boolean(b.zeiterfassung)} />} />
+      <Inhalt>
         {konto?.anspruch ? (
-          <Karte>
-            <div className="zahlen grid grid-cols-4 gap-2 text-center">
-              {(
-                [
-                  ["Anspruch", konto.anspruch],
-                  ["Genehmigt", konto.genehmigt],
-                  ["Beantragt", konto.beantragt],
-                  ["Rest", konto.rest],
-                ] as const
-              ).map(([k, v]) => (
-                <div key={k}>
-                  <p className={`text-xl ${k === "Rest" ? "font-semibold" : ""} ${k === "Rest" && v < 0 ? "text-rot" : ""}`}>{String(v).replace(".", ",")}</p>
-                  <p className="font-sans text-xs text-grau">{k}</p>
-                </div>
-              ))}
-            </div>
-            <p className="mt-2 text-xs text-grau">Gezählt werden deine Arbeitstage laut Wochenplan, ein halber Tag zählt 0,5.</p>
-          </Karte>
+          <Kacheln
+            eintraege={[
+              { titel: `Resturlaub ${jahr}`, wert: tage(konto.rest), rot: konto.rest < 0 },
+              { titel: "Anspruch", wert: tage(konto.anspruch) },
+              { titel: "Genehmigt", wert: tage(konto.genehmigt) },
+              { titel: "Beantragt", wert: tage(konto.beantragt) },
+            ]}
+          />
         ) : null}
-        <Karte>
-          <Formular aktion={abwesenheitMelden.bind(null, null)} zuruecksetzen className="grid gap-3">
+        <Gruppe titel="Antrag oder Krankmeldung">
+          <Karte className="py-4">
+          <Formular aktion={abwesenheitMelden.bind(null, null)} zuruecksetzen className="grid gap-4">
             <Auswahl label="Was?" name="art" optionen={[["urlaub", "Urlaub beantragen"], ["krank", "Krank melden"], ["sonstiges", "Sonstiges (frei)"]]} />
             <AntragZeitraum
               vorgabe={heute}
@@ -66,33 +56,42 @@ export default async function Abwesenheit() {
               auftraege={(termine ?? []).map((t) => ({ tag: berlinDatum(new Date(t.beginn)), text: t.leistung_name }))}
               kollegen={((fehlen ?? []) as unknown as { von: string; bis: string; status: string; profil: { name: string } | null }[]).map((a) => ({ name: a.profil?.name || "jemand", von: a.von, bis: a.bis, beantragt: a.status === "beantragt" }))}
             />
-            <div className="grid grid-cols-2 gap-2">
-              <Feld label="Ab Uhrzeit (halber Tag)" name="von_zeit" typ="time" />
-              <Feld label="Bis Uhrzeit" name="bis_zeit" typ="time" />
-            </div>
+            <details className="text-sm">
+              <summary className="cursor-pointer font-semibold">Nur ein halber Tag</summary>
+              <div className="mt-3 grid grid-cols-2 gap-4">
+                <Feld label="Ab Uhrzeit" name="von_zeit" typ="time" />
+                <Feld label="Bis Uhrzeit" name="bis_zeit" typ="time" />
+              </div>
+            </details>
             <Feld label="Notiz (optional)" name="notiz" />
-            <p className="text-xs text-grau">Krank gilt sofort; deine Aufträge gehen dann an Kollegen, die frei sind.</p>
-            <Senden className="w-full" vorab="Gesendet">Senden</Senden>
+            <Senden art="rot" className="w-full" vorab="Gesendet">Senden</Senden>
+            <p className="text-sm text-grau">Krank gilt sofort; deine Aufträge gehen dann an Kollegen, die frei sind. Beim Urlaub zählen nur deine Arbeitstage, ein halber Tag 0,5.</p>
           </Formular>
-        </Karte>
-        {(data ?? []).map((a) => (
-          <Karte key={a.id}>
-            <div className="flex items-center justify-between gap-3">
-              <span className="min-w-0">
-                {a.art === "krank" ? "Krank" : a.art === "urlaub" ? "Urlaub" : "Frei"} · {datum(a.von)}
-                {a.bis !== a.von ? ` bis ${datum(a.bis)}` : ""}
-                {a.von_zeit ? `, ${a.von_zeit.slice(0, 5)}–${a.bis_zeit?.slice(0, 5)} Uhr` : ""}
-              </span>
-              <span className={`shrink-0 ${a.status === "genehmigt" ? "text-ok" : a.status === "abgelehnt" ? "text-rot" : "text-grau"}`}>{a.status}</span>
-            </div>
-            {a.status === "beantragt" ? (
-              <Formular aktion={abwesenheitZurueckziehen.bind(null, a.id)} bestaetigen="Antrag zurückziehen?" className="mt-2">
-                <Senden art="rahmen" klein vorab="Zurückgezogen">Zurückziehen</Senden>
-              </Formular>
-            ) : null}
           </Karte>
-        ))}
-      </div>
+        </Gruppe>
+        {(data ?? []).length ? (
+          <Gruppe titel="Bisher gemeldet">
+            <ul className="liste">
+              {(data ?? []).map((a) => (
+                <Zeile
+                  key={a.id}
+                  titel={a.art === "krank" ? "Krank" : a.art === "urlaub" ? "Urlaub" : "Frei"}
+                  unter={`${datum(a.von)}${a.bis !== a.von ? ` bis ${datum(a.bis)}` : ""}${a.von_zeit ? `, ${a.von_zeit.slice(0, 5)}–${a.bis_zeit?.slice(0, 5)} Uhr` : ""}`}
+                  rechts={
+                    a.status === "beantragt" ? (
+                      <Formular aktion={abwesenheitZurueckziehen.bind(null, a.id)} bestaetigen="Antrag zurückziehen?">
+                        <Senden art="gefahr" klein vorab="Zurückgezogen">Zurückziehen</Senden>
+                      </Formular>
+                    ) : (
+                      <Marke ton={a.status === "genehmigt" ? "ok" : "rot"}>{a.status}</Marke>
+                    )
+                  }
+                />
+              ))}
+            </ul>
+          </Gruppe>
+        ) : null}
+      </Inhalt>
     </>
   );
 }

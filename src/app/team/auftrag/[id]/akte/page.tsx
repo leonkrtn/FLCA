@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { Historie, KmVerlauf } from "@/components/admin/fahrzeugakte";
 import { Marke } from "@/components/admin/ui";
 import { DateiKnopf } from "@/components/mobil/datei-knopf";
-import { Karte, MobilKopf } from "@/components/mobil/teile";
+import { Gruppe, Inhalt, Karte, MobilKopf } from "@/components/mobil/teile";
 import { akteZumAuftrag } from "@/lib/fahrzeugakte/team";
 import { datum } from "@/lib/format";
 
@@ -15,11 +15,10 @@ export default async function TeamFahrzeugakte({ params }: { params: Promise<{ i
   if (!a) notFound();
   return (
     <>
-      <MobilKopf titel={a.fahrzeug.kennzeichen} unter={a.fahrzeug.marke_modell || "Fahrzeugakte"} zurueck={`/team/auftrag/${id}`} />
-      <div className="grid gap-2 p-2">
+      <MobilKopf titel={a.fahrzeug.kennzeichen} zurueck={`/team/auftrag/${id}`} />
+      <Inhalt>
         {a.maengel.length ? (
-          <>
-            <h2 className="px-2 pt-2 font-semibold">Festgestellte Mängel</h2>
+          <Gruppe titel="Festgestellte Mängel">
             <Karte>
               <ul className="divide-y divide-linie">
                 {a.maengel.map((m) => (
@@ -33,19 +32,20 @@ export default async function TeamFahrzeugakte({ params }: { params: Promise<{ i
                 ))}
               </ul>
             </Karte>
-          </>
+          </Gruppe>
         ) : null}
-        <h2 className="px-2 pt-2 font-semibold">Reparaturen und Wartung</h2>
-        <Karte>
+        <Gruppe titel="Reparaturen und Wartung">
+          <Karte>
           <Historie eintraege={a.verlauf} fotos={a.fotos} links={false} />
         </Karte>
-        <h2 className="px-2 pt-2 font-semibold">Kilometerstand</h2>
-        <Karte>
+        </Gruppe>
+        <Gruppe titel="Kilometerstand">
+          <Karte>
           <KmVerlauf punkte={a.km} />
         </Karte>
+        </Gruppe>
         {a.anstehend.length ? (
-          <>
-            <h2 className="px-2 pt-2 font-semibold">Steht an</h2>
+          <Gruppe titel="Steht an">
             <Karte>
               <ul className="space-y-1">
                 {a.anstehend.map((x) => (
@@ -53,10 +53,10 @@ export default async function TeamFahrzeugakte({ params }: { params: Promise<{ i
                 ))}
               </ul>
             </Karte>
-          </>
+          </Gruppe>
         ) : null}
-        <DateiKnopf art="datei" href={`/team/auftrag/${id}/akte/pdf`} className="knopf knopf-rahmen mt-2">Historie als PDF</DateiKnopf>
-      </div>
+        <DateiKnopf art="datei" href={`/team/auftrag/${id}/akte/pdf`} className="knopf knopf-rahmen">Historie als PDF</DateiKnopf>
+      </Inhalt>
     </>
   );
 }

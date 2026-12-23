@@ -193,7 +193,7 @@ export function KundenSuche({
       <p className="text-xs text-grau" aria-live="polite">
         {!treffer ? (laedt ? "Sucht …" : "Zuletzt bearbeitet") : ergebnis?.fehler ? "Die Suche hat nicht geklappt. Bitte noch einmal tippen." : liste.length ? "Treffer" : laedt ? "Sucht …" : "Kein Kunde gefunden"}
       </p>
-      <ul id={listeId} role="listbox" aria-label="Kunden" className="divide-y divide-linie border-y border-linie">
+      <ul id={listeId} role="listbox" aria-label="Kunden" className="-mx-4 grid grid-cols-1 auto-rows-fr divide-y divide-linie">
         {liste.map((k, i) => {
           const klar = eindeutig(k);
           return (
@@ -205,7 +205,7 @@ export function KundenSuche({
                 disabled={gesperrt}
                 onClick={() => waehlen(k)}
                 onMouseEnter={() => setAktiv(i)}
-                className={`flex min-h-14 w-full items-center gap-3 px-2 py-2 text-left disabled:opacity-60 ${i === aktiv ? "bg-papier" : ""} active:bg-papier`}
+                className={`flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left disabled:opacity-60 ${i === aktiv ? "bg-papier" : ""} active:bg-papier`}
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">

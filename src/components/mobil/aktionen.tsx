@@ -1,18 +1,22 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Mehr } from "@/components/icons";
+import { useOrt } from "@/components/ort-link";
 
 /**
- * Knopfzeile unter dem Kopf einer App-Seite: höchstens zwei Knöpfe, alles Weitere (`mehr`) hinter „•••“ in einem Blatt
- * von unten. Immer genau eine Zeile über die volle Breite, nie umgebrochen und nie seitlich zu schieben
- * (Wunsch des Betreibers, Fehlerbuch „Kundenakte in der App: sechs Knöpfe in drei Zeilen“).
+ * Knopfzeile einer Seite: höchstens zwei Knöpfe, genau gleich breit, alles Weitere (`mehr`) hinter „•••“. In der App
+ * eine Zeile über die volle Breite, nie umgebrochen und nie seitlich zu schieben, und „•••“ öffnet ein Blatt von unten;
+ * am Rechner steht sie im Kopf und „•••“ klappt eine Liste darunter auf (Wunsch des Betreibers, Fehlerbuch
+ * „Kundenakte in der App: sechs Knöpfe in drei Zeilen“).
  *
  * In `mehr` gehören Links, Dateien und Formulare, die auf eine andere Seite führen oder selbst nachfragen; dieselben
  * Knöpfe wie sonst, das Blatt zeigt sie als Zeilen (`.aktionsblatt`). Was auf der Seite bleibt und eine Meldung zeigt
  * („Bezahlt“), gehört nicht hinein: Das Blatt läge darüber.
  */
 export function Aktionen({ children, mehr }: { children?: React.ReactNode; mehr?: React.ReactNode }) {
+  const { app } = useOrt();
   const [offen, setOffen] = useState(false);
   const id = useId();
   const knopf = useRef<HTMLButtonElement>(null);
@@ -22,62 +26,80 @@ export function Aktionen({ children, mehr }: { children?: React.ReactNode; mehr?
     if (!offen) return;
     const ausloeser = knopf.current;
     blatt.current?.focus({ preventScroll: true });
-    // Die Seite darunter scrollt nicht mit
+    // Unter dem Blatt der App scrollt die Seite nicht mit; am Rechner ist es nur eine kleine Liste
     const vorher = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = "hidden";
+    if (app) document.documentElement.style.overflow = "hidden";
+    // Liegt darüber noch ein Dialog („Kunde löschen?“), schließen Escape und Klicks nur den
+    const zu = () => !document.querySelector("dialog[open]") && setOffen(false);
     const taste = (e: KeyboardEvent) => {
-      // Liegt darüber noch ein Dialog („Kunde löschen?“), schließt Escape nur den
-      if (e.key === "Escape" && !document.querySelector("dialog[open]")) setOffen(false);
+      if (e.key === "Escape") zu();
+    };
+    const daneben = (e: Event) => {
+      if (!app && e.target instanceof Node && !blatt.current?.contains(e.target) && !ausloeser?.contains(e.target)) zu();
     };
     addEventListener("keydown", taste);
+    addEventListener("pointerdown", daneben);
     return () => {
       removeEventListener("keydown", taste);
+      removeEventListener("pointerdown", daneben);
       document.documentElement.style.overflow = vorher;
       ausloeser?.focus({ preventScroll: true });
     };
-  }, [offen]);
+  }, [offen, app]);
+
+  // Links zu einer anderen Seite, Telefon und Mail schließen das Blatt. Dateien (neuer Tab) nicht: Sie zeigen dort
+  // „Wird geladen …“ und öffnen ihren Anzeiger darüber.
+  const nachWahl = (e: React.MouseEvent) => {
+    if (e.target instanceof Element && e.target.closest("a:not([target='_blank'])")) setOffen(false);
+  };
+  const fenster = { ref: blatt, id, role: "dialog", "aria-label": "Weitere Aktionen", tabIndex: -1, onClick: nachWahl } as const;
+  const ausloeser = mehr ? (
+    <button
+      ref={knopf}
+      type="button"
+      onClick={() => setOffen(!offen)}
+      aria-haspopup="dialog"
+      aria-expanded={offen}
+      aria-controls={offen ? id : undefined}
+      aria-label="Weitere Aktionen"
+      title={app ? undefined : "Weitere Aktionen"}
+      className="knopf knopf-rahmen knopf-zeichen aktionen-mehr"
+    >
+      <Mehr className="size-5" />
+    </button>
+  ) : null;
+
+  if (!app)
+    return (
+      <div className="relative flex shrink-0 gap-2">
+        {children ? <div className="gleich">{children}</div> : null}
+        {ausloeser}
+        {offen ? (
+          // „hell“ dreht die Farben des schwarzen Kopfs für die weiße Liste zurück
+          <div {...fenster} className="hell hochfahren absolute right-0 top-full z-40 mt-2 w-64 overflow-hidden rounded-lg bg-weiss text-tinte shadow-xl outline-none">
+            <div className="aktionsblatt">{mehr}</div>
+          </div>
+        ) : null}
+      </div>
+    );
 
   return (
-    <div className="aktionszeile">
+    <div className={children ? "aktionszeile" : "flex"}>
       {children}
-      {mehr ? (
-        <button
-          ref={knopf}
-          type="button"
-          onClick={() => setOffen(true)}
-          aria-haspopup="dialog"
-          aria-expanded={offen}
-          aria-controls={offen ? id : undefined}
-          aria-label="Weitere Aktionen"
-          className="knopf knopf-rahmen aktionen-mehr"
-        >
-          <Mehr className="size-5" />
-        </button>
-      ) : null}
-      {offen ? (
+      {ausloeser}
+      {offen ? createPortal(
         // Kein <dialog>: Der PDF-Anzeiger (z-60) muss sich darüberlegen können, über ein natives Fenster käme er nicht.
+        // Ganz außen eingehängt, weil „•••“ auch im klebenden schwarzen Kopf stehen kann (eigene Ebene, helle Schrift).
         <div className="fixed inset-0 z-50">
           <div aria-hidden className="abdunkeln absolute inset-0 bg-black/45" onClick={() => setOffen(false)} />
-          <div
-            ref={blatt}
-            id={id}
-            role="dialog"
-            aria-modal
-            aria-label="Weitere Aktionen"
-            tabIndex={-1}
-            onClick={(e) => {
-              // Links zu einer anderen Seite, Telefon und Mail schließen das Blatt. Dateien (neuer Tab) nicht: Sie
-              // zeigen dort „Wird geladen …“ und öffnen ihren Anzeiger darüber.
-              if (e.target instanceof Element && e.target.closest("a:not([target='_blank'])")) setOffen(false);
-            }}
-            className="hochfahren absolute inset-x-0 bottom-0 mx-auto max-h-[85dvh] max-w-xl overflow-y-auto overscroll-contain rounded-t-lg bg-weiss pb-[env(safe-area-inset-bottom)] text-tinte shadow-xl outline-none"
-          >
+          <div {...fenster} aria-modal className="hochfahren absolute inset-x-0 bottom-0 mx-auto max-h-[85dvh] max-w-xl overflow-y-auto overscroll-contain rounded-t-xl bg-weiss pb-[env(safe-area-inset-bottom)] text-tinte shadow-xl outline-none">
             <div className="aktionsblatt">{mehr}</div>
-            <button type="button" onClick={() => setOffen(false)} className="flex min-h-14 w-full items-center justify-center bg-papier font-semibold text-grau active:bg-boden">
+            <button type="button" onClick={() => setOffen(false)} className="flex h-14 w-full items-center justify-center bg-boden font-semibold text-grau active:bg-linie">
               Schließen
             </button>
           </div>
-        </div>
+        </div>,
+        document.querySelector(".handy-app") ?? document.body,
       ) : null}
     </div>
   );

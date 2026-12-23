@@ -11,15 +11,12 @@ export function TerminLoeschen({
   status,
   ziel,
   kal,
-  gross = false,
 }: {
   id: string;
   status: string;
   ziel: "/admin/termine" | "/app";
   /** Aus dem Kalender geöffnet (`?kal=…`): nach dem Löschen dorthin zurück */
   kal?: string;
-  /** Handy-App: volle Breite in normaler Knopfgröße */
-  gross?: boolean;
 }) {
   const steht = ["angefragt", "bestaetigt"].includes(status);
   const frage = [
@@ -33,7 +30,7 @@ export function TerminLoeschen({
     <Formular aktion={loeschenAktion.bind(null, ziel, id)} bestaetigen={frage}>
       {kal ? <input type="hidden" name="kal" value={kal} /> : null}
       {ziel === "/app" ? <HerkunftFeld /> : null}
-      <Senden art="rahmen" klein={!gross} className={`text-fehler ${gross ? "w-full" : ""}`} vorab="Gelöscht">
+      <Senden art="gefahr" className="w-full" vorab="Gelöscht">
         Termin löschen
       </Senden>
     </Formular>

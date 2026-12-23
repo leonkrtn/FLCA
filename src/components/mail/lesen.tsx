@@ -60,7 +60,7 @@ export async function Lesebereich({
       <div className="grid min-h-0 gap-0 @[60rem]:grid-cols-[minmax(0,1fr)_17rem]">
         <div className="min-w-0">
           {ungelesen ? <AlsGelesen gespraech={einzeln ? undefined : ansicht.g} mail={einzeln ? ansicht.g : undefined} /> : null}
-          <div className={`sticky top-0 z-10 border-b border-linie bg-weiss px-4 pb-2 pt-3 ${mobil ? "" : "md:px-6"}`}>
+          <div className={`sticky top-0 z-10 border-b border-linie bg-weiss px-4 pb-2 pt-3 ${mobil ? "" : "md:px-5"}`}>
             {!mobil ? <h2 className="mb-2 line-clamp-2 break-words text-xl font-semibold leading-tight" title={letzte.betreff || undefined}>{letzte.betreff || "(ohne Betreff)"}</h2> : null}
             <LeseAktionen
               ziel={einzeln ? { mails: [ansicht.g] } : { gespraeche: [ansicht.g] }}
@@ -250,7 +250,7 @@ function KundenZeile(d: KundenDaten) {
             ) : null}
           </p>
           {l.termin || l.notiz ? (
-            <div className="knopfreihe knopfreihe-frei">
+            <div className="knopfreihe max-md:w-full">
               {l.termin ? <Link href={l.termin} className={k}>Termin anlegen</Link> : null}
               {l.notiz ? <Link href={l.notiz} className={k}>Notiz anlegen</Link> : null}
             </div>

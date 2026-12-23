@@ -32,7 +32,7 @@ export function FaelligListe({ liste, basis, leer = "Nichts fällig." }: { liste
             <span className="zahlen hidden w-24 shrink-0 text-sm font-semibold sm:block">{datum(f.datum)}</span>
             <span className="min-w-0 flex-1">
               {/* Am Handy steht das Datum über dem Titel, sonst bliebe für den Titel nur eine schmale Spalte */}
-              <span className="zahlen block text-xs font-semibold text-grau sm:hidden">{datum(f.datum)}</span>
+              <span className="zahlen block text-sm text-grau sm:hidden">{datum(f.datum)}</span>
               <span className="block font-semibold">{f.titel}</span>
               {f.detail ? <span className="block truncate text-sm text-grau">{f.detail}</span> : null}
             </span>
@@ -63,8 +63,8 @@ export function Daten({ eintraege, spalten = 2 }: { eintraege: [string, React.Re
     <dl className={`grid gap-x-6 gap-y-3 ${spalten === 3 ? "sm:grid-cols-2 lg:grid-cols-3" : "sm:grid-cols-2"}`}>
       {liste.map(([k, w]) => (
         <div key={k} className="min-w-0">
-          <dt className="text-xs font-semibold uppercase tracking-[0.08em] text-grau">{k}</dt>
-          <dd className="mt-0.5 break-words">{w}</dd>
+          <dt className="text-sm text-grau">{k}</dt>
+          <dd className="break-words font-semibold">{w}</dd>
         </div>
       ))}
     </dl>

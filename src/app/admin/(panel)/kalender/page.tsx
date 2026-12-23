@@ -1,3 +1,4 @@
+import { wocheText } from "@/lib/planung";
 import Link from "@/components/ort-link";
 import { Blaettern } from "@/components/admin/blaettern";
 import { HeuteInsBild } from "@/components/admin/heute-ins-bild";
@@ -103,15 +104,15 @@ export default async function KalenderSeite({ searchParams }: { searchParams: Pr
       zurueck={{ href: kalenderHref(blaettern(-1)), text: zurueckText[0] }}
       heute={{ href: kalenderHref(heuteAnsicht), text: "Heute" }}
       weiter={{ href: kalenderHref(blaettern(1)), text: zurueckText[1] }}
-      aktion={{ href: neuerTermin(tagAnsicht ? bezug : fokus), text: "Termin eintragen" }}
     />
   );
+  const eintragen = <Link href={neuerTermin(tagAnsicht ? bezug : fokus)} className="knopf knopf-rot">Termin eintragen</Link>;
   // Merkt sich die Ansicht für „Kalender“ im Menü (je Tab, nur heute)
   const merken = <KalenderMerken href={kalenderHref(ansicht)} />;
 
   const hinweisPerson =
     aktiv && ohnePerson?.length ? (
-      <div className="mb-4 border-l-4 border-rot bg-weiss px-4 py-3 text-sm">
+      <div className="mb-4 hinweis hinweis-rot">
         <p className="font-semibold">Ohne Mitarbeiter</p>
         <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
           {(ohnePerson as unknown as { id: string; beginn: string; leistung_name: string; fahrzeug: { kennzeichen: string } | null }[]).map((t) => (
@@ -128,7 +129,7 @@ export default async function KalenderSeite({ searchParams }: { searchParams: Pr
   const hinweisOhne = (
     <>
       {wartend ? (
-        <Link href="/admin/auftraege?ansicht=ohne" className="mb-4 flex items-center justify-between gap-3 border-l-4 border-kreide bg-weiss px-4 py-3 text-sm font-semibold hover:underline">
+        <Link href="/admin/auftraege?ansicht=ohne" className="mb-4 flex items-center justify-between gap-3 hinweis font-semibold hover:underline">
           {wartend === 1 ? "1 Werkstattauftrag wartet auf einen Termin" : `${wartend} Werkstattaufträge warten auf einen Termin`}
           <span aria-hidden>→</span>
         </Link>
@@ -170,7 +171,7 @@ export default async function KalenderSeite({ searchParams }: { searchParams: Pr
     return (
       <>
         {merken}
-        <Kopf titel="Kalender" unter={datumLangText(bezug)}>{ansichtLinks}</Kopf>
+        <Kopf titel={datumLangText(bezug)} band={ansichtLinks}>{eintragen}</Kopf>
         {hinweisOhne}
         <KalenderTag
           datum={bezug}
@@ -239,7 +240,7 @@ export default async function KalenderSeite({ searchParams }: { searchParams: Pr
     return (
       <>
         {merken}
-        <Kopf titel="Kalender" unter={monatText(bezug)}>{ansichtLinks}</Kopf>
+        <Kopf titel={monatText(bezug)} band={ansichtLinks}>{eintragen}</Kopf>
         {hinweisOhne}
         {filterLeiste}
         <div className="-mx-4 quer-scrollen md:mx-0">
@@ -341,7 +342,7 @@ export default async function KalenderSeite({ searchParams }: { searchParams: Pr
   return (
     <>
       {merken}
-      <Kopf titel="Kalender" unter={`Woche ab ${datumKurzText(montag)}`}>{ansichtLinks}</Kopf>
+      <Kopf titel={wocheText(montag)} band={ansichtLinks}>{eintragen}</Kopf>
       {hinweisOhne}
       {filterLeiste}
       <div className="-mx-4 quer-scrollen bg-weiss md:mx-0">

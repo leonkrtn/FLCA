@@ -1,7 +1,7 @@
 import Link from "@/components/ort-link";
 import { Formular, Senden } from "@/components/admin/formular";
 import { SchulungListe } from "@/components/admin/schulung-liste";
-import { Kopf, Leer, Reiter } from "@/components/admin/ui";
+import { Abschnitt, Kasten, Kopf, Leer, Reiter } from "@/components/admin/ui";
 import { kategorieSpeichern, lektionArchivieren, lektionLoeschen } from "@/lib/aktionen/schulung";
 import { benutzerMitRecht } from "@/lib/auth";
 import { datum } from "@/lib/format";
@@ -34,16 +34,16 @@ export default async function SchulungSeite({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <Kopf titel="Schulung" unter="Anleitungen und Videos für das Team. Erscheinen in der Team-App unter Mehr → Schulung, sobald sie veröffentlicht sind.">
+      <Kopf titel="Schulung">
         {!unmigriert && kategorien.length ? (
-          <Link href="/admin/schulung/neu" className="knopf knopf-dunkel">
+          <Link href="/admin/schulung/neu" className="knopf knopf-rot">
             Neue Lektion
           </Link>
         ) : null}
       </Kopf>
 
       {unmigriert ? (
-        <p className="mb-6 border-l-2 border-rot bg-weiss px-4 py-3">
+        <p className="mb-6 hinweis hinweis-rot">
           Die Datenbank ist noch nicht auf dem neuen Stand. Bitte im Supabase SQL-Editor <span className="font-semibold">supabase/migrations/20261129100000_schulung.sql</span> ausführen.
         </p>
       ) : (
@@ -57,11 +57,11 @@ export default async function SchulungSeite({ searchParams }: { searchParams: Pr
           />
 
           {archiv ? (
-            <section className="bg-weiss">
+            <section>
               {archiviert.length ? (
-                <ul className="divide-y divide-linie">
+                <ul className="liste">
                   {archiviert.map((l) => (
-                    <li key={l.id} className="flex min-h-16 flex-wrap items-center gap-3 px-4 py-3 md:px-6">
+                    <li key={l.id} className="flex min-h-16 flex-wrap items-center gap-3 px-4 py-2">
                       <Link href={`/admin/schulung/${l.id}`} className="min-w-0 flex-1 hover:underline">
                         <span className="block truncate font-semibold">{l.titel}</span>
                         <span className="block truncate text-sm text-grau">
@@ -74,22 +74,21 @@ export default async function SchulungSeite({ searchParams }: { searchParams: Pr
                         </Senden>
                       </Formular>
                       <Formular aktion={lektionLoeschen.bind(null, l.id)} bestaetigen={`„${l.titel}“ endgültig löschen? Text und Bilder sind danach weg.`}>
-                        <Senden art="rahmen" klein vorab="Gelöscht">
-                          Endgültig löschen
+                        <Senden art="gefahr" klein vorab="Gelöscht">
+                          Löschen
                         </Senden>
                       </Formular>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <Leer>Das Archiv ist leer.</Leer>
+                <Kasten><Leer>Das Archiv ist leer.</Leer></Kasten>
               )}
             </section>
           ) : (
             <>
-              {kategorien.length ? <SchulungListe key={stand} start={liste} /> : <Leer>Noch keine Kategorie. Legen Sie unten die erste an.</Leer>}
-              <section className="mt-8 bg-weiss p-4 md:p-6">
-                <h2 className="mb-3 font-semibold">Neue Kategorie</h2>
+              {kategorien.length ? <SchulungListe key={stand} start={liste} /> : <Kasten><Leer>Noch keine Kategorie. Legen Sie unten die erste an.</Leer></Kasten>}
+              <Abschnitt titel="Neue Kategorie" className="mt-6">
                 <Formular aktion={kategorieSpeichern.bind(null, null)} zuruecksetzen className="flex flex-wrap items-end gap-3">
                   <label className="block min-w-60 flex-1">
                     <span className="label">Name</span>
@@ -97,7 +96,7 @@ export default async function SchulungSeite({ searchParams }: { searchParams: Pr
                   </label>
                   <Senden vorab="Angelegt">Anlegen</Senden>
                 </Formular>
-              </section>
+              </Abschnitt>
             </>
           )}
         </>

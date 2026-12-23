@@ -9,10 +9,10 @@ export function PartnerFelder({ p }: { p?: Partner }) {
       <Feld label="Firma" name="name" wert={p?.name} required className="sm:col-span-2" />
       <fieldset className="sm:col-span-2">
         <legend className="label">Rolle</legend>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
           {Object.entries(PARTNER_ROLLEN).map(([k, t]) => (
-            <label key={k} className="flex min-h-10 cursor-pointer items-center gap-2 rounded-sm border border-linie bg-flaeche px-3 text-sm has-[:checked]:border-tinte has-[:checked]:font-semibold">
-              <input type="checkbox" name="rollen" value={k} defaultChecked={p?.rollen.includes(k)} className="size-4 accent-tinte" />
+            <label key={k} className="wahl-feld">
+              <input type="checkbox" name="rollen" value={k} defaultChecked={p?.rollen.includes(k)} className="size-5 shrink-0" />
               {t}
             </label>
           ))}

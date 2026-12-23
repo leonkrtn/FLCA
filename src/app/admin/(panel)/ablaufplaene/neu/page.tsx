@@ -1,5 +1,5 @@
 import { Formular, Senden } from "@/components/admin/formular";
-import { Auswahl, Feld, Kopf, Textfeld } from "@/components/admin/ui";
+import { Abschnitt, Auswahl, Feld, Kopf, Textfeld } from "@/components/admin/ui";
 import { ablaufAnlegen } from "@/lib/aktionen/ablauf";
 import { benutzerMitRecht } from "@/lib/auth";
 import { db } from "@/lib/supabase/admin";
@@ -18,8 +18,9 @@ export default async function AblaufNeu() {
   ]);
   return (
     <>
-      <Kopf titel="Neuer Ablaufplan" zurueck={{ href: "/admin/ablaufplaene", text: "Ablaufpläne" }} unter="Ohne Termin. Für einen Auftrag den Plan am Termin anlegen, dort kommen die Punkte aus seinen Leistungen." />
-      <Formular aktion={ablaufAnlegen} className="grid max-w-2xl gap-4 bg-weiss p-4 md:p-6">
+      <Kopf titel="Neuer Ablaufplan" zurueck={{ href: "/admin/ablaufplaene", text: "Ablaufpläne" }} />
+      <Abschnitt className="max-w-2xl">
+      <Formular aktion={ablaufAnlegen} className="grid gap-4">
         <Feld label="Titel" name="titel" required maxLength={160} placeholder="z. B. Hebebühnen prüfen, Lager aufräumen" />
         <Auswahl label="Mitarbeiter" name="zugewiesen_an" leer="noch niemand" optionen={((team ?? []) as { id: string; name: string }[]).map((p) => [p.id, p.name || "ohne Namen"])} />
         <Auswahl
@@ -31,9 +32,10 @@ export default async function AblaufNeu() {
         <Textfeld label="Weitere Punkte (eine Zeile je Punkt)" name="punkte" zeilen={6} />
         <Textfeld label="Hinweis für die Werkstatt" name="hinweis" zeilen={2} />
         <div>
-          <Senden vorab="Angelegt">Anlegen</Senden>
+          <Senden art="rot" vorab="Angelegt">Anlegen</Senden>
         </div>
       </Formular>
+      </Abschnitt>
     </>
   );
 }

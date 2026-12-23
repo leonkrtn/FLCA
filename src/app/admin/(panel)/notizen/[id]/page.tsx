@@ -4,7 +4,6 @@ import { NotizFormular, NotizKnoepfe } from "@/components/admin/notizen";
 import { Abschnitt, Kopf } from "@/components/admin/ui";
 import { notizLoeschen, notizSpeichern } from "@/lib/aktionen/notizen";
 import { benutzerMitRecht } from "@/lib/auth";
-import { datumZeit } from "@/lib/format";
 import { notizLaden } from "@/lib/notizen";
 import { notizBezug, notizTeam } from "@/lib/notizen-seiten";
 
@@ -21,7 +20,6 @@ export default async function NotizSeite({ params, searchParams }: { params: Pro
     <>
       <Kopf
         titel={neu ? "Neue Notiz" : n!.titel || "Notiz"}
-        unter={n ? `Angelegt ${datumZeit(n.erstellt_am)}${n.autor?.name ? ` von ${n.autor.name}` : ""}${n.erledigt_am ? ` · erledigt ${datumZeit(n.erledigt_am)}` : ""}` : undefined}
         zurueck={{ href: "/admin/notizen", text: "Notizen" }}
       >
         {n ? (

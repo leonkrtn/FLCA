@@ -1,6 +1,8 @@
+import { Suchfeld } from "@/components/admin/suchfeld";
+import { AuswahlFeld } from "@/components/auswahl-feld";
 import { PRO_SEITE, seiteVon, Seitennavigation } from "@/components/admin/seitennavigation";
 import Link from "@/components/ort-link";
-import { Kopf, Leer, Marke, Reiter, Tabelle } from "@/components/admin/ui";
+import { Abschnitt, Kopf, Leer, Marke, Reiter, Tabelle } from "@/components/admin/ui";
 import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { benutzerMitRecht } from "@/lib/auth";
 import { datum, euro } from "@/lib/format";
@@ -29,8 +31,14 @@ export default async function Eingangsrechnungen({ searchParams }: { searchParam
   const r = (a: string) => `/admin/eingangsrechnungen${a === "offen" ? "" : `?ansicht=${a}`}`;
   return (
     <>
-      <Kopf titel="Eingangsrechnungen" unter={ansicht === "offen" ? `${anzahl} offen · ${euro(summe)}` : `${anzahl} im ${monat.slice(5)}/${monat.slice(0, 4)} · ${euro(summe)}`}>
-        <Link href="/admin/eingangsrechnungen/neu" className="knopf knopf-dunkel">
+      <Kopf titel="Eingangsrechnungen">
+        {/* Geht auch automatisch mit dem Monatsexport an den Steuerberater */}
+        {ansicht === "alle" ? (
+          <DateiKnopf art="datei" href={`/admin/eingangsrechnungen/export?monat=${monat}`} className="knopf knopf-rahmen">
+            DATEV-Export {monat.slice(5)}/{monat.slice(0, 4)}
+          </DateiKnopf>
+        ) : null}
+        <Link href="/admin/eingangsrechnungen/neu" className="knopf knopf-rot">
           Rechnung erfassen
         </Link>
       </Kopf>
@@ -40,58 +48,22 @@ export default async function Eingangsrechnungen({ searchParams }: { searchParam
           { href: r("offen"), text: "Offen", anzahl: ansicht === "offen" ? ueberfaellig : undefined },
           { href: r("alle"), text: "Nach Monat" },
         ]}
+        rechts={
+          <Suchfeld wert={sp.q} text="Partner, Nummer, Notiz" versteckt={{ ansicht: ansicht === "alle" ? "alle" : undefined }}>
+            {ansicht === "alle" ? (
+              <AuswahlFeld name="monat" defaultValue={monat} className="feld md:w-40" aria-label="Monat">
+                {monate.map((m) => (
+                  <option key={m} value={m}>
+                    {m.slice(5)}/{m.slice(0, 4)}
+                  </option>
+                ))}
+              </AuswahlFeld>
+            ) : null}
+          </Suchfeld>
+        }
       />
-      <form className="mb-4 grid gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]">
-        {ansicht === "alle" ? <input type="hidden" name="ansicht" value="alle" /> : null}
-        <input name="q" defaultValue={sp.q ?? ""} placeholder="Partner, Nummer, Notiz" className="feld" aria-label="Suche" />
-        {ansicht === "alle" ? (
-          <select name="monat" defaultValue={monat} className="feld" aria-label="Monat">
-            {monate.map((m) => (
-              <option key={m} value={m}>
-                {m.slice(5)}/{m.slice(0, 4)}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <span className="hidden sm:block" />
-        )}
-        <button type="submit" className="knopf knopf-rahmen">
-          Anzeigen
-        </button>
-      </form>
-      {ansicht === "alle" ? (
-        <p className="mb-4 text-sm">
-          <DateiKnopf art="datei" href={`/admin/eingangsrechnungen/export?monat=${monat}`} className="knopf knopf-rahmen knopf-klein">
-            DATEV-Export {monat.slice(5)}/{monat.slice(0, 4)} (ZIP mit Belegen)
-          </DateiKnopf>
-          <span className="ml-3 text-grau">Geht auch automatisch mit dem Monatsexport an den Steuerberater.</span>
-        </p>
-      ) : null}
       {liste.length ? (
-        <>
-          <ul className="grid gap-2 md:hidden">
-            {liste.map((x) => {
-              const st = erStand(x, heute);
-              return (
-                <li key={x.id}>
-                  <Link href={`/admin/eingangsrechnungen/${x.id}`} className="block rounded-lg bg-weiss px-4 py-3 active:bg-papier">
-                    <span className="flex items-baseline justify-between gap-3">
-                      <span className="min-w-0 truncate font-semibold">{x.partner?.name ?? "ohne Partner"}</span>
-                      <span className="zahlen shrink-0 font-semibold">{euro(x.summe_brutto_cent)}</span>
-                    </span>
-                    <span className="mt-1 flex items-center justify-between gap-3 text-sm text-grau">
-                      <span className="zahlen truncate">
-                        {erNummer(x.nummer)} · {datum(x.rechnungsdatum)}
-                        {x.rechnungsnummer ? ` · ${x.rechnungsnummer}` : ""}
-                      </span>
-                      <StandMarke st={st} />
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-          <div className="hidden bg-weiss p-4 md:block md:p-6">
+          <Abschnitt titel={ansicht === "offen" ? "Offen" : `${monat.slice(5)}/${monat.slice(0, 4)}`} anzahl={anzahl} aktion={<span className="zahlen font-semibold text-tinte">{euro(summe)}</span>}>
             <Tabelle liste kopf={["Beleg", "Datum", "Partner", { text: "Rechnungsnr.", vor: "Nr." }, { text: "Fällig", vor: "fällig" }, { text: "Brutto", zahl: true }, "Stand"]}>
               {liste.map((x) => (
                 <tr key={x.id} className="hover:bg-papier">
@@ -111,8 +83,7 @@ export default async function Eingangsrechnungen({ searchParams }: { searchParam
                 </tr>
               ))}
             </Tabelle>
-          </div>
-        </>
+          </Abschnitt>
       ) : (
         <Leer>{ansicht === "offen" ? "Keine offenen Eingangsrechnungen." : "Keine Eingangsrechnungen in diesem Monat."}</Leer>
       )}

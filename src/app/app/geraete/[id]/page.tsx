@@ -1,13 +1,14 @@
+import { Klappe } from "@/components/mobil/klappe";
 import Link from "@/components/ort-link";
 import { notFound } from "next/navigation";
 import { Formular, Senden } from "@/components/admin/formular";
 import { Marke } from "@/components/admin/ui";
 import { DateiHochladen } from "@/components/geraete/hochladen";
-import { MobilBereich, PflegeKarte } from "@/components/geraete/mobil";
+import { PflegeKarte } from "@/components/geraete/mobil";
 import { StoerungKarte, StoerungMelden } from "@/components/geraete/stoerung";
 import { Daten, StatusMarke } from "@/components/geraete/teile";
 import { DateiKnopf } from "@/components/mobil/datei-knopf";
-import { MobilKopf } from "@/components/mobil/teile";
+import { Inhalt, MobilKopf } from "@/components/mobil/teile";
 import { aufgabeErledigen, ausgeben, updateEintragen, zurueckgeben } from "@/lib/aktionen/geraete";
 import { benutzerMitRecht } from "@/lib/auth";
 import { einstellungen } from "@/lib/einstellungen";
@@ -44,11 +45,11 @@ export default async function AppGeraet({ params }: { params: Promise<{ id: stri
   const bearbeiten = `/app/geraete/${g.id}/bearbeiten`;
   return (
     <>
-      <MobilKopf titel={g.name} unter={`${g.inventarnummer}${akte.standort ? ` · ${akte.standort.name}` : ""}${bei ? ` · bei ${bei.profil_name}` : ""}`} zurueck="/app/geraete" />
-      <div className="grid gap-2 p-2">
-        <div className="flex flex-wrap items-center gap-2 px-2 pt-1">
+      <MobilKopf titel={g.name} zurueck="/app/geraete" />
+      <Inhalt>
+        <div className="grid gap-2">
+        <div className="flex h-7 items-center gap-2 px-1">
           <StatusMarke status={akte.status} pruefgerecht={pg} />
-          {g.ist_arbeitsplatz ? <Marke ton="hell">Arbeitsplatz</Marke> : null}
         </div>
         {g.foto_pfad && bilder.get(g.foto_pfad) ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -61,11 +62,15 @@ export default async function AppGeraet({ params }: { params: Promise<{ id: stri
           <PflegeKarte key={a.id} a={a} geraet={g} mitGeraet={false} basis="/app/geraete" />
         ))}
 
-        <div className="grid gap-px overflow-hidden rounded-lg bg-linie">
-          <MobilBereich titel="Auf einen Blick" offen>
+        </div>
+
+        <div className="liste">
+          <Klappe id="auf-einen-blick" titel="Auf einen Blick" offen>
             <Daten
               eintraege={[
+                ["Inventarnummer", g.inventarnummer],
                 ["Kategorie", akte.kategorie?.name],
+                ["Standort", [akte.standort?.name, g.ist_arbeitsplatz ? "Arbeitsplatz" : ""].filter(Boolean).join(" · ")],
                 ["Hersteller und Modell", [g.hersteller, g.modell].filter(Boolean).join(" ")],
                 ["Seriennummer", g.seriennummer],
                 ["Baujahr", g.baujahr],
@@ -89,16 +94,16 @@ export default async function AppGeraet({ params }: { params: Promise<{ id: stri
                 ))}
               </p>
             ) : null}
-          </MobilBereich>
+          </Klappe>
 
           {!g.abgang_am ? (
-            <MobilBereich titel="Störung melden">
+            <Klappe id="stoerung-melden" titel="Störung melden">
               <StoerungMelden geraetId={g.id} buero breit />
-            </MobilBereich>
+            </Klappe>
           ) : null}
 
           {!g.abgang_am ? (
-            <MobilBereich titel="Wer hat es?" zusatz={bei ? bei.profil_name : "niemand"}>
+            <Klappe id="wer-hat-es" titel="Wer hat es?" stand={bei ? bei.profil_name : "niemand"}>
               {bei ? (
                 <div className="grid gap-3">
                   <p>
@@ -128,10 +133,10 @@ export default async function AppGeraet({ params }: { params: Promise<{ id: stri
                   </Senden>
                 </Formular>
               )}
-            </MobilBereich>
+            </Klappe>
           ) : null}
 
-          <MobilBereich titel="Prüfung und Wartung" zusatz={aufgaben.some((a) => a.naechste_am < heute) ? <Marke ton="rot">überfällig</Marke> : `${aufgaben.length}`}>
+          <Klappe id="pruefung-und-wartung" titel="Prüfung und Wartung" stand={aufgaben.some((a) => a.naechste_am < heute) ? <Marke ton="rot">überfällig</Marke> : `${aufgaben.length}`}>
             {aufgaben.length ? (
               <ul className="grid gap-4">
                 {aufgaben.map((a) => {
@@ -183,9 +188,9 @@ export default async function AppGeraet({ params }: { params: Promise<{ id: stri
             ) : (
               <p className="text-grau">Nichts eingetragen.</p>
             )}
-          </MobilBereich>
+          </Klappe>
 
-          <MobilBereich titel="Software" zusatz={g.software_version || "–"}>
+          <Klappe id="software" titel="Software" stand={g.software_version || "–"}>
             <Formular aktion={updateEintragen.bind(null, g.id)} zuruecksetzen className="grid gap-3">
               <label className="block">
                 <span className="label">Neue Version nach dem Update</span>
@@ -200,9 +205,9 @@ export default async function AppGeraet({ params }: { params: Promise<{ id: stri
                 Update eintragen
               </Senden>
             </Formular>
-          </MobilBereich>
+          </Klappe>
 
-          <MobilBereich titel="Verträge und Garantie" zusatz={`${akte.vertraege.length}`}>
+          <Klappe id="vertraege-und-garantie" titel="Verträge und Garantie" stand={`${akte.vertraege.length}`}>
             {akte.vertraege.length ? (
               <ul className="grid gap-3">
                 {akte.vertraege.map((v) => {
@@ -229,9 +234,9 @@ export default async function AppGeraet({ params }: { params: Promise<{ id: stri
             ) : (
               <p className="text-grau">Keine Verträge.</p>
             )}
-          </MobilBereich>
+          </Klappe>
 
-          <MobilBereich titel="Dokumente" zusatz={`${akte.dokumente.length}`}>
+          <Klappe id="dokumente" titel="Dokumente" stand={`${akte.dokumente.length}`}>
             {akte.dokumente.length ? (
               <ul className="grid gap-2">
                 {akte.dokumente.map((d) => (
@@ -246,9 +251,9 @@ export default async function AppGeraet({ params }: { params: Promise<{ id: stri
             ) : (
               <p className="text-grau">Keine Dokumente.</p>
             )}
-          </MobilBereich>
+          </Klappe>
 
-          <MobilBereich titel="Kosten und Abschreibung">
+          <Klappe id="kosten-und-abschreibung" titel="Kosten und Abschreibung">
             <Daten
               eintraege={[
                 ["Anschaffungskosten", anlage.akCent ? euro(anlage.akCent) : "–"],
@@ -257,9 +262,9 @@ export default async function AppGeraet({ params }: { params: Promise<{ id: stri
                 ["Rate", g.rate_cent && g.anschaffungsart !== "kauf" ? `${euro(g.rate_cent)} je ${{ monat: "Monat", quartal: "Quartal", jahr: "Jahr" }[g.rate_intervall]}` : ""],
               ]}
             />
-          </MobilBereich>
+          </Klappe>
 
-          <MobilBereich titel="Verlauf">
+          <Klappe id="verlauf" titel="Verlauf">
             {akte.eintraege.length || akte.stoerungen.length ? (
               <ul className="grid gap-3 text-sm">
                 {akte.eintraege.slice(0, 15).map((x) => (
@@ -273,12 +278,12 @@ export default async function AppGeraet({ params }: { params: Promise<{ id: stri
             ) : (
               <p className="text-grau">Noch nichts.</p>
             )}
-          </MobilBereich>
+          </Klappe>
         </div>
-        <Link href={bearbeiten} className="knopf knopf-rahmen mt-2 w-full">
+        <Link href={bearbeiten} className="knopf knopf-rahmen">
           Bearbeiten, Kosten, Verträge
         </Link>
-      </div>
+      </Inhalt>
     </>
   );
 }

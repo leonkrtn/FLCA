@@ -1,11 +1,13 @@
+import { Leer } from "@/components/admin/ui";
+import { Links, Rechts } from "@/components/icons";
 import Link from "@/components/ort-link";
 import { notFound } from "next/navigation";
 import { EigeneReiter } from "@/components/mobil/eigene-reiter";
-import { Karte, MobilKopf } from "@/components/mobil/teile";
+import { Gruppe, Inhalt, Karte, MobilKopf, Zeile } from "@/components/mobil/teile";
 import { ZeitkontoKacheln } from "@/components/zeitkonto";
 import { benutzerMitRecht } from "@/lib/auth";
 import { einstellungen } from "@/lib/einstellungen";
-import { datumKurzText, zeit } from "@/lib/format";
+import { datumKurzText, monatText, zeit } from "@/lib/format";
 import { zeitkonto } from "@/lib/mitarbeiter";
 import { berlinDatum } from "@/lib/zeit";
 import { monatszeiten, nettoMinuten, stunden } from "@/lib/zeiterfassung";
@@ -24,35 +26,41 @@ export default async function Zeiten({ searchParams }: { searchParams: Promise<{
   return (
     <>
       <MobilKopf
-        titel={`${monat.slice(5)}/${monat.slice(0, 4)}: ${stunden(minuten)}`}
-        unter="Korrekturen trägt der Inhaber ein"
+        titel={monatText(`${monat}-01`)}
+        band={<EigeneReiter zeiten />}
         aktion={
-          <div className="flex gap-1">
-            <Link href={`?monat=${vor}`} className="knopf knopf-rahmen knopf-klein w-10 px-0" aria-label="Vormonat">←</Link>
-            <Link href={`?monat=${nach}`} className="knopf knopf-rahmen knopf-klein w-10 px-0" aria-label="Nächster Monat">→</Link>
-          </div>
+          <>
+            <Link href={`?monat=${vor}`} className="knopf knopf-rahmen knopf-zeichen" aria-label="Vormonat">
+              <Links />
+            </Link>
+            <Link href={`?monat=${nach}`} className="knopf knopf-rahmen knopf-zeichen" aria-label="Nächster Monat">
+              <Rechts />
+            </Link>
+          </>
         }
       />
-      <EigeneReiter zeiten />
-      <div className="p-2">
-        <Karte>
-          <ZeitkontoKacheln k={konto} />
-        </Karte>
-      </div>
-      <div className="grid grid-cols-1 gap-px bg-linie">
-        {eintraege.map((z) => (
-          <Karte key={z.id}>
-            <div className="zahlen grid grid-cols-[6rem_minmax(0,1fr)_auto] gap-3">
-              <span className="font-sans">{datumKurzText(z.beginn)}</span>
-              <span>{zeit(z.beginn)}–{z.ende ? zeit(z.ende) : "läuft"}</span>
-              <span className="text-right">{stunden(nettoMinuten(z))}</span>
-            </div>
-            {z.pause_minuten || z.pause_seit ? <p className="text-xs text-grau">ohne {z.pause_minuten ?? 0} min Pause{z.pause_seit ? " (Pause läuft)" : ""}</p> : null}
-            {z.notiz ? <p className="text-xs text-grau">{z.notiz}</p> : null}
-          </Karte>
-        ))}
-      </div>
-      {!eintraege.length ? <p className="px-4 py-10 text-center text-grau">Keine Einträge.</p> : null}
+      <Inhalt>
+        <ZeitkontoKacheln k={konto} />
+        <Gruppe titel="Einträge" anzahl={eintraege.length} rechts={<span className="zahlen">{stunden(minuten)}</span>}>
+          {eintraege.length ? (
+            <ul className="liste">
+              {eintraege.map((z) => (
+                <Zeile
+                  key={z.id}
+                  titel={datumKurzText(z.beginn)}
+                  unter={[`${zeit(z.beginn)}–${z.ende ? zeit(z.ende) : "läuft"}`, z.pause_seit ? "Pause läuft" : z.pause_minuten ? `${z.pause_minuten} min Pause` : "", z.notiz].filter(Boolean).join(" · ")}
+                  rechts={<span className="zahlen font-semibold">{stunden(nettoMinuten(z))}</span>}
+                />
+              ))}
+            </ul>
+          ) : (
+            <Karte>
+              <Leer>Keine Einträge in diesem Monat.</Leer>
+            </Karte>
+          )}
+          <p className="mt-2 px-1 text-sm text-grau">Stimmt etwas nicht? Korrekturen trägt der Inhaber ein.</p>
+        </Gruppe>
+      </Inhalt>
     </>
   );
 }

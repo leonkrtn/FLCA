@@ -14,7 +14,7 @@ type Fahrzeug = Record<string, string | number | null>;
 export function FehlendeAngaben({ f, className = "" }: { f: Fahrzeug; className?: string }) {
   const fehlt = fehlendeAngaben(f as { fin?: string; hsn?: string; tsn?: string; motorcode?: string });
   if (!fehlt.length) return null;
-  return <p className={`bg-kreide px-3 py-2 text-sm ${className}`}>Fahrzeugdaten fehlen: {fehlt.join(", ")}. Bitte vom Fahrzeugschein übernehmen.</p>;
+  return <p className={`hinweis ${className}`}>Fahrzeugdaten fehlen: {fehlt.join(", ")}. Bitte vom Fahrzeugschein übernehmen.</p>;
 }
 
 /** Fahrzeug in der Kundenakte: alle Angaben aus dem Fahrzeugschein, dazu der hochgeladene Schein. */
@@ -39,7 +39,7 @@ export function ScheinKasten({ kundeId, f, typen, kundeEmail, offen = false }: {
     <div className="grid gap-4">
       <FehlendeAngaben f={f} />
       {f.schein_pfad ? (
-        <div className="grid gap-2 bg-boden p-3 text-sm">
+        <div className="hinweis hinweis-ruhig grid gap-3">
           <p>
             Fahrzeugschein hochgeladen am <span className="zahlen">{datum(String(f.schein_am ?? ""))}</span>. Nach dem Übertragen bitte löschen; sonst löscht ihn das
             System {AUFBEWAHRUNG_TAGE} Tage nach dem Hochladen.
@@ -51,7 +51,7 @@ export function ScheinKasten({ kundeId, f, typen, kundeEmail, offen = false }: {
               <FahrzeugFelder kundeId={kundeId} f={f} typen={typen} mitSchein />
             </ScheinNachtragen>
             <Formular aktion={scheinUebernommen.bind(null, kundeId, id)}>
-              <Senden art="rahmen" klein vorab="Gelöscht">Übernommen, Schein löschen</Senden>
+              <Senden art="rahmen" vorab="Gelöscht">Übernommen, Schein löschen</Senden>
             </Formular>
           </div>
         </div>

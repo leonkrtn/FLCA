@@ -8,7 +8,7 @@ import { Formular, Senden } from "./formular";
  * Abholtermin für den Kunden (Verwaltung und Werkstatt-App): Kunden holen das Auto nicht zum geplanten Ende,
  * sondern wenn wir uns melden. Büro oder Inhaber schicken hier, ab wann es bereitsteht (Mail mit Kalendereintrag).
  */
-export function AbholungBereich({ t, gross = false }: { t: Termin; gross?: boolean }) {
+export function AbholungBereich({ t }: { t: Termin }) {
   if (!t.beginn || !["bestaetigt", "erledigt"].includes(t.status)) return null;
   // Vorschlag: nächste volle Stunde, frühestens ab der Abgabe (volle Stunden sind in Berlin wie in UTC voll)
   const ab = t.abholung_am ? new Date(t.abholung_am) : new Date(Math.ceil(Math.max(jetztMs(), new Date(t.beginn).getTime()) / 3600000) * 3600000);
@@ -29,7 +29,7 @@ export function AbholungBereich({ t, gross = false }: { t: Termin; gross?: boole
         <input type="time" name="uhrzeit" defaultValue={berlinUhrzeit(ab)} className="feld" aria-label="Abholung ab Uhrzeit" required />
         {!mitMail ? <p className="col-span-2 text-sm text-grau">Keine E-Mail-Adresse: Die Zeit steht nur auf der Terminseite des Kunden.</p> : null}
         <div className="col-span-2">
-          <Senden art={t.abholung_am ? "rahmen" : "dunkel"} klein={!gross} className="w-full" vorab={mitMail ? "Gesendet" : "Eingetragen"}>
+          <Senden art={t.abholung_am ? "rahmen" : "dunkel"} className="w-full" vorab={mitMail ? "Gesendet" : "Eingetragen"}>
             {mitMail ? (t.abholung_am ? "Neue Zeit senden" : "Abholtermin senden") : "Abholung eintragen"}
           </Senden>
         </div>

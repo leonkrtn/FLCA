@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { DateiFeld } from "@/components/admin/datei-feld";
 import { Formular, Senden } from "@/components/admin/formular";
-import { Auswahl, Feld, Kopf, Schalter, Textfeld } from "@/components/admin/ui";
+import { Abschnitt, Auswahl, Feld, Kopf, Schalter, Textfeld } from "@/components/admin/ui";
 import { preislisteSpeichern } from "@/lib/aktionen/preisliste";
 import { benutzerMitRecht } from "@/lib/auth";
 import { KATEGORIEN } from "@/lib/inhalte";
@@ -36,11 +36,8 @@ export default async function PreislistePosition({ params }: { params: Promise<{
           </a>
         ) : null}
       </Kopf>
-      <Formular aktion={preislisteSpeichern.bind(null, neu ? null : id)} className="preisliste-formular grid items-start gap-x-8 lg:grid-cols-2">
-        <section className="mb-8 bg-weiss p-4 md:p-6">
-          <div className="mb-4 flex h-9 items-center">
-            <h2 className="text-lg font-semibold">Preis und Rechnung</h2>
-          </div>
+      <Formular aktion={preislisteSpeichern.bind(null, neu ? null : id)} className="preisliste-formular grid items-start gap-x-6 lg:grid-cols-2">
+        <Abschnitt titel="Preis und Rechnung">
           <div className="grid grid-cols-2 gap-4">
             <Feld label="Bezeichnung" name="name" wert={l?.name} required className="col-span-2" placeholder="z. B. Radwechsel, Ventil, Arbeitszeit" />
             <Auswahl
@@ -77,17 +74,14 @@ export default async function PreislistePosition({ params }: { params: Promise<{
               <Schalter label="Aktiv" name="aktiv" an={l?.aktiv ?? true} hilfe="Aus = überall ausgeblendet: nicht auf der Website, nicht buchbar, nicht in der Auswahl für Rechnungen." />
             </div>
           </div>
-        </section>
+        </Abschnitt>
 
-        <fieldset disabled={!website} className="nur-leistung mb-8 min-w-0 bg-weiss p-4 md:p-6">
-          <div className="mb-4 flex h-9 items-center justify-between gap-4">
-            <h2 className="text-lg font-semibold">Termin und Website</h2>
-            {!website ? <span className="text-sm text-grau">nur der Inhaber kann das ändern</span> : null}
-          </div>
+        <fieldset disabled={!website} className="nur-leistung min-w-0">
+          <Abschnitt titel="Termin und Website" aktion={website ? null : <span className="text-grau">ändert nur der Inhaber</span>}>
           <div className="grid grid-cols-2 gap-4">
             <Feld label="Arbeitszeit in Minuten" name="dauer_min" wert={l?.dauer_min ?? 60} inputMode="numeric" hilfe="So lange ist ein Arbeitsplatz belegt." className="[&_input]:tabular-nums" />
             <Auswahl label="Kategorie" name="kategorie" wert={l?.kategorie ?? "service"} optionen={Object.entries(KATEGORIEN)} />
-            <div className="col-span-2 grid gap-3 sm:grid-cols-3">
+            <div className="col-span-2 grid">
               <Schalter label="Auf der Website" name="sichtbar" an={l?.sichtbar ?? true} />
               <Schalter label="Online buchbar" name="online_anfragbar" an={l?.online_anfragbar ?? true} />
               <Schalter label="„ab“-Preis" name="preis_ab" an={l?.preis_ab ?? false} />
@@ -108,12 +102,10 @@ export default async function PreislistePosition({ params }: { params: Promise<{
               <DateiFeld name="bild_pfad" label="Bild (optional)" ordner="leistungen" vorhanden={l?.bild_pfad} vorschau={websiteDatei(l?.bild_pfad)} />
             </div>
           </div>
+          </Abschnitt>
         </fieldset>
 
-        <section className="nur-leistung mb-8 min-w-0 bg-weiss p-4 md:p-6 lg:col-span-2">
-          <div className="mb-4 flex h-9 items-center">
-            <h2 className="text-lg font-semibold">Ablauf in der Werkstatt</h2>
-          </div>
+        <Abschnitt titel="Ablauf in der Werkstatt" className="nur-leistung min-w-0 lg:col-span-2">
           <Textfeld
             label="Arbeitsschritte (eine Zeile je Schritt)"
             name="ablauf_schritte"
@@ -121,7 +113,7 @@ export default async function PreislistePosition({ params }: { params: Promise<{
             zeilen={6}
             hilfe="Vorlage für den Ablaufplan am Termin: Wer einen Plan anlegt, bekommt diese Schritte zum Abhaken und kann sie dort anpassen. Leer = der Name der Leistung als ein Schritt."
           />
-        </section>
+        </Abschnitt>
 
         <div className="lg:col-span-2">
           <Senden vorab={neu ? "Angelegt" : "Gespeichert"}>{neu ? "Anlegen" : "Speichern"}</Senden>

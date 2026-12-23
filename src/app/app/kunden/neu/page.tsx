@@ -1,5 +1,5 @@
 import { KundeNeuFormular } from "@/components/mobil/kunde-neu";
-import { MobilKopf } from "@/components/mobil/teile";
+import { Inhalt, MobilKopf } from "@/components/mobil/teile";
 import { benutzerMitRecht } from "@/lib/auth";
 import { fahrzeugTypen } from "@/lib/kunden";
 
@@ -10,10 +10,10 @@ export default async function AppNeuerKunde() {
   const typen = await fahrzeugTypen();
   return (
     <>
-      <MobilKopf titel="Neuer Kunde" unter="Mit erstem Fahrzeug" zurueck="/app" />
-      <div className="bg-weiss p-4">
+      <MobilKopf titel="Neuer Kunde" zurueck="/app" />
+      <Inhalt>
         <KundeNeuFormular typen={typen} />
-      </div>
+      </Inhalt>
     </>
   );
 }

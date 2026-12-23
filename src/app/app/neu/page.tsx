@@ -1,5 +1,6 @@
+import { Hinweis } from "@/components/admin/ui";
 import { TerminFormular } from "@/components/admin/termin-formular";
-import { MobilKopf } from "@/components/mobil/teile";
+import { Inhalt, MobilKopf } from "@/components/mobil/teile";
 import { eintragenAktion } from "@/lib/aktionen/termine";
 import { benutzerMitRecht } from "@/lib/auth";
 import { kalenderHref, kalLesen, kalWert } from "@/lib/kalender-ansicht";
@@ -39,17 +40,17 @@ export default async function Neu({ searchParams }: { searchParams: Promise<Reco
   return (
     <>
       <MobilKopf
-        titel={mitAuftrag ? "Neuer Auftrag" : "Termin eintragen"}
-        unter={vorgabe ? "Aus der Sprachaufnahme, bitte prüfen" : kv ? `Zum Kostenvoranschlag ${kv.nummer}` : mitAuftrag ? "Termin und Werkstattauftrag in einem" : "Ist sofort bestätigt"}
+        titel={kv ? `Termin zu ${kv.nummer}` : mitAuftrag ? "Neuer Auftrag" : "Termin eintragen"}
         zurueck={vorgabe ? "/app/sprechen" : kv ? `/app/kostenvoranschlaege/${kv.id}` : kal ? kalenderHref(kal) : kunde ? `/app/kunden/${kunde.kunde.id}` : undefined}
       />
-      <div className="bg-weiss p-4">
+      <Inhalt>
+        {vorgabe ? <Hinweis>Aus der Sprachaufnahme übernommen, bitte prüfen.</Hinweis> : null}
         <TerminFormular kompakt aktion={eintragenAktion.bind(null, "/app/termine")} leistungen={((l ?? []) as Leistung[]).filter(istTerminLeistung)} team={team ?? []} datum={datum} uhrzeit={uhrzeit} mitarbeiter={mitarbeiter} vorgabe={vorgabe} kunde={kunde} zuletzt={zuletzt}
           leistungIds={kv?.leistungIds}
           versteckt={{ ...(kv && { kv: kv.id }), ...(mitAuftrag && { auftrag: "1" }), ...(gleichPositionen && { weiter: "auftrag" }), ...(kal && !kv && { kal: kalWert(kal) }) }}
-          knopf={gleichPositionen ? "Auftrag anlegen und Positionen eintragen" : mitAuftrag ? "Termin und Auftrag anlegen" : "Termin eintragen"}
+          knopf={gleichPositionen ? "Weiter zu den Positionen" : mitAuftrag ? "Termin und Auftrag anlegen" : "Termin eintragen"}
         />
-      </div>
+      </Inhalt>
     </>
   );
 }

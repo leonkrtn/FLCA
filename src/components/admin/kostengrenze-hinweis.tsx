@@ -14,7 +14,7 @@ export async function KostengrenzeHinweis({ terminId, summe, basis }: { terminId
   const mehr = ueberKostengrenze({ ...t, auftrag_summe_brutto_cent: summe });
   if (!mehr) return null;
   return (
-    <p className="mb-4 rounded-lg bg-flaeche p-3 text-sm font-semibold text-rot">
+    <p className="hinweis hinweis-rot mb-6">
       Die Rechnung liegt {euro(mehr)} über dem, was der Kunde freigegeben hat (Kostengrenze des Auftrags). Den Mehrbetrag schuldet er nur mit Zustimmung:{" "}
       <Link href={`${basis}/termine/${terminId}`} className="underline">
         am Auftrag eintragen

@@ -30,7 +30,7 @@ export function BelegStart({ art, ort, zuletzt }: { art: BelegArt; ort: Ort; zul
       <KundenSuche zuletzt={zuletzt} autoFocus={ort === "admin"} gesperrt={laeuft} onWahl={(w) => anlegen(w.kunde.id, w.fahrzeug?.id ?? null)} onFahrzeugwahl={setFahrzeugwahl} />
       {/* Während der Fahrzeugwahl wäre „Ohne Kunde weiter“ neben „Ohne Fahrzeug weiter“ verwirrend. */}
       <div className={`flex flex-wrap items-center gap-3 ${fahrzeugwahl ? "hidden" : ""}`}>
-        <button type="button" disabled={laeuft} onClick={() => anlegen(null, null)} className="knopf knopf-rahmen">
+        <button type="button" disabled={laeuft} onClick={() => anlegen(null, null)} className="knopf knopf-rahmen max-md:w-full">
           Ohne Kunde weiter
         </button>
         {/* Früher ein Link zu „Kunde anlegen“: Wer dort einen Kunden anlegte, kam nicht zur Rechnung zurück.

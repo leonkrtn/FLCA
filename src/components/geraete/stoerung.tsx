@@ -15,15 +15,15 @@ export function StoerungMelden({ geraetId, buero = false, du = false, breit = fa
     <Formular aktion={stoerungMelden.bind(null, geraetId)} zuruecksetzen className="grid gap-4">
       <fieldset className="grid gap-2">
         <legend className="label">Was ist los?</legend>
-        <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-linie bg-flaeche p-3 has-[:checked]:border-tinte">
-          <input type="radio" name="art" value="schaden" required className="mt-1 size-5 shrink-0 accent-tinte" />
+        <label className="flex cursor-pointer items-start gap-3 rounded border border-feldrand bg-flaeche p-3 has-[:checked]:border-tinte has-[:checked]:ring-1 has-[:checked]:ring-tinte">
+          <input type="radio" name="art" value="schaden" required className="mt-1 size-5 shrink-0" />
           <span>
             <span className="block font-semibold">Schaden, läuft noch</span>
             <span className="block text-sm text-grau">{du ? "Du kannst" : "Man kann"} weiter damit arbeiten. Wird nur festgehalten und behoben.</span>
           </span>
         </label>
-        <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-linie bg-flaeche p-3 has-[:checked]:border-tinte">
-          <input type="radio" name="art" value="defekt" required className="mt-1 size-5 shrink-0 accent-tinte" />
+        <label className="flex cursor-pointer items-start gap-3 rounded border border-feldrand bg-flaeche p-3 has-[:checked]:border-tinte has-[:checked]:ring-1 has-[:checked]:ring-tinte">
+          <input type="radio" name="art" value="defekt" required className="mt-1 size-5 shrink-0" />
           <span>
             <span className="block font-semibold">Defekt, außer Betrieb</span>
             <span className="block text-sm text-grau">Nicht mehr benutzen. Ist es eine Bühne oder ein Gerät für bestimmte Arbeiten, plant die Terminvergabe ohne es.</span>
@@ -68,7 +68,7 @@ export function StoerungKarte({
 }) {
   const offen = !s.behoben_am;
   return (
-    <div className={`rounded-lg border p-4 ${offen ? (s.art === "defekt" ? "border-rot" : "border-kreide") : "border-linie"}`}>
+    <div className={`border-l-4 pl-4 ${offen ? (s.art === "defekt" ? "border-rot" : "border-kreide") : "border-linie"}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="flex items-center gap-2">
           <Marke ton={!offen ? "hell" : s.art === "defekt" ? "rot" : "warnung"}>{s.art === "defekt" ? "Defekt" : "Schaden"}</Marke>
@@ -87,7 +87,7 @@ export function StoerungKarte({
             fotos.get(p) ? (
               <a key={p} href={fotos.get(p)} target="_blank" rel="noreferrer">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={fotos.get(p)} alt="Foto zur Meldung" className="size-24 rounded-sm bg-boden object-cover" />
+                <img src={fotos.get(p)} alt="Foto zur Meldung" className="size-24 rounded bg-boden object-cover" />
               </a>
             ) : null,
           )}

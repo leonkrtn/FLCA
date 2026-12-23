@@ -1,5 +1,6 @@
 "use client";
 
+import { Links } from "@/components/icons";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
@@ -86,22 +87,16 @@ export function PdfAnzeige({ datei, onSchliessen }: { datei: File; onSchliessen:
   };
 
   const titel = datei.name.replace(/\.(pdf|jpe?g|png|webp|heic)$/i, "");
-  const unter = !pdf ? "Bild" : doc ? `${doc.numPages} ${doc.numPages === 1 ? "Seite" : "Seiten"}` : fehler ? "" : "Wird geladen …";
 
   return createPortal(
     <div role="dialog" aria-modal aria-label={titel} className="fixed inset-0 z-[60] flex flex-col bg-boden text-tinte">
-      <header className="shrink-0 border-b border-linie bg-grund px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
-        <button type="button" onClick={() => window.history.back()} className="mb-1 inline-block text-sm text-grau">
-          ← zurück
-        </button>
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="schmal flex h-8 items-center">
-              <span className="truncate text-2xl leading-none">{titel}</span>
-            </h1>
-            <div className="zahlen h-5 truncate text-sm leading-5 text-grau">{unter}</div>
-          </div>
-          <button type="button" onClick={teilen} className="knopf knopf-rahmen knopf-klein shrink-0">
+      <header className="kopf-dunkel kopfleiste shrink-0">
+        <div className="flex h-full items-center gap-3">
+          <button type="button" onClick={() => window.history.back()} aria-label="zurück" className="knopf knopf-rahmen knopf-zeichen shrink-0">
+            <Links />
+          </button>
+          <h1 className="schmal min-w-0 flex-1 truncate text-[1.75rem] leading-10">{titel}</h1>
+          <button type="button" onClick={teilen} className="knopf knopf-rot knopf-klein shrink-0">
             Teilen
           </button>
         </div>

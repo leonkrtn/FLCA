@@ -1,6 +1,5 @@
-import { MobilKartenSkelett } from "@/components/skelett";
+import { MobilSkelett } from "@/components/skelett";
 
-/** Mehr: Schalter und Links. */
 export default function Laden() {
-  return <MobilKartenSkelett karten={6} hoehe="h-16" />;
+  return <MobilSkelett titel gruppen={[3, 8]} />;
 }

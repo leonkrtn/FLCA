@@ -22,7 +22,7 @@ export function AntragZeitraum({ auftraege, kollegen, rest, vorgabe }: { auftrae
   const fehlen = von ? kollegen.filter((k) => k.von <= ende && k.bis >= von) : [];
   return (
     <>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-4">
         <label className="block">
           <span className="label">Von</span>
           <input name="von" type="date" required className="feld" value={von} onChange={(e) => setVon(e.target.value)} />

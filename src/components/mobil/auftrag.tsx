@@ -61,14 +61,14 @@ export function AuftragKnoepfe({ id, status, seit = null, bisher = 0, foto = tru
       ) : null}
       <Formular aktion={aktion} sofort={vorab} className="grid grid-cols-2 gap-2">
         {stand.status === "offen" ? (
-          <Senden name="status" value="in_arbeit" className="col-span-2 min-h-12">Anfangen</Senden>
+          <Senden art="rot" name="status" value="in_arbeit" className="col-span-2">Anfangen</Senden>
         ) : null}
         {stand.status === "in_arbeit" ? (
           <>
-            <Senden art="rahmen" name="aktion" value={laeuft ? "stopp" : "start"} className="min-h-12">
+            <Senden art="rahmen" name="aktion" value={laeuft ? "stopp" : "start"}>
               {laeuft ? "Unterbrechen" : "Weiter"}
             </Senden>
-            <Senden name="status" value="fertig" className="min-h-12">Fertig</Senden>
+            <Senden art="rot" name="status" value="fertig">Fertig</Senden>
           </>
         ) : null}
         {stand.status === "fertig" ? (
@@ -131,7 +131,7 @@ export function MeldungFormular({ id }: { id: string }) {
         <input key={f.pfad} type="hidden" name="foto" value={f.pfad} />
       ))}
       <input type="hidden" name="art" value={art} />
-      <div className="grid grid-cols-2 gap-1 rounded-sm bg-boden p-1" role="radiogroup" aria-label="Art der Meldung">
+      <div className="grid grid-cols-2 gap-1 rounded bg-boden p-1" role="radiogroup" aria-label="Art der Meldung">
         {(
           [
             ["befund", "Befund melden"],
@@ -144,7 +144,7 @@ export function MeldungFormular({ id }: { id: string }) {
             role="radio"
             aria-checked={art === w}
             onClick={() => setArt(w)}
-            className={`min-h-10 rounded-sm text-sm font-semibold ${art === w ? "bg-flaeche text-tinte shadow-sm" : "text-grau"}`}
+            className={`h-9 rounded-sm text-sm font-semibold ${art === w ? "bg-tinte text-weiss" : "text-grau"}`}
           >
             {t}
           </button>
@@ -154,21 +154,21 @@ export function MeldungFormular({ id }: { id: string }) {
         <span className="label">{art === "teil" ? "Welches Teil?" : "Was ist aufgefallen?"}</span>
         <textarea name="text" rows={3} required className="feld" placeholder={art === "teil" ? "z. B. Bremsbeläge vorne, Bosch 0 986 …" : "z. B. Bremsscheiben hinten unter Mindestmaß"} />
       </label>
-      <div className="flex items-end gap-3">
+      <div className="grid grid-cols-2 items-end gap-3">
         {art === "teil" ? (
-          <label className="block w-24">
+          <label className="block">
             <span className="label">Menge</span>
             <input name="menge" inputMode="decimal" defaultValue="1" className="feld" />
           </label>
         ) : (
-          <label className="block w-36">
+          <label className="block">
             <span className="label">Stunden, geschätzt</span>
             <input name="stunden" inputMode="decimal" className="feld" placeholder="z. B. 1,5" />
           </label>
         )}
-        <label className="flex min-h-12 cursor-pointer items-center gap-3">
-          <input type="checkbox" name="dringend" className="size-5 accent-tinte" />
-          <span className="font-semibold">Dringend</span>
+        <label className="wahl-feld">
+          <input type="checkbox" name="dringend" />
+          <span>Dringend</span>
         </label>
       </div>
       {fotos.length ? (
@@ -198,7 +198,7 @@ export function MeldungFormular({ id }: { id: string }) {
         />
       </label>
       {hinweis ? <p className="text-sm text-rot">{hinweis}</p> : null}
-      <Senden vorab="Gesendet">{art === "teil" ? "Teil anfordern" : "Befund senden"}</Senden>
+      <Senden vorab="Gesendet" className="w-full">{art === "teil" ? "Teil anfordern" : "Befund senden"}</Senden>
     </Formular>
   );
 }

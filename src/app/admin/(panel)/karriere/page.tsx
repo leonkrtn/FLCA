@@ -1,5 +1,6 @@
+import { Zeile } from "@/components/mobil/teile";
 import Link from "@/components/ort-link";
-import { Abschnitt, Kopf, Leer, Marke, Tabelle } from "@/components/admin/ui";
+import { Abschnitt, Kasten, Kopf, Leer, Marke, Tabelle } from "@/components/admin/ui";
 import { benutzerMitRecht } from "@/lib/auth";
 import { datum } from "@/lib/format";
 import { db } from "@/lib/supabase/admin";
@@ -16,7 +17,7 @@ export default async function Karriere() {
   return (
     <>
       <Kopf titel="Karriere">
-        <Link href="/admin/karriere/stelle/neu" className="knopf knopf-dunkel knopf-klein">Stelle ausschreiben</Link>
+        <Link href="/admin/karriere/stelle/neu" className="knopf knopf-rot">Stelle ausschreiben</Link>
       </Kopf>
       <Abschnitt titel="Bewerbungen">
         {bew?.length ? (
@@ -36,17 +37,16 @@ export default async function Karriere() {
         )}
         <p className="mt-3 text-sm text-grau">Abgeschlossene Bewerbungen (Zusage/Absage) werden nach 6 Monaten automatisch gelöscht.</p>
       </Abschnitt>
-      <Abschnitt titel="Stellenanzeigen">
-        <ul className="divide-y divide-linie">
-          {(st ?? []).map((s) => (
-            <li key={s.id}>
-              <Link href={`/admin/karriere/stelle/${s.id}`} className="flex justify-between gap-3 py-3 hover:bg-papier">
-                <span className="min-w-0 font-semibold">{s.titel} <span className="font-normal text-grau">· {s.umfang}</span></span>
-                {s.aktiv ? <Marke ton="ok">online</Marke> : <Marke ton="hell">offline</Marke>}
-              </Link>
-            </li>
-          ))}
-        </ul>
+      <Abschnitt titel="Stellenanzeigen" flach>
+        {st?.length ? (
+          <ul className="liste">
+            {st.map((s) => (
+              <Zeile key={s.id} href={`/admin/karriere/stelle/${s.id}`} titel={s.titel} unter={s.umfang} rechts={s.aktiv ? <Marke ton="ok">online</Marke> : <Marke ton="hell">offline</Marke>} pfeil />
+            ))}
+          </ul>
+        ) : (
+          <Kasten><Leer>Noch keine Stelle ausgeschrieben.</Leer></Kasten>
+        )}
       </Abschnitt>
     </>
   );

@@ -20,7 +20,7 @@ export async function FahrzeugHinweis({ fahrzeugId, kundeId, className = "" }: {
   const fehlt = fehlendeAngaben(f);
   if (!fehlt.length) return null;
   return (
-    <p className={`bg-kreide px-3 py-2 text-sm ${className}`}>
+    <p className={`hinweis ${className}`}>
       Fahrzeugdaten fehlen: {fehlt.join(", ")}. Bitte bei der Annahme vom Fahrzeugschein abschreiben
       {f.schein_pfad ? " (der Kunde hat ihn schon hochgeladen)" : ""}.
       {kundeId ? (
@@ -41,7 +41,7 @@ export async function ZurueckgestelltHinweis({ fahrzeugId, terminId, akte = fals
   const liste = await weich(zurueckgestelltAm(fahrzeugId, terminId), [], "Zurückgestellte Arbeiten am Termin");
   if (!liste.length) return null;
   return (
-    <p className={`bg-kreide px-3 py-2 text-sm ${className}`}>
+    <p className={`hinweis ${className}`}>
       Beim letzten Besuch zurückgestellt: {liste.map((z) => z.titel).join(", ")}.
       {akte ? (
         <>

@@ -1,6 +1,5 @@
-import { MobilSkelett } from "@/components/skelett";
+import { MobilKartenSkelett } from "@/components/skelett";
 
-/** Kopf mit Zurück und Karten, wie die Liste selbst. */
 export default function Laden() {
-  return <MobilSkelett zurueck karten={4} />;
+  return <MobilKartenSkelett zurueck karten={3} hoehe="h-32" />;
 }

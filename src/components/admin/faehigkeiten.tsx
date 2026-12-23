@@ -104,7 +104,7 @@ export function FaehigkeitenMatrix({
                         <label className="inline-flex cursor-pointer items-center gap-1.5">
                           <input
                             type="checkbox"
-                            className="size-5 accent-tinte"
+                            className="size-5 shrink-0"
                             checked={n === keys.length}
                             ref={(el) => {
                               if (el) el.indeterminate = n > 0 && n < keys.length;
@@ -125,7 +125,7 @@ export function FaehigkeitenMatrix({
                       const k = `${p.id}_${l.id}`;
                       return (
                         <td key={p.id} className="px-2 py-1.5 text-center">
-                          <input type="checkbox" name={`darf_${k}`} checked={darf.has(k)} onChange={(e) => setzen([k], e.target.checked)} className="size-5 accent-tinte" aria-label={`${p.name}: ${l.name}`} />
+                          <input type="checkbox" name={`darf_${k}`} checked={darf.has(k)} onChange={(e) => setzen([k], e.target.checked)} className="size-5 shrink-0" aria-label={`${p.name}: ${l.name}`} />
                         </td>
                       );
                     })}

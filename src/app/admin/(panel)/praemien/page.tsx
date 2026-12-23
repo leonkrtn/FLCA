@@ -1,7 +1,8 @@
+import { Klappe } from "@/components/mobil/klappe";
 import Link from "@/components/ort-link";
 import { OffenePraemie } from "@/components/admin/einloesung-knoepfe";
 import { Formular, Senden } from "@/components/admin/formular";
-import { Abschnitt, Auswahl, Feld, Kopf, Leer, Schalter } from "@/components/admin/ui";
+import { Abschnitt, Auswahl, Feld, Hinweis, Kopf, Leer, Marke, Schalter } from "@/components/admin/ui";
 import { praemieLoeschen, praemieSpeichern } from "@/lib/aktionen/praemien";
 import { benutzerMitRecht } from "@/lib/auth";
 import { einstellungen } from "@/lib/einstellungen";
@@ -36,23 +37,14 @@ export default async function PraemienSeite() {
 
   return (
     <>
-      <Kopf
-        titel="Prämien"
-        unter={
-          <>
-            Kunden mit Konto sammeln {e.treue.punkteJeEuro === 1 ? "einen Punkt" : `${e.treue.punkteJeEuro} Punkte`} je bezahltem Euro und lösen sie hier ein.
-            {e.treue.aktiv ? null : " Das Treueprogramm ist gerade aus."} Einstellungen unter{" "}
-            <Link href="/admin/einstellungen?bereich=kundenkonto" className="underline">
-              Kundenkonto und Treue
-            </Link>
-            .
-          </>
-        }
-      />
+      <Kopf titel="Prämien">
+        <Link href="/admin/einstellungen?bereich=kundenkonto" className="knopf knopf-rahmen">Einstellen</Link>
+      </Kopf>
 
-      <Abschnitt titel={`Eingelöst, noch nicht ausgegeben${offen.length ? ` (${offen.length})` : ""}`} className="mb-8">
+      {e.treue.aktiv ? null : <Hinweis className="mb-6">Das Treueprogramm ist gerade aus.</Hinweis>}
+      <Abschnitt titel="Noch auszugeben" anzahl={offen.length || undefined}>
         {offen.length ? (
-          <ul className="-mx-4 divide-y divide-linie md:-mx-6">
+          <ul className="divide-y divide-linie">
             {offen.map((x) => (
               <OffenePraemie
                 key={x.id}
@@ -74,26 +66,22 @@ export default async function PraemienSeite() {
         )}
       </Abschnitt>
 
-      <Abschnitt titel="Angebotene Prämien" className="mb-8">
+      <Abschnitt titel="Angebotene Prämien" anzahl={praemien.length || undefined} flach={praemien.length > 0}>
         {praemien.length ? (
-          <ul className="grid gap-6">
+          <div className="liste">
             {praemien.map((p) => (
-              <li key={p.id} className="border-b border-linie pb-6 last:border-0 last:pb-0">
+              <Klappe key={p.id} id={`praemie-${p.id}`} titel={p.name} text={`${p.punkte} Punkte`} stand={p.aktiv ? undefined : <Marke ton="hell">nicht im Konto</Marke>}>
                 <Formular aktion={praemieSpeichern.bind(null, p.id)} className="grid gap-4">
                   {felder(p)}
-                  <div className="flex flex-wrap items-center justify-between gap-4">
-                    <Schalter label="Im Konto anbieten" name="aktiv" an={p.aktiv} zeile />
-                    <Senden vorab="Gespeichert">Speichern</Senden>
-                  </div>
+                  <Schalter label="Im Konto anbieten" name="aktiv" an={p.aktiv} zeile />
+                  <Senden vorab="Gespeichert">Speichern</Senden>
                 </Formular>
-                <Formular aktion={praemieLoeschen.bind(null, p.id)} bestaetigen={`„${p.name}“ löschen? Schon eingelöste Codes bleiben gültig.`} className="mt-2">
-                  <Senden art="rahmen" klein>
-                    Löschen
-                  </Senden>
+                <Formular aktion={praemieLoeschen.bind(null, p.id)} bestaetigen={`„${p.name}“ löschen? Schon eingelöste Codes bleiben gültig.`} className="mt-2 grid">
+                  <Senden art="gefahr">Löschen</Senden>
                 </Formular>
-              </li>
+              </Klappe>
             ))}
-          </ul>
+          </div>
         ) : (
           <Leer>Noch keine Prämien. Legen Sie unten die erste an, z. B. 500 Punkte für eine Innenreinigung.</Leer>
         )}
@@ -102,7 +90,7 @@ export default async function PraemienSeite() {
       <Abschnitt titel="Neue Prämie">
         <Formular aktion={praemieSpeichern.bind(null, null)} zuruecksetzen className="grid gap-4">
           {felder()}
-          <Senden className="justify-self-start">Anlegen</Senden>
+          <Senden art="rot" className="md:justify-self-start">Anlegen</Senden>
         </Formular>
       </Abschnitt>
     </>

@@ -55,6 +55,28 @@ export const Zurueck = (p: Props) => (
     <path d="M19 12H5M11 6l-6 6 6 6" />
   </Icon>
 );
+/** Blättern und „zurück“: die einfache Spitze, überall dieselbe */
+export const Links = (p: Props) => (
+  <Icon {...p}>
+    <path d="m15 6-6 6 6 6" />
+  </Icon>
+);
+export const Rechts = (p: Props) => (
+  <Icon {...p}>
+    <path d="m9 6 6 6-6 6" />
+  </Icon>
+);
+export const Unten = (p: Props) => (
+  <Icon {...p}>
+    <path d="m6 9 6 6 6-6" />
+  </Icon>
+);
+export const Suchen = (p: Props) => (
+  <Icon {...p}>
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="m16 16 4.5 4.5" />
+  </Icon>
+);
 export const Haken = (p: Props) => (
   <Icon {...p}>
     <path d="m5 12.5 4.5 4.5L19 7" />

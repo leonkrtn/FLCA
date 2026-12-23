@@ -1,6 +1,6 @@
 import Link from "@/components/ort-link";
 import { Formular, Senden } from "@/components/admin/formular";
-import { Kopf, Leer, Reiter, Tabelle } from "@/components/admin/ui";
+import { Kasten, Kopf, Leer, Reiter, Tabelle } from "@/components/admin/ui";
 import { scheinAnfordernAktion } from "@/lib/aktionen/kunden";
 import { benutzerMitRecht } from "@/lib/auth";
 import { fehlendeAngaben } from "@/lib/fahrzeug-daten";
@@ -37,7 +37,7 @@ export default async function FahrzeugdatenSeite({ searchParams }: { searchParam
     return (
       <>
         <Kopf titel="Fahrzeugdaten fehlen" />
-        <p className="bg-kreide px-4 py-3 text-sm">Die neuen Fahrzeugfelder fehlen noch in der Datenbank. Bitte die Migration „kundenkonto“ im SQL-Editor von Supabase ausführen.</p>
+        <p className="hinweis">Die neuen Fahrzeugfelder fehlen noch in der Datenbank. Bitte die Migration „kundenkonto“ im SQL-Editor von Supabase ausführen.</p>
       </>
     );
   }
@@ -53,7 +53,7 @@ export default async function FahrzeugdatenSeite({ searchParams }: { searchParam
   const liste = ansicht === "schein" ? mitSchein : alle;
   return (
     <>
-      <Kopf titel="Fahrzeugdaten fehlen" unter="Fehlende Angaben sperren nichts. Bei der Online-Buchung fragt die Website nach dem Fahrzeugschein." />
+      <Kopf titel="Fahrzeugdaten fehlen" />
       <Reiter
         aktiv={ansicht === "schein" ? "/admin/fahrzeugdaten" : "/admin/fahrzeugdaten?ansicht=alle"}
         eintraege={[
@@ -62,7 +62,7 @@ export default async function FahrzeugdatenSeite({ searchParams }: { searchParam
         ]}
       />
       {liste.length ? (
-        <div className="bg-weiss p-4 md:p-6">
+        <div className="kasten karte bg-weiss p-4 md:p-5">
           <Tabelle liste kopf={["Fahrzeug", "Kunde", { text: "Es fehlt", vor: "Es fehlt:" }, { text: "Fahrzeugschein", vor: "Fahrzeugschein:" }, ""]}>
             {liste.map((f) => (
               <tr key={f.id}>
@@ -85,7 +85,7 @@ export default async function FahrzeugdatenSeite({ searchParams }: { searchParam
                 </td>
                 <td className="text-right">
                   {f.schein_pfad ? (
-                    <Link href={`/admin/fahrzeuge/${f.id}?schein=1`} data-nutzung="Schein nachtragen" className="knopf knopf-dunkel knopf-klein">Nachtragen</Link>
+                    <Link href={`/admin/fahrzeuge/${f.id}?schein=1`} data-nutzung="Schein nachtragen" className="knopf knopf-rot knopf-klein">Nachtragen</Link>
                   ) : f.kunde?.email ? (
                     <Formular aktion={scheinAnfordernAktion.bind(null, f.id)}>
                       <Senden art="rahmen" klein vorab="Gesendet">
@@ -99,7 +99,7 @@ export default async function FahrzeugdatenSeite({ searchParams }: { searchParam
           </Tabelle>
         </div>
       ) : (
-        <Leer>{ansicht === "schein" ? "Kein Fahrzeugschein wartet aufs Abtippen." : "Bei allen Fahrzeugen sind die Angaben vollständig."}</Leer>
+        <Kasten><Leer>{ansicht === "schein" ? "Kein Fahrzeugschein wartet aufs Abtippen." : "Bei allen Fahrzeugen sind die Angaben vollständig."}</Leer></Kasten>
       )}
     </>
   );

@@ -20,7 +20,7 @@ export function AutomatischeMails({ e }: { e: Einstellungen }) {
   const [hMin, hMax] = GRENZEN.huTage;
   const [sMin, sMax] = GRENZEN.serviceMonate;
   // Je Schalter: Titel, wann, Zeitpunkt-Felder und was ihn sonst noch aufhält.
-  const karten: { schalter: MailSchalter; titel: string; wann: string; an: boolean; felder?: React.ReactNode; spalten?: string; hinweis?: string | false }[] = [
+  const karten: { schalter: MailSchalter; titel: string; wann: string; an: boolean; felder?: React.ReactNode; hinweis?: string | false }[] = [
     { schalter: "eingang", titel: "Anfrage erhalten", wann: "Gleich nach einer Online-Anfrage. Aus: Der Kunde hört erst mit der Bestätigung oder Absage von uns.", an: a.eingang.aktiv },
     {
       schalter: "erinnerung",
@@ -28,7 +28,6 @@ export function AutomatischeMails({ e }: { e: Einstellungen }) {
       wann: "An bestätigte Termine, mit Anfahrt und Absagelink",
       an: a.erinnerung.aktiv,
       felder: <Feld label="Stunden vorher" name="stundenVorher" wert={a.erinnerung.stundenVorher} inputMode="numeric" hilfe={`${eMin} bis ${eMax}`} />,
-      spalten: "sm:grid-cols-[minmax(0,1fr)_10rem]",
     },
     {
       schalter: "bewertung",
@@ -36,7 +35,6 @@ export function AutomatischeMails({ e }: { e: Einstellungen }) {
       wann: "Nach „Erledigt“, einmal pro Kunde und Jahr",
       an: a.bewertung.aktiv,
       felder: <Feld label="Stunden danach" name="stundenNach" wert={a.bewertung.stundenNach} inputMode="numeric" hilfe="1 bis 72" />,
-      spalten: "sm:grid-cols-[minmax(0,1fr)_10rem]",
       hinweis: !e.firma.googleBewertungLink && "Geht erst raus, wenn unter Firma der Link zu den Google-Bewertungen steht.",
     },
     {
@@ -46,11 +44,10 @@ export function AutomatischeMails({ e }: { e: Einstellungen }) {
       an: a.saison.aktiv,
       felder: (
         <>
-          <Feld label="Frühjahr (MM-TT)" name="fruehjahr" wert={a.saison.fruehjahr} />
-          <Feld label="Herbst (MM-TT)" name="herbst" wert={a.saison.herbst} />
+          <Feld label="Frühjahr" name="fruehjahr" wert={a.saison.fruehjahr} hilfe="MM-TT" />
+          <Feld label="Herbst" name="herbst" wert={a.saison.herbst} hilfe="MM-TT" />
         </>
       ),
-      spalten: "sm:grid-cols-[minmax(0,1fr)_8rem_8rem]",
       hinweis: !e.module.einlagerung && "Geht nur raus, wenn das Modul Rädereinlagerung an ist.",
     },
     {
@@ -58,8 +55,7 @@ export function AutomatischeMails({ e }: { e: Einstellungen }) {
       titel: "HU steht an",
       wann: "Vor dem Monat, in dem die Hauptuntersuchung fällig ist. Nur Fahrzeuge mit eingetragener HU (Kundenakte oder Kundenkonto) und ohne geplanten Termin.",
       an: a.hu.aktiv,
-      felder: <Feld label="Tage vor dem HU-Monat" name="tageVorher" wert={a.hu.tageVorher} inputMode="numeric" hilfe={`${hMin} bis ${hMax}, 28 = vier Wochen`} />,
-      spalten: "sm:grid-cols-[minmax(0,1fr)_12rem]",
+      felder: <Feld label="Tage vorher" name="tageVorher" wert={a.hu.tageVorher} inputMode="numeric" hilfe={`${hMin} bis ${hMax} (28 = 4 Wochen)`} />,
     },
     {
       schalter: "inspektion",
@@ -67,14 +63,13 @@ export function AutomatischeMails({ e }: { e: Einstellungen }) {
       wann: "Nach dem letzten erledigten Termin des Fahrzeugs, wenn beim Kunden nichts ansteht. Die Mail sagt nur, dass es sein kann (kein Wartungsplan bekannt).",
       an: a.inspektion.aktiv,
       felder: <Feld label="Monate danach" name="monateNach" wert={a.inspektion.monateNach} inputMode="numeric" hilfe={`${sMin} bis ${sMax}`} />,
-      spalten: "sm:grid-cols-[minmax(0,1fr)_10rem]",
     },
   ];
   const liste = (wie: MailAusloeser[]) => MAIL_VORLAGEN.filter((v) => wie.includes(v.wie));
 
   return (
     <AutoFormular aktion={mailTexteSpeichern} className="grid max-w-3xl">
-      <Abschnitt titel="Gehen von selbst an Kunden" aktion={<span className="text-sm text-grau">An oder aus, wann, welcher Text</span>}>
+      <Abschnitt titel="Gehen von selbst an Kunden">
         <div className="mb-4 grid gap-2 text-sm text-grau">
           <p>Erinnerungen und die Bitte um eine Bewertung sind Werbung: Sie gehen nur an Kunden der Kartei, die in Erinnerungen eingewilligt haben (Kundenbildschirm oder Kundenakte), und haben immer einen Abmeldelink.</p>
           <TaktStatus />
@@ -82,9 +77,9 @@ export function AutomatischeMails({ e }: { e: Einstellungen }) {
         <div className="grid">
           {karten.map((k) => (
             <div key={k.schalter} id={`automatik-${k.schalter}`} className="border-b border-linie py-4 last:border-b-0">
-              <div className={`grid items-end gap-3 ${k.spalten ?? ""}`}>
+              <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_16rem]">
                 <Schalter label={k.titel} name={k.schalter} an={k.an} hilfe={k.wann} />
-                {k.felder}
+                {k.felder ? <div className="grid grid-cols-2 gap-3">{k.felder}</div> : null}
               </div>
               {k.hinweis ? <p className="mt-2 text-sm text-rot">{k.hinweis}</p> : null}
               <div className="mt-2 grid">
@@ -97,8 +92,8 @@ export function AutomatischeMails({ e }: { e: Einstellungen }) {
         </div>
       </Abschnitt>
 
-      <Abschnitt titel="Gehören zum Ablauf" aktion={<span className="text-sm text-grau">Gehen immer raus, nur der Text ist änderbar</span>}>
-        <p className="mb-2 text-sm text-grau">Sobald im Büro etwas passiert, das der Kunde wissen muss (bestätigen, verschieben, absagen), oder wenn das Gesetz eine Bestätigung verlangt (Zahlung, Widerruf, online erteilter Auftrag).</p>
+      <Abschnitt titel="Gehören zum Ablauf">
+        <p className="mb-2 text-sm text-grau">Gehen immer raus, nur der Text ist änderbar: Sobald im Büro etwas passiert, das der Kunde wissen muss (bestätigen, verschieben, absagen), oder wenn das Gesetz eine Bestätigung verlangt (Zahlung, Widerruf, online erteilter Auftrag).</p>
         <div className="grid">
           {liste(["ablauf", "pflicht"]).map((v) => (
             <MailText key={v.schluessel} v={v} e={e} marke={v.wie === "pflicht" ? "Pflicht" : undefined} />
@@ -106,7 +101,8 @@ export function AutomatischeMails({ e }: { e: Einstellungen }) {
         </div>
       </Abschnitt>
 
-      <Abschnitt titel="Auf Knopfdruck" aktion={<span className="text-sm text-grau">Nur, wenn jemand auf Senden klickt</span>}>
+      <Abschnitt titel="Auf Knopfdruck">
+        <p className="mb-2 text-sm text-grau">Nur, wenn jemand auf Senden klickt.</p>
         <div className="grid">
           {liste(["knopf"]).map((v) => (
             <MailText key={v.schluessel} v={v} e={e} />

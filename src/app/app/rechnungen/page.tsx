@@ -1,6 +1,7 @@
 import Link from "@/components/ort-link";
-import { Marke } from "@/components/admin/ui";
-import { Karte, MobilKopf, MobilReiter } from "@/components/mobil/teile";
+import { Leer, Marke } from "@/components/admin/ui";
+import { Aktionen } from "@/components/mobil/aktionen";
+import { Betrag, Gruppe, Inhalt, Karte, MobilKopf, MobilReiter, SuchKnopf, Zeile } from "@/components/mobil/teile";
 import { benutzerMitRecht } from "@/lib/auth";
 import { datum, euro } from "@/lib/format";
 import { offenerBetrag } from "@/lib/rechnung/korrektur";
@@ -27,80 +28,51 @@ export default async function AppRechnungen() {
   // gebucht, frei änderbar) und gehört nicht in die Summe der offenen Beträge. Ebenso, was an Kunden zurückgeht.
   const offen = gestellt.filter((r) => !r.storno_zu && offenerBetrag(r) > 0);
   const erstatten = gestellt.filter((r) => r.storno_zu || offenerBetrag(r) < 0);
-  const abschnitt = (titel: string, anzahl: number) => (
-    <h2 className="flex items-baseline justify-between bg-boden px-4 pb-2 pt-5 text-sm font-semibold text-grau">
-      {titel}
-      <span className="zahlen font-normal">{anzahl}</span>
-    </h2>
+  const zeile = (r: Rechnung, unter: (string | null | undefined)[], betrag: number, marke: React.ReactNode) => (
+    <Zeile key={r.id} href={`/app/rechnungen/${r.id}`} titel={empfaenger(r)} unter={unter.filter(Boolean).join(" · ")} rechts={<Betrag betrag={betrag}>{marke}</Betrag>} />
   );
   return (
     <>
       <MobilKopf
         titel="Rechnungen"
-        unter={`${euro(offen.reduce((s, r) => s + offenerBetrag(r), 0))} offen${entwuerfe.length ? ` · ${entwuerfe.length} ${entwuerfe.length === 1 ? "Entwurf" : "Entwürfe"}` : ""}`}
+        aktion={<SuchKnopf />}
+        band={<MobilReiter aktiv="/app/rechnungen" eintraege={[{ href: "/app/rechnungen", text: "Rechnungen" }, { href: "/app/kostenvoranschlaege", text: "Kostenvoranschläge", anzahl: kvOffen ?? 0 }]} />}
       />
-      <MobilReiter aktiv="/app/rechnungen" eintraege={[{ href: "/app/rechnungen", text: "Rechnungen" }, { href: "/app/kostenvoranschlaege", text: "Kostenvoranschläge", anzahl: kvOffen ?? 0 }]} />
-      {entwuerfe.length ? (
-        <>
-          {abschnitt("Entwürfe", entwuerfe.length)}
-          <div className="grid grid-cols-1 gap-px bg-linie">
-            {entwuerfe.map((r) => (
-              <Karte key={r.id} href={`/app/rechnungen/${r.id}`}>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="min-w-0">
-                    <span className="block truncate font-semibold">{empfaenger(r)}</span>
-                    <span className="zahlen block text-sm text-grau">{[r.fahrzeug?.kennzeichen, `angelegt ${datum(r.erstellt_am)}`].filter(Boolean).join(" · ")}</span>
-                  </span>
-                  <span className="shrink-0 text-right">
-                    <span className="zahlen block text-grau">{euro(r.summe_brutto_cent)}</span>
-                    <Marke ton="hell">Entwurf</Marke>
-                  </span>
-                </div>
-              </Karte>
-            ))}
-          </div>
-        </>
-      ) : null}
-      {abschnitt("Gestellte Rechnungen, offen", offen.length)}
-      <div className="grid grid-cols-1 gap-px bg-linie">
-        {offen.map((r) => (
-          <Karte key={r.id} href={`/app/rechnungen/${r.id}`}>
-            <div className="flex items-center justify-between gap-3">
-              <span className="min-w-0">
-                <span className="block truncate font-semibold">{empfaenger(r)}</span>
-                <span className="zahlen block text-sm text-grau">{[r.nummer, r.fahrzeug?.kennzeichen, r.faellig_am ? `fällig ${datum(r.faellig_am)}` : ""].filter(Boolean).join(" · ")}</span>
-              </span>
-              <span className="shrink-0 text-right">
-                <span className="zahlen block">{euro(offenerBetrag(r))}</span>
-                {r.faellig_am && r.faellig_am < heute ? <Marke ton="rot">überfällig</Marke> : <Marke ton="warnung">offen</Marke>}
-              </span>
-            </div>
-          </Karte>
-        ))}
-      </div>
-      {!offen.length ? <p className="px-4 py-10 text-center text-grau">Keine offenen Rechnungen.</p> : null}
-      {erstatten.length ? (
-        <>
-          {abschnitt("Zu erstatten", erstatten.length)}
-          <div className="grid grid-cols-1 gap-px bg-linie">
-            {erstatten.map((r) => (
-              <Karte key={r.id} href={`/app/rechnungen/${r.id}`}>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="min-w-0">
-                    <span className="block truncate font-semibold">{empfaenger(r)}</span>
-                    <span className="zahlen block text-sm text-grau">{[r.nummer, r.fahrzeug?.kennzeichen].filter(Boolean).join(" · ")}</span>
-                  </span>
-                  <span className="zahlen shrink-0">{euro(Math.abs(offenerBetrag(r)))}</span>
-                </div>
-              </Karte>
-            ))}
-          </div>
-        </>
-      ) : null}
-      <div className="knopfreihe p-4">
-        <Link href="/app/rechnungen/alle?status=alle" className="knopf knopf-rahmen">Alle Rechnungen</Link>
-        <Link href="/app/rechnungen/alle?status=gestellt" className="knopf knopf-rahmen">Mehrere bearbeiten, Export</Link>
-      </div>
+      <Inhalt>
+        <Aktionen
+          mehr={
+            <>
+              <Link href="/app/rechnungen/alle?status=alle" className="knopf">Alle Rechnungen</Link>
+              <Link href="/app/rechnungen/alle?status=gestellt" className="knopf">Mehrere bearbeiten, Export</Link>
+            </>
+          }
+        >
+          <Link href="/app/rechnungen/neu" className="knopf knopf-rot">Neue Rechnung</Link>
+        </Aktionen>
+        {entwuerfe.length ? (
+          <Gruppe titel="Entwürfe" anzahl={entwuerfe.length}>
+            <ul className="liste">{entwuerfe.map((r) => zeile(r, [r.fahrzeug?.kennzeichen, `angelegt ${datum(r.erstellt_am)}`], r.summe_brutto_cent, <Marke ton="hell">Entwurf</Marke>))}</ul>
+          </Gruppe>
+        ) : null}
+        <Gruppe titel="Offen" anzahl={offen.length} rechts={<Link href="/app/rechnungen/alle?status=alle" className="zahlen">{euro(offen.reduce((s, r) => s + offenerBetrag(r), 0))} · alle</Link>}>
+          {offen.length ? (
+            <ul className="liste">
+              {offen.map((r) =>
+                zeile(r, [r.nummer, r.faellig_am ? `fällig ${datum(r.faellig_am)}` : r.fahrzeug?.kennzeichen], offenerBetrag(r), r.faellig_am && r.faellig_am < heute ? <Marke ton="rot">überfällig</Marke> : <Marke ton="warnung">offen</Marke>),
+              )}
+            </ul>
+          ) : (
+            <Karte>
+              <Leer>Keine offenen Rechnungen.</Leer>
+            </Karte>
+          )}
+        </Gruppe>
+        {erstatten.length ? (
+          <Gruppe titel="Zu erstatten" anzahl={erstatten.length}>
+            <ul className="liste">{erstatten.map((r) => zeile(r, [r.nummer, r.fahrzeug?.kennzeichen], Math.abs(offenerBetrag(r)), <Marke>erstatten</Marke>))}</ul>
+          </Gruppe>
+        ) : null}
+      </Inhalt>
     </>
   );
 }

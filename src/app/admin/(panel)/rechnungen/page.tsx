@@ -1,10 +1,12 @@
+import { Suchfeld } from "@/components/admin/suchfeld";
 import Link from "@/components/ort-link";
 import { RechnungsAuswahl } from "@/components/admin/rechnungs-auswahl";
 import { Kopf, Leer, Reiter } from "@/components/admin/ui";
 import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { benutzerMitRecht } from "@/lib/auth";
 import { datum } from "@/lib/format";
-import { RECHNUNG_STATUS, type Rechnung } from "@/lib/rechnung/rechnungen";
+import { rechnungStand } from "@/lib/rechnung/korrektur";
+import type { Rechnung } from "@/lib/rechnung/rechnungen";
 import { db } from "@/lib/supabase/admin";
 import { alle } from "@/lib/supabase/seiten";
 import { berlinDatum } from "@/lib/zeit";
@@ -34,24 +36,19 @@ export default async function RechnungsListe({ searchParams }: { searchParams: P
   const summe = betraege.reduce((s, r) => s + Number(r.summe_brutto_cent), 0);
   return (
     <>
-      <Kopf titel="Rechnungen" unter="Häkchen setzen, um mehrere Rechnungen auf einmal herunterzuladen, zu senden oder als bezahlt zu markieren.">
+      <Kopf titel="Rechnungen">
         <DateiKnopf art="datei" href={`/admin/rechnungen/export?monat=${vormonat}`} className="knopf knopf-rahmen">DATEV-Export {vormonat.slice(5)}/{vormonat.slice(0, 4)}</DateiKnopf>
-        <Link href="/admin/rechnungen/neu" className="knopf knopf-dunkel">Neue Rechnung</Link>
+        <Link href="/admin/rechnungen/neu" className="knopf knopf-rot">Neue Rechnung</Link>
       </Kopf>
       <Reiter
         aktiv={`/admin/rechnungen?status=${status}`}
-        eintraege={[["alle", "Alle"], ["entwurf", "Entwürfe"], ["gestellt", "Offen"], ["bezahlt", "Bezahlt"], ["storniert", "Storniert"]].map(([k, t]) => ({ href: `/admin/rechnungen?status=${k}`, text: t }))}
-      />
-      <form className="mb-4 max-w-sm">
-        <input type="hidden" name="status" value={status} />
-        <input name="q" defaultValue={q} placeholder="Suche: Nr., Name, Kennzeichen" className="feld" aria-label="Suche" />
-      </form>
+        eintraege={[["alle", "Alle"], ["entwurf", "Entwürfe"], ["gestellt", "Offen"], ["bezahlt", "Bezahlt"], ["storniert", "Storniert"]].map(([k, t]) => ({ href: `/admin/rechnungen?status=${k}`, text: t }))} rechts={<Suchfeld wert={q} text="Nr., Name, Kennzeichen" versteckt={{ status }} />} />
       {liste.length === ANZEIGEN ? <p className="mb-4 text-sm text-grau">Gezeigt werden die neuesten {ANZEIGEN}. Ältere findet die Suche.</p> : null}
       {liste.length ? (
         <RechnungsAuswahl
           summe={summe}
           zeilen={liste.map((r) => {
-            const ueberfaellig = r.status === "gestellt" && Boolean(r.faellig_am && r.faellig_am < heute);
+            const stand = rechnungStand(r, heute);
             return {
               id: r.id,
               nummer: r.nummer,
@@ -59,15 +56,15 @@ export default async function RechnungsListe({ searchParams }: { searchParams: P
               empfaenger: r.empfaenger?.firma || r.empfaenger?.name || "",
               kennzeichen: r.fahrzeug?.kennzeichen ?? "",
               status: r.status,
-              statusText: ueberfaellig ? "Überfällig" : r.storno_zu ? "Storno" : RECHNUNG_STATUS[r.status],
-              ton: r.status === "bezahlt" ? "ok" : r.status === "gestellt" ? (ueberfaellig ? "rot" : "warnung") : "hell",
+              statusText: r.storno_zu ? "Storno" : stand.text,
+              ton: stand.ton,
               betrag: Number(r.summe_brutto_cent),
               email: Boolean(r.empfaenger?.email),
             };
           })}
         />
       ) : (
-        <div className="bg-weiss">
+        <div className="kasten karte bg-weiss p-4 md:p-5">
           <Leer>{suche ? "Nichts passt zur Suche." : "Keine Rechnungen."}</Leer>
         </div>
       )}

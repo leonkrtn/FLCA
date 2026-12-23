@@ -71,13 +71,6 @@ export type Rechnung = {
   kunde?: { nummer: number } | null;
 };
 
-export const RECHNUNG_STATUS: Record<Rechnung["status"], string> = {
-  entwurf: "Entwurf",
-  gestellt: "Offen",
-  bezahlt: "Bezahlt",
-  storniert: "Storniert",
-};
-
 export type PreislistenPosition = {
   id: string;
   name: string;

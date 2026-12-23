@@ -1,10 +1,11 @@
+import { Suchfeld } from "@/components/admin/suchfeld";
+import { AuswahlFeld } from "@/components/auswahl-feld";
 import Link from "@/components/ort-link";
 import { Formular, Senden } from "@/components/admin/formular";
-import { Abschnitt, Kopf, Leer, Marke, Tabelle } from "@/components/admin/ui";
+import { Abschnitt, Kasten, Kopf, Leer, Marke, Tabelle } from "@/components/admin/ui";
 import { PartnerFelder } from "@/components/geraete/partner-felder";
 import { partnerAnlegen } from "@/lib/aktionen/partner";
 import { benutzerMitRecht } from "@/lib/auth";
-import { telHref } from "@/lib/format";
 import type { Partner } from "@/lib/geraete/daten";
 import { PARTNER_ROLLEN, type PartnerRolle } from "@/lib/geraete/regeln";
 import { dbRoh } from "@/lib/supabase/admin";
@@ -33,54 +34,34 @@ export default async function PartnerListe({ searchParams }: { searchParams: Pro
   const zurueck = sp.zurueck?.startsWith("/admin/") ? sp.zurueck : "";
   return (
     <>
-      <Kopf titel="Partner" unter="Lieferanten, Hersteller, Service, Prüfer, Software, Leasing, Versicherung">
-        <Link href="/admin/partner?neu=1" className="knopf knopf-dunkel">
+      <Kopf titel="Partner">
+        <Link href="/admin/partner?neu=1" className="knopf knopf-rot">
           Partner anlegen
         </Link>
       </Kopf>
       {sp.neu ? (
         <Abschnitt titel="Partner anlegen" aktion={<Link href={zurueck || "/admin/partner"} className="text-sm text-grau underline">abbrechen</Link>}>
-          <Formular aktion={partnerAnlegen} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Formular aktion={partnerAnlegen} className="hauptsache grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {zurueck ? <input type="hidden" name="zurueck" value={zurueck} /> : null}
             <PartnerFelder />
             <div className="sm:col-span-2 lg:col-span-4">
-              <Senden vorab="Angelegt">Anlegen</Senden>
+              <Senden art="rot" vorab="Angelegt">Anlegen</Senden>
             </div>
           </Formular>
         </Abschnitt>
       ) : null}
-      <form className="mb-4 grid gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]">
-        <input name="q" defaultValue={sp.q ?? ""} placeholder="Name, Ort, Kundennummer" className="feld" aria-label="Suche" />
-        <select name="rolle" defaultValue={sp.rolle ?? ""} className="feld" aria-label="Rolle">
+      <Suchfeld wert={sp.q} text="Name, Ort, Kundennummer" className="mb-4" versteckt={{ inaktiv: sp.inaktiv }}>
+        <AuswahlFeld name="rolle" defaultValue={sp.rolle ?? ""} className="feld md:w-56" aria-label="Rolle">
           <option value="">Alle Rollen</option>
           {Object.entries(PARTNER_ROLLEN).map(([k, t]) => (
             <option key={k} value={k}>
               {t}
             </option>
           ))}
-        </select>
-        <button type="submit" className="knopf knopf-rahmen">
-          Filtern
-        </button>
-      </form>
+        </AuswahlFeld>
+      </Suchfeld>
       {liste.length ? (
-        <>
-          <ul className="grid gap-2 md:hidden">
-            {liste.map((p) => (
-              <li key={p.id} className="rounded-lg bg-weiss px-4 py-3">
-                <Link href={`/admin/partner/${p.id}`} className="block font-semibold">
-                  {p.name}
-                </Link>
-                <span className="block text-sm text-grau">{p.rollen.map((r) => PARTNER_ROLLEN[r as PartnerRolle]).join(", ") || "ohne Rolle"}</span>
-                {p.hotline || p.telefon ? (
-                  <a href={telHref(p.hotline || p.telefon)} className="mt-1 inline-flex min-h-10 items-center text-sm underline">
-                    {p.hotline ? `Hotline ${p.hotline}` : p.telefon}
-                  </a>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-          <div className="hidden bg-weiss p-4 md:block md:p-6">
+          <div className="kasten karte bg-weiss p-4 md:p-5">
             <Tabelle liste kopf={["Firma", "Rolle", "Telefon", "E-Mail", "Ort"]}>
               {liste.map((p) => (
                 <tr key={p.id} className="hover:bg-papier">
@@ -91,7 +72,7 @@ export default async function PartnerListe({ searchParams }: { searchParams: Pro
                   </td>
                   <td>
                     <span className="flex flex-wrap gap-1">
-                      {p.rollen.map((r) => (
+                      {p.rollen.filter((r) => r in PARTNER_ROLLEN).map((r) => (
                         <Marke key={r} ton="neutral">
                           {PARTNER_ROLLEN[r as PartnerRolle]}
                         </Marke>
@@ -105,9 +86,8 @@ export default async function PartnerListe({ searchParams }: { searchParams: Pro
               ))}
             </Tabelle>
           </div>
-        </>
       ) : (
-        <Leer>{data?.length ? "Kein Partner zu diesem Filter." : "Noch keine Partner. Oben rechts „Partner anlegen“."}</Leer>
+        <Kasten><Leer>{data?.length ? "Kein Partner zu diesem Filter." : "Noch keine Partner. Oben rechts „Partner anlegen“."}</Leer></Kasten>
       )}
       <p className="mt-4 text-sm">
         <Link href={sp.inaktiv ? "/admin/partner" : "/admin/partner?inaktiv=1"} className="text-grau underline">

@@ -20,7 +20,7 @@ export async function TaktStatus({ knapp = false }: { knapp?: boolean }) {
       ? `Supabase ruft an (zuletzt ${zeit(abgelehnt)} Uhr), aber das CRON_SECRET passt nicht zu dem in Vercel. Bitte in der Migration „zeitsteuerung“ denselben Wert eintragen und sie erneut ausführen.`
       : "Supabase ruft nicht an. Bitte im SQL-Editor die Migration „zeitsteuerung“ mit Website-Adresse und CRON_SECRET ausführen, danach „zeitsteuerung_minuetlich“ (README, Abschnitt Supabase).";
   return (
-    <p className="border-l-2 border-rot bg-weiss px-4 py-3 text-sm">
+    <p className="hinweis hinweis-rot text-sm">
       <strong>Die Zeitsteuerung läuft nicht</strong> ({zuletzt ? `zuletzt ${datumZeit(zuletzt)}` : "noch nie gelaufen"}). Erinnerungen per Push kommen dann nur, wenn jemand die App öffnet. {grund}
     </p>
   );

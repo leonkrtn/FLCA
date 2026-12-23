@@ -18,6 +18,61 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-23 · Dieselbe Rechnung: in der Liste „Überfällig“, in der Kundenakte „Offen“
+
+- **Stand:** behoben
+- **Wo:** Kundenakte, Rechnungsseite (Verwaltung und App), Rechnung am Termin, Suche
+- **Ursache:** „Überfällig“ ist kein gespeicherter Stand. Nur die Rechnungslisten rechneten ihn aus, alle anderen Seiten
+  zeigten `RECHNUNG_STATUS` direkt.
+- **Behebung:** Text und Farbe kommen aus `rechnungStand` (`src/lib/rechnung/korrektur.ts`, getestet).
+- **Muster:** `RECHNUNG_STATUS[…]` oder ein anderer Statustext direkt in der Oberfläche, obwohl der angezeigte Stand auch
+  vom Datum abhängt.
+- **Weitere Stellen:** alle Stellen mit `RECHNUNG_STATUS` umgestellt. Kostenvoranschläge (`kvStatusText`) und
+  Eingangsrechnungen haben dafür schon je eine gemeinsame Funktion.
+
+### 2026-12-23 · Kalender: fast alle Mitarbeiter ohne Farbe
+
+- **Stand:** behoben
+- **Wo:** `src/app/globals.css` (`--color-person-1` bis `-8`), benutzt über `farbeVon`
+- **Was man sah:** Nur die erste Person hatte im Kalender ihre Farbe, die Termine aller anderen standen auf Weiß.
+- **Ursache:** Der Code setzt den Namen der Variable zur Laufzeit zusammen (`var(--color-person-${n})`). Tailwind liefert aus
+  `@theme` nur Werte aus, deren Namen es ausgeschrieben findet, die übrigen sieben fehlten im Browser.
+- **Behebung:** Die Personenfarben stehen in `@theme static`, das liefert alle aus.
+- **Muster:** Klassen- oder Variablennamen von Tailwind, die mit `${…}` zusammengesetzt werden.
+- **Weitere Stellen:** nach `--color-${`, `bg-${`, `text-${` und `grid-cols-${` gesucht: keine weitere.
+
+### 2026-12-23 · Lange Texte schieben den Stand aus der Karte
+
+- **Stand:** behoben
+- **Wo:** Listen aus `<li>` mit Raster (`.liste`, `.kasten > ul.divide-y`), aufgefallen bei Partner → Eingangsrechnungen
+- **Was man sah:** Betrag oder „offen“ standen halb außerhalb der weißen Karte, wenn der Text links gekürzt werden sollte.
+- **Ursache:** Eine Rasterspalte ohne Angabe ist mindestens so breit wie ihr Inhalt; `truncate` zählt dabei mit voller Länge.
+- **Behebung:** `grid-template-columns: minmax(0, 1fr)` zentral in globals.css.
+- **Muster:** `truncate` in einem `grid` ohne `minmax(0,1fr)` bzw. in `flex` ohne `min-w-0`.
+- **Weitere Stellen:** alle Seiten von Verwaltung, Werkstatt-, Team-App und Konto mit einem Messlauf auf überstehende
+  Elemente geprüft (320, 390, 820, 1180, 1280 und 1440 px): keine weitere.
+
+### 2026-12-23 · Knopf im Formular schmaler als der Link daneben
+
+- **Stand:** behoben
+- **Wo:** `.aktionszeile` in `src/app/globals.css`, Anfragen in der Werkstatt-App
+- **Was man sah:** „Annehmen“ war 16 px schmaler als „Anrufen“ und „Öffnen“, auf dem kleinen iPhone war das Wort abgeschnitten.
+- **Ursache:** `flex: 1 1 0` verteilt nur den Platz nach Abzug des Innenabstands. Der Link hat selbst welchen, die Hülle des
+  Formulars um den anderen Knopf nicht.
+- **Behebung:** Grundbreite größer als der Innenabstand (`flex: 1 1 1.25rem`), dann sind alle gleich breit.
+- **Muster:** `flex-1` auf Elementen mit unterschiedlichem Innenabstand, die gleich breit sein sollen; besser ein Raster.
+- **Weitere Stellen:** Knopfgruppen und Listen auf 170 Seiten nachgemessen, keine weitere Abweichung.
+
+### 2026-12-23 · Wörter in großen Titeln brechen mitten im Wort um
+
+- **Stand:** behoben
+- **Wo:** Kundenbildschirm („WERKSTATTAUFTRA|G WA-2026-0003“), Leistungen in der Verwaltung
+- **Ursache:** `break-words` rettet lange Wörter vor dem Überlaufen, trennt aber an beliebiger Stelle.
+- **Behebung:** Trennstelle im Text (`Werkstatt\u00adauftrag`), Nummer in `whitespace-nowrap`; bei Leistungen breitere Kacheln.
+- **Muster:** lange deutsche Wörter in `.schmal`-Überschriften oder schmalen Spalten; Belegnummern mit Bindestrich in Titeln
+  und Tabellenspalten ohne `whitespace-nowrap`.
+- **Weitere Stellen:** Nummernspalten bei Rechnungen und Kostenvoranschlägen brachen auf dem iPad um, mitbehoben.
+
 ### 2026-12-22 · Kundenakte in der App: sechs Knöpfe in drei Zeilen
 
 - **Stand:** behoben

@@ -1,8 +1,9 @@
+import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { notFound } from "next/navigation";
 import { Senden } from "@/components/admin/formular";
 import { BelegEditor } from "@/components/admin/beleg-editor";
 import { KvAnsicht } from "@/components/admin/kv-ansicht";
-import { Abschnitt, Kopf, Marke } from "@/components/admin/ui";
+import { Kopf, Marke } from "@/components/admin/ui";
 import { Verlauf } from "@/components/admin/verlauf";
 import { kvEntwurfLoeschen } from "@/lib/aktionen/kostenvoranschlaege";
 import { benutzerMitRecht } from "@/lib/auth";
@@ -30,41 +31,38 @@ export default async function KostenvoranschlagSeite({ params }: { params: Promi
   return (
     <>
       <Kopf
-        titel={k.nummer ? `Kostenvoranschlag ${k.nummer}` : "Kostenvoranschlag (Entwurf)"}
-        unter={<Marke ton={kvTon(k)}>{kvStatusText(k)}</Marke>}
+        titel={k.nummer ? `Kostenvoranschlag ${k.nummer}` : "Kostenvoranschlag (Entwurf)"} marke={<Marke ton={kvTon(k)}>{kvStatusText(k)}</Marke>}
         zurueck={k.archiviert_am ? { href: "/admin/einstellungen?bereich=archiv", text: "Archiv" } : { href: "/admin/kostenvoranschlaege", text: "Kostenvoranschläge" }}
+        mehr={
+          entwurf ? (
+            <form action={kvEntwurfLoeschen.bind(null, k.id, "admin")}>
+              <Senden art="gefahr">Entwurf löschen</Senden>
+            </form>
+          ) : k.archiviert_am ? null : (
+            <DateiKnopf art="link" href={`/k/${k.token}`} className="knopf">Kundenansicht öffnen</DateiKnopf>
+          )
+        }
       >
-        {entwurf ? (
-          <form action={kvEntwurfLoeschen.bind(null, k.id, "admin")}>
-            <Senden art="rahmen" klein>Entwurf löschen</Senden>
-          </form>
-        ) : null}
+        {entwurf ? null : <DateiKnopf art="datei" href={`/admin/kostenvoranschlaege/${k.id}/pdf`} className="knopf knopf-rahmen">PDF öffnen</DateiKnopf>}
       </Kopf>
-      <div className="grid gap-x-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <Abschnitt className="min-w-0">
-          {entwurf ? (
-            <BelegEditor
-              art="kostenvoranschlag"
-              id={k.id}
-              daten={daten!}
-              zuletzt={zuletzt}
-              start={{
-                kunde_id: k.kunde_id,
-                empfaenger: k.empfaenger as Record<string, string>,
-                fahrzeug: k.fahrzeug ?? {},
-                positionen: k.positionen,
-                gueltig_bis: k.gueltig_bis,
-                hinweis: k.hinweis,
-              }}
-            />
-          ) : (
-            <KvAnsicht k={k} ort="admin" termin={termin} termine={termine} />
-          )}
-        </Abschnitt>
-        <Abschnitt titel="Verlauf">
-          <Verlauf eintraege={verlauf} />
-        </Abschnitt>
-      </div>
+      {entwurf ? (
+        <BelegEditor
+          art="kostenvoranschlag"
+          id={k.id}
+          daten={daten!}
+          zuletzt={zuletzt}
+          start={{
+            kunde_id: k.kunde_id,
+            empfaenger: k.empfaenger as Record<string, string>,
+            fahrzeug: k.fahrzeug ?? {},
+            positionen: k.positionen,
+            gueltig_bis: k.gueltig_bis,
+            hinweis: k.hinweis,
+          }}
+        />
+      ) : (
+        <KvAnsicht k={k} ort="admin" termin={termin} termine={termine} verlauf={verlauf?.length ? <Verlauf eintraege={verlauf} /> : null} />
+      )}
     </>
   );
 }

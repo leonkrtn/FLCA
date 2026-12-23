@@ -1,5 +1,6 @@
+import { Suchfeld } from "@/components/admin/suchfeld";
 import Link from "@/components/ort-link";
-import { Kopf, Leer, Marke, Reiter } from "@/components/admin/ui";
+import { Abschnitt, Kopf, Leer, Marke, Reiter } from "@/components/admin/ui";
 import { benutzerMitRecht } from "@/lib/auth";
 import { euro } from "@/lib/format";
 import { KATEGORIEN } from "@/lib/inhalte";
@@ -50,45 +51,35 @@ export default async function PreislisteSeite({ searchParams }: { searchParams: 
 
   return (
     <>
-      <Kopf titel="Preisliste" unter="Leistungen und Preise für Website, Terminbuchung und Rechnungen. Jeder Preis steht nur hier.">
-        <Link href="/admin/preisliste/neu" className="knopf knopf-dunkel">
+      <Kopf titel="Preisliste">
+        <Link href="/admin/preisliste/neu" className="knopf knopf-rot">
           Neue Position
         </Link>
       </Kopf>
 
       {unmigriert || error ? (
-        <p className="mb-6 border-l-2 border-rot bg-weiss px-4 py-3">
+        <p className="mb-6 hinweis hinweis-rot">
           Die Datenbank ist noch nicht auf dem neuen Stand. Bitte im Supabase SQL-Editor <span className="font-semibold">supabase/migrations/20261109100000_angebot.sql</span> ausführen.
         </p>
       ) : null}
 
-      <Reiter aktiv={link({})} eintraege={Object.entries(ANSICHTEN).map(([k, t]) => ({ href: link({ ansicht: k === "aktiv" ? undefined : k }), text: t }))} />
-
-      <form className="mb-6 max-w-sm">
-        {ansicht !== "aktiv" ? <input type="hidden" name="ansicht" value={ansicht} /> : null}
-        <input name="q" defaultValue={sp.q} placeholder="Suche: Bezeichnung, Nummer, Kategorie" className="feld" aria-label="Suche" />
-      </form>
+      <Reiter aktiv={link({})} eintraege={Object.entries(ANSICHTEN).map(([k, t]) => ({ href: link({ ansicht: k === "aktiv" ? undefined : k }), text: t }))} rechts={<Suchfeld wert={sp.q} text="Bezeichnung, Nummer, Kategorie" versteckt={{ ansicht: ansicht === "aktiv" ? undefined : ansicht }} />} />
 
       {gruppen.length ? (
         gruppen.map((g) => (
-          <section key={g.titel} className="mb-8 bg-weiss">
-            <div className="flex h-12 items-center justify-between gap-4 border-b border-linie px-4 md:px-6">
-              <h2 className="truncate font-semibold">
-                {g.titel} <span className="font-normal tabular-nums text-grau">{g.eintraege.length}</span>
-              </h2>
-              <span className="hidden truncate text-sm text-grau sm:block">{g.hinweis}</span>
-            </div>
-            <div className={`${SPALTEN} hidden border-b-2 border-tinte px-4 py-2 text-sm font-semibold md:grid md:px-6`}>
+          <Abschnitt key={g.titel} titel={g.titel} anzahl={g.eintraege.length} aktion={<span className="hidden text-grau sm:block">{g.hinweis}</span>} flach>
+            <div className="karte overflow-hidden bg-weiss">
+            <div className={`${SPALTEN} hidden border-b border-linie px-4 py-2 text-sm font-semibold text-grau md:grid`}>
               <span>Nr.</span>
               <span>Bezeichnung</span>
               <span>Einheit</span>
               <span className="text-right">MwSt.</span>
               <span className="text-right">Preis</span>
             </div>
-            <ul className="divide-y divide-linie">
+            <ul className="liste">
               {g.eintraege.map((l) => (
                 <li key={l.id}>
-                  <Link href={`/admin/preisliste/${l.id}`} className={`${SPALTEN} min-h-16 px-4 py-3 transition-colors hover:bg-papier md:px-6 ${l.aktiv === false ? "text-grau" : ""}`}>
+                  <Link href={`/admin/preisliste/${l.id}`} className={`${SPALTEN} content-center min-h-16 px-4 py-2 transition-colors hover:bg-papier ${l.aktiv === false ? "text-grau" : ""}`}>
                     <span className="hidden truncate text-sm tabular-nums text-grau md:block">{l.nummer || "–"}</span>
                     <span className="min-w-0">
                       <span className="flex items-center gap-2">
@@ -122,10 +113,11 @@ export default async function PreislisteSeite({ searchParams }: { searchParams: 
                 </li>
               ))}
             </ul>
-          </section>
+            </div>
+          </Abschnitt>
         ))
       ) : (
-        <div className="bg-weiss">
+        <div className="kasten karte bg-weiss p-4 md:p-5">
           <Leer>{q ? "Keine Position passt zur Suche." : "Noch keine Positionen. Legen Sie die erste an."}</Leer>
         </div>
       )}

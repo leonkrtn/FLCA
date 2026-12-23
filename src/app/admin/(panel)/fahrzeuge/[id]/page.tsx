@@ -1,9 +1,12 @@
+import { TERMIN_TON } from "@/lib/status";
 import Link from "@/components/ort-link";
 import { notFound } from "next/navigation";
 import { Ausblenden, Formular, Senden } from "@/components/admin/formular";
 import { FahrzeugFelder, ScheinKasten } from "@/components/admin/fahrzeug-formular";
 import { Historie, KmVerlauf } from "@/components/admin/fahrzeugakte";
-import { Abschnitt, Kopf, Marke } from "@/components/admin/ui";
+import { Abschnitt, Angaben, Kacheln, Kopf, Marke, type Kachel } from "@/components/admin/ui";
+import { Klappe } from "@/components/mobil/klappe";
+import { Betrag, Zeile } from "@/components/mobil/teile";
 import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { zusatzAbhakenAktion } from "@/lib/aktionen/zusatz";
 import { benutzerMitRecht } from "@/lib/auth";
@@ -34,11 +37,11 @@ export default async function Fahrzeugakte({ params, searchParams }: { params: P
   const zeile = f as unknown as Record<string, string | number | null>;
   const letzter = kmAktuell(a.km, f.km_stand);
   const jahr = kmImJahr(a.km);
-  const kennzahlen: [string, React.ReactNode, string?][] = [
-    ["Kilometerstand", letzter ? `${letzter.km.toLocaleString("de-DE")} km` : "–", letzter ? `${letzter.tag ? `am ${datum(letzter.tag)}` : "am Fahrzeug eingetragen"}${jahr ? `, etwa ${jahr.toLocaleString("de-DE")} im Jahr` : ""}` : undefined],
-    ["Arbeiten", String(a.verlauf.length), a.verlauf[0]?.tag ? `zuletzt ${datum(a.verlauf[0].tag)}` : undefined],
-    ...(a.kostenCent !== null ? [["Gesamtkosten", euro(a.kostenCent), "alle Rechnungen, inkl. MwSt."] as [string, string, string]] : []),
-    ["Zurückgestellt", String(a.maengel.filter((m) => m.offen).length), "vom Kunden abgelehnt oder offen"],
+  const kacheln: Kachel[] = [
+    { titel: "Kilometerstand", wert: letzter ? `${letzter.km.toLocaleString("de-DE")} km` : "–", unter: letzter ? `${letzter.tag ? `am ${datum(letzter.tag)}` : "am Fahrzeug eingetragen"}${jahr ? `, ca. ${jahr.toLocaleString("de-DE")}/Jahr` : ""}` : "noch keiner" },
+    { titel: "Arbeiten", wert: String(a.verlauf.length), unter: a.verlauf[0]?.tag ? `zuletzt ${datum(a.verlauf[0].tag)}` : "noch keine" },
+    ...(a.kostenCent !== null ? [{ titel: "Gesamtkosten", wert: euro(a.kostenCent), unter: "inkl. MwSt." }] : []),
+    { titel: "Zurückgestellt", wert: String(a.maengel.filter((m) => m.offen).length), unter: "abgelehnt oder offen" },
   ];
   const name = (liste: [string, string][], wert: string) => (wert ? (liste.find(([k]) => k === wert)?.[1] ?? "") : "");
   const angaben: [string, string][] = (
@@ -55,96 +58,67 @@ export default async function Fahrzeugakte({ params, searchParams }: { params: P
       ["Reifen", f.reifengroesse],
     ] as [string, string][]
   ).filter(([, w]) => w);
-  // Zu dritt passen die Knöpfe am Handy nicht in eine Zeile, dann stehen die beiden PDFs hinter „•••“
-  const pdfsImBlatt = Boolean(f.kunde) && a.kostenCent !== null;
-  const pdfs = (
-    <>
-      <DateiKnopf art="datei" href={`/admin/fahrzeuge/${f.id}/pdf`} className="knopf knopf-rahmen knopf-klein">Historie als PDF</DateiKnopf>
-      {a.kostenCent !== null ? <DateiKnopf art="datei" href={`/admin/fahrzeuge/${f.id}/pdf?preise=1`} className="knopf knopf-rahmen knopf-klein">PDF mit Preisen</DateiKnopf> : null}
-    </>
-  );
   return (
     <>
       <Kopf
         titel={f.kennzeichen}
-        unter={[f.marke_modell, f.kunde ? (f.kunde.firma ? `${f.kunde.name} · ${f.kunde.firma}` : f.kunde.name) : "ohne Kunde"].filter(Boolean).join(" · ")}
-        mehr={pdfsImBlatt ? pdfs : null}
+        mehr={
+          <>
+            <DateiKnopf art="datei" href={`/admin/fahrzeuge/${f.id}/pdf`} className="knopf">Historie als PDF</DateiKnopf>
+            {a.kostenCent !== null ? <DateiKnopf art="datei" href={`/admin/fahrzeuge/${f.id}/pdf?preise=1`} className="knopf">Historie mit Preisen</DateiKnopf> : null}
+          </>
+        }
         zurueck={f.kunde ? { href: `/admin/kunden/${f.kunde.id}`, text: "Kunde" } : { href: "/admin/kunden", text: "Kunden" }}
       >
-        {f.kunde ? <Link href={`/admin/termine/neu?kunde=${f.kunde.id}&fz=${f.id}`} className="knopf knopf-rahmen knopf-klein">Termin eintragen</Link> : null}
-        {pdfsImBlatt ? null : pdfs}
+        {f.kunde ? <Link href={`/admin/termine/neu?kunde=${f.kunde.id}&fz=${f.id}`} className="knopf knopf-rot">Termin eintragen</Link> : null}
       </Kopf>
 
-      <dl className="mb-8 grid grid-cols-2 gap-px bg-linie md:grid-cols-4">
-        {kennzahlen.map(([t, v, unter]) => (
-          <div key={t} className="bg-weiss px-4 py-3 md:px-6">
-            <dt className="text-sm text-grau">{t}</dt>
-            <dd className="zahlen mt-0.5 truncate text-lg font-semibold">{v}</dd>
-            {unter ? <dd className="text-sm text-grau">{unter}</dd> : null}
-          </div>
-        ))}
-      </dl>
+      <Kacheln eintraege={kacheln} />
 
-      <div className="grid gap-x-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <Abschnitt titel="Reparaturen und Wartung" className="min-w-0 self-start">
+      <ul className="liste mb-6">
+        <Zeile
+          href={f.kunde ? `/admin/kunden/${f.kunde.id}` : undefined}
+          titel={f.marke_modell || "Fahrzeug ohne Modell"}
+          unter={f.kunde ? [f.kunde.name, f.kunde.firma].filter(Boolean).join(" · ") : "ohne Kunde"}
+          pfeil={Boolean(f.kunde)}
+          nutzung="Halter"
+        />
+      </ul>
+
+      <div className="spalten">
+        <Abschnitt titel="Reparaturen und Wartung">
           <Historie eintraege={a.verlauf} fotos={a.fotos} links />
         </Abschnitt>
-        <div className="min-w-0">
-          <Abschnitt id="fahrzeugdaten" titel="Fahrzeugdaten" >
-            <div className="mb-4 empty:hidden">
+        <div>
+          <Abschnitt id="fahrzeugdaten" titel="Fahrzeugdaten" flach>
+            <div className="grid gap-2">
               <ScheinKasten kundeId={f.kunde?.id ?? null} f={zeile} typen={typen} kundeEmail={kontakt?.email} offen={schein === "1"} />
-            </div>
-            {angaben.length ? (
-              <dl className="mb-4 grid grid-cols-[8rem_minmax(0,1fr)] gap-y-1.5 text-sm">
-                {angaben.map(([l, w]) => (
-                  <div key={l} className="contents">
-                    <dt className="text-grau">{l}</dt>
-                    <dd className="zahlen break-words">{w}</dd>
-                  </div>
-                ))}
-              </dl>
-            ) : null}
-            <details open={bearbeiten === "1"}>
-              <summary className="cursor-pointer text-sm font-semibold">{angaben.length ? "Fahrzeugdaten ergänzen oder ändern" : "+ Fahrzeugdaten eintragen"}</summary>
-              <div className="mt-4">
+              {angaben.length ? <Angaben zeilen={angaben} /> : null}
+              <Klappe id="fahrzeugdaten-bearbeiten" titel={angaben.length ? "Ergänzen oder ändern" : "Fahrzeugdaten eintragen"} offen={bearbeiten === "1"}>
                 <FahrzeugFelder kundeId={f.kunde?.id ?? null} f={zeile} typen={typen} />
-              </div>
-            </details>
+              </Klappe>
+            </div>
           </Abschnitt>
-          <Abschnitt titel="Steht an">
-            {a.kommend.length || a.anstehend.length ? (
-              <ul className="divide-y divide-linie text-sm">
-                {a.kommend.map((t) => (
-                  <li key={t.id}>
-                    <Link href={`/admin/termine/${t.id}`} className="flex items-center justify-between gap-3 py-2 hover:bg-papier">
-                      <span className="min-w-0">
-                        <span className="font-semibold">{t.leistung_name}</span>
-                        <span className="zahlen block text-grau">{t.beginn ? datumZeit(t.beginn) : "noch ohne Termin"}</span>
-                      </span>
-                      <Marke ton="hell">{STATUS_TEXT[t.status as Termin["status"]]}</Marke>
-                    </Link>
-                  </li>
-                ))}
-                {a.anstehend.map((x) => (
-                  <li key={x.text} className="flex items-start justify-between gap-3 py-2">
-                    <span className={x.faellig ? "font-semibold text-rot" : ""}>{x.text}</span>
-                    {x.text.startsWith("HU") ? null : <span className="zahlen shrink-0 text-grau">{datum(x.tag)}</span>}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-grau">Nichts geplant. Die HU erscheint hier, sobald sie am Fahrzeug eingetragen ist.</p>
-            )}
+          <Abschnitt titel="Steht an" flach>
+            <ul className="liste">
+              {a.kommend.map((t) => (
+                <Zeile key={t.id} href={`/admin/termine/${t.id}`} titel={t.leistung_name} unter={t.beginn ? datumZeit(t.beginn) : "noch ohne Termin"} rechts={<Marke ton={TERMIN_TON[t.status as Termin["status"]]}>{STATUS_TEXT[t.status as Termin["status"]]}</Marke>} />
+              ))}
+              {a.anstehend.map((x) => (
+                <Zeile key={x.text} titel={<span className={x.faellig ? "text-rot" : ""}>{x.text}</span>} rechts={x.text.startsWith("HU") ? null : <span className="zahlen text-grau">{datum(x.tag)}</span>} />
+              ))}
+              {a.kommend.length || a.anstehend.length ? null : <li className="flex min-h-14 items-center px-4 text-grau">Nichts geplant.</li>}
+            </ul>
           </Abschnitt>
-          <Abschnitt titel="Festgestellte Mängel">
-            {a.maengel.length ? (
-              <ul className="divide-y divide-linie text-sm">
-                {a.maengel.map((m) => (
-                  <Ausblenden key={m.id} als="li" className="py-2.5 first:pt-0">
-                    <div className="flex items-start justify-between gap-3">
+          <Abschnitt titel="Festgestellte Mängel" flach>
+            <ul className="liste">
+              {a.maengel.map((m) => (
+                <Ausblenden key={m.id} als="li">
+                  <div className="grid content-center gap-2 px-4 py-2">
+                    <div className="flex items-center justify-between gap-3">
                       <span className="min-w-0">
-                        <Link href={`/admin/termine/${m.terminId}`} className="hover:underline">{m.text}</Link>
-                        <span className="zahlen block text-grau">
+                        <Link href={`/admin/termine/${m.terminId}`} className="block truncate font-semibold hover:underline">{m.text}</Link>
+                        <span className="zahlen block text-sm text-grau">
                           {datum(m.tag)}
                           {m.cent ? ` · ${euro(m.cent)}` : ""}
                         </span>
@@ -152,31 +126,24 @@ export default async function Fahrzeugakte({ params, searchParams }: { params: P
                       <Marke ton={m.offen ? "warnung" : m.stand === "behoben" ? "ok" : "hell"}>{m.stand}</Marke>
                     </div>
                     {m.offen && m.zusatzId ? (
-                      <Formular aktion={zusatzAbhakenAktion.bind(null, m.zusatzId)} className="mt-2">
-                        <Senden art="rahmen" klein vorab="Erledigt">Als erledigt abhaken</Senden>
+                      <Formular aktion={zusatzAbhakenAktion.bind(null, m.zusatzId)}>
+                        <Senden art="rahmen" className="w-full" vorab="Erledigt">Als erledigt abhaken</Senden>
                       </Formular>
                     ) : null}
-                  </Ausblenden>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-grau">Keine Mängel dokumentiert.</p>
-            )}
+                  </div>
+                </Ausblenden>
+              ))}
+              {a.maengel.length ? null : <li className="flex min-h-14 items-center px-4 text-grau">Keine Mängel dokumentiert.</li>}
+            </ul>
           </Abschnitt>
           <Abschnitt titel="Kilometerstand">
             <KmVerlauf punkte={a.km} />
           </Abschnitt>
           {a.kvs.length ? (
-            <Abschnitt titel="Kostenvoranschläge">
-              <ul className="divide-y divide-linie text-sm">
+            <Abschnitt titel="Kostenvoranschläge" flach>
+              <ul className="liste">
                 {a.kvs.map((k) => (
-                  <li key={k.id}>
-                    <Link href={`/admin/kostenvoranschlaege/${k.id}`} className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-3 py-2 hover:bg-papier">
-                      <span><span className="zahlen">{k.nummer}</span> <span className="text-grau">{datum(k.tag)}</span></span>
-                      <span className="text-grau">{k.stand}</span>
-                      <span className="zahlen text-right">{euro(k.cent)}</span>
-                    </Link>
-                  </li>
+                  <Zeile key={k.id} href={`/admin/kostenvoranschlaege/${k.id}`} titel={k.nummer} unter={`${datum(k.tag)} · ${k.stand}`} rechts={<Betrag betrag={k.cent} />} pfeil />
                 ))}
               </ul>
             </Abschnitt>

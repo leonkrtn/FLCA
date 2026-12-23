@@ -1,10 +1,11 @@
+import { Aktionen } from "@/components/mobil/aktionen";
+import { Hinweis } from "@/components/admin/ui";
 import { notFound } from "next/navigation";
 import { Formular, Senden } from "@/components/admin/formular";
 import { NotizFormular, NotizKnoepfe } from "@/components/admin/notizen";
-import { Karte, MobilKopf } from "@/components/mobil/teile";
+import { Inhalt, Karte, MobilKopf } from "@/components/mobil/teile";
 import { notizLoeschen, notizSpeichern } from "@/lib/aktionen/notizen";
 import { benutzerMitRecht } from "@/lib/auth";
-import { datumZeit } from "@/lib/format";
 import { notizLaden } from "@/lib/notizen";
 import { notizBezug, notizTeam } from "@/lib/notizen-seiten";
 import { notizVorgabeAus } from "@/lib/sprache/vorgabe";
@@ -24,10 +25,21 @@ export default async function AppNotiz({ params, searchParams }: { params: Promi
     <>
       <MobilKopf
         titel={neu ? "Neue Notiz" : n!.titel || "Notiz"}
-        unter={n ? `${n.autor?.name ? `${n.autor.name} · ` : ""}${datumZeit(n.erstellt_am)}` : vorgabe ? "Aus der Sprachaufnahme, bitte prüfen" : "Optional mit Erinnerung per Push"}
         zurueck={vorgabe ? "/app/sprechen" : "/app/notizen"}
+        aktion={
+          n ? (
+            <Aktionen
+              mehr={
+                <Formular aktion={notizLoeschen.bind(null, "/app/notizen", n.id)} bestaetigen="Notiz endgültig löschen?">
+                  <Senden art="gefahr" vorab="Gelöscht">Notiz löschen</Senden>
+                </Formular>
+              }
+            />
+          ) : undefined
+        }
       />
-      <div className="grid gap-2 p-2">
+      <Inhalt className={n ? "" : "hauptsache"}>
+        {vorgabe ? <Hinweis>Aus der Sprachaufnahme übernommen, bitte prüfen.</Hinweis> : null}
         {n ? (
           <Karte>
             <NotizKnoepfe n={n} gross />
@@ -36,14 +48,7 @@ export default async function AppNotiz({ params, searchParams }: { params: Promi
         <Karte>
           <NotizFormular kompakt aktion={notizSpeichern.bind(null, "/app/notizen", n?.id ?? null)} notiz={n} team={team} bezug={bezug} vorgabe={vorgabe} />
         </Karte>
-        {n ? (
-          <Karte>
-            <Formular aktion={notizLoeschen.bind(null, "/app/notizen", n.id)} bestaetigen="Notiz endgültig löschen?">
-              <Senden art="rahmen" className="w-full text-fehler" vorab="Gelöscht">Notiz löschen</Senden>
-            </Formular>
-          </Karte>
-        ) : null}
-      </div>
+      </Inhalt>
     </>
   );
 }

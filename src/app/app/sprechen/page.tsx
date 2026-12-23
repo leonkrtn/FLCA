@@ -15,7 +15,7 @@ export default async function Sprechen() {
   const { leistungen, team, typen, ...grundlagen } = await sprachGrundlagen();
   return (
     <>
-      <MobilKopf titel="Sprechen" unter="Notiz, Termin, Rechnung oder Kostenvoranschlag" />
+      <MobilKopf titel="Sprechen" />
       <SprachEingabe aktion={spracheUebernehmen} leistungen={leistungen} team={team} typen={typen} grundlagen={grundlagen} />
     </>
   );

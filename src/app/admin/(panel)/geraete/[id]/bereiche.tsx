@@ -72,17 +72,20 @@ export async function Uebersicht({ akte }: { akte: Akte }) {
   const anlage = anlageVon(g, akte.kategorie);
   const art = afaArt(anlage);
   return (
-    <div className="grid gap-x-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="spalten">
       <div className="min-w-0">
-        <Abschnitt titel="Auf einen Blick" aktion={<Link href="?bereich=stammdaten" className="text-sm text-grau underline">bearbeiten</Link>}>
+        <Abschnitt titel="Auf einen Blick" aktion={<Link href="?bereich=stammdaten" className="hover:underline">bearbeiten</Link>}>
           <div className="flex flex-col gap-5 sm:flex-row">
             {g.foto_pfad && bilder.get(g.foto_pfad) ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={bilder.get(g.foto_pfad)} alt={g.name} className="h-40 w-full shrink-0 rounded-sm bg-boden object-cover sm:w-48" />
+              <img src={bilder.get(g.foto_pfad)} alt={g.name} className="h-40 w-full shrink-0 rounded bg-boden object-cover sm:w-48" />
             ) : null}
             <div className="min-w-0 flex-1">
               <Daten
                 eintraege={[
+                  ["Inventarnummer", g.inventarnummer],
+                  ["Kategorie", akte.kategorie?.name],
+                  ["Standort", [akte.standort?.name, g.ist_arbeitsplatz ? "Arbeitsplatz" : ""].filter(Boolean).join(" · ")],
                   ["Hersteller und Modell", [g.hersteller, g.modell].filter(Boolean).join(" ")],
                   ["Seriennummer", g.seriennummer],
                   ["Baujahr", g.baujahr],
@@ -106,7 +109,7 @@ export async function Uebersicht({ akte }: { akte: Akte }) {
             </div>
           </Abschnitt>
         ) : null}
-        <Abschnitt titel="Als Nächstes" aktion={<Link href="?bereich=instandhaltung" className="text-sm text-grau underline">alle Aufgaben</Link>}>
+        <Abschnitt titel="Als Nächstes" aktion={<Link href="?bereich=instandhaltung" className="hover:underline">alle Aufgaben</Link>}>
           <FaelligListe liste={naechste.map((f) => ({ ...f, geraetId: null, detail: "" }))} basis="/admin/geraete" leer="Keine Prüfung, Wartung oder Frist eingetragen." />
         </Abschnitt>
         {akte.kinder.length ? (
@@ -206,7 +209,7 @@ export async function Stammdaten({ akte }: { akte: Akte }) {
               <div className="mt-2 grid gap-x-4 gap-y-2 sm:grid-cols-2">
                 {ls.map((l) => (
                   <label key={l.id} className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" name="leistung_ids" value={l.id} defaultChecked={g.leistung_ids.includes(l.id)} className="size-4 accent-tinte" />
+                    <input type="checkbox" name="leistung_ids" value={l.id} defaultChecked={g.leistung_ids.includes(l.id)} className="size-5 shrink-0" />
                     {l.name}
                   </label>
                 ))}
@@ -352,7 +355,7 @@ export async function Finanzen({ akte }: { akte: Akte }) {
           {g.abgang_am && g.abgang_erloes_netto_cent !== null ? <p className="mt-3 text-sm">Verkauft am {datum(g.abgang_am)} für {euro(g.abgang_erloes_netto_cent ?? 0)} netto.</p> : null}
         </Abschnitt>
       ) : null}
-      <Abschnitt titel="Kosten laut Eingangsrechnungen" aktion={<Link href={`/admin/eingangsrechnungen/neu?geraet=${g.id}`} className="knopf knopf-rahmen knopf-klein">Rechnung erfassen</Link>}>
+      <Abschnitt titel="Kosten laut Eingangsrechnungen" aktion={<Link href={`/admin/eingangsrechnungen/neu?geraet=${g.id}`} className="hover:underline">Rechnung erfassen</Link>}>
         {akte.positionen.length ? (
           <>
             <Tabelle kopf={["Datum", "Beleg", "Partner", "Bezeichnung", "Art", { text: "Netto", zahl: true }]}>
@@ -602,7 +605,7 @@ export async function Software({ akte }: { akte: Akte }) {
             <Leer>Noch kein Update eingetragen.</Leer>
           )}
         </Abschnitt>
-        <Abschnitt titel="Lizenzen und Abos" aktion={<Link href="?bereich=vertraege" className="text-sm text-grau underline">bei den Verträgen</Link>}>
+        <Abschnitt titel="Lizenzen und Abos" aktion={<Link href="?bereich=vertraege" className="hover:underline">bei den Verträgen</Link>}>
           {lizenzen.length ? (
             <ul className="divide-y divide-linie">
               {lizenzen.map((v) => {
@@ -776,7 +779,7 @@ export async function Dokumente({ akte }: { akte: Akte }) {
   const mitarbeiter = leute.filter((p) => p.rolle === "mitarbeiter");
   const groesse = (b: number) => (!b ? "" : b > 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
   return (
-    <div className="grid gap-x-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <div className="spalten">
       <div className="min-w-0">
         <Abschnitt titel="Dokumente">
           {akte.dokumente.length ? (
@@ -794,7 +797,7 @@ export async function Dokumente({ akte }: { akte: Akte }) {
                     </span>
                   </span>
                   <Formular aktion={dokumentLoeschen.bind(null, d.id)} bestaetigen={`„${d.name}“ entfernen?`}>
-                    <Absenden className="text-sm text-grau underline">entfernen</Absenden>
+                    <Absenden className="hover:underline">entfernen</Absenden>
                   </Formular>
                 </li>
               ))}
@@ -805,7 +808,7 @@ export async function Dokumente({ akte }: { akte: Akte }) {
         </Abschnitt>
         {mitUnterweisung ? (
           <Abschnitt titel="Unterweisung" aktion={<span className="text-sm text-grau">alle {g.unterweisung_monate} Monate</span>}>
-            {!akte.dokumente.some((d) => d.art === "betriebsanweisung") ? <p className="mb-3 bg-kreide px-3 py-2 text-sm">Es fehlt noch eine Betriebsanweisung. Ohne sie sieht das Team in der App nichts zum Lesen.</p> : null}
+            {!akte.dokumente.some((d) => d.art === "betriebsanweisung") ? <p className="mb-3 hinweis">Es fehlt noch eine Betriebsanweisung. Ohne sie sieht das Team in der App nichts zum Lesen.</p> : null}
             {mitarbeiter.length ? (
               <ul className="divide-y divide-linie">
                 {mitarbeiter.map((p) => {

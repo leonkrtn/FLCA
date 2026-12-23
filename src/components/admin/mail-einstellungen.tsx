@@ -100,11 +100,11 @@ export async function MailEinstellungen({ b }: { b: Benutzer }) {
                       <span className="font-semibold">{x.name || x.email}</span> <span className="text-grau">{rollenName(x.rolle)}</span>
                     </td>
                     <td className="py-2 pr-4">
-                      <input type="checkbox" name={`zugriff_${x.id}`} defaultChecked={hatZugriff(x)} disabled={x.rolle === "inhaber"} className="size-5 accent-tinte" aria-label={`${x.name} sieht das Firmenpostfach`} />
+                      <input type="checkbox" name={`zugriff_${x.id}`} defaultChecked={hatZugriff(x)} disabled={x.rolle === "inhaber"} className="size-5 shrink-0" aria-label={`${x.name} sieht das Firmenpostfach`} />
                       {x.rolle === "inhaber" ? <span className="ml-2 text-grau">immer</span> : null}
                     </td>
                     <td className="py-2">
-                      <input type="checkbox" name={`push_${x.id}`} defaultChecked={hatPush(x)} className="size-5 accent-tinte" aria-label={`Push für ${x.name}`} />
+                      <input type="checkbox" name={`push_${x.id}`} defaultChecked={hatPush(x)} className="size-5 shrink-0" aria-label={`Push für ${x.name}`} />
                     </td>
                   </tr>
                 ))}

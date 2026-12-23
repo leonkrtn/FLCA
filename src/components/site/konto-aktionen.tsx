@@ -56,7 +56,7 @@ export function TerminKnoepfe({
     return <Verschieben terminId={terminId} schliessen={() => setModus("")} />;
   if (modus === "absagen") {
     return (
-      <form action={absagen} className="grid gap-3 rounded-md bg-boden p-4">
+      <form action={absagen} className="grid gap-3">
         <p className="font-semibold">Termin wirklich absagen?</p>
         <div className="knopfreihe">
           <button type="submit" disabled={sagtAb} className="knopf knopf-rot">
@@ -78,15 +78,15 @@ export function TerminKnoepfe({
   // „Ansehen“ als Knopf steht nur, wenn sonst nichts zu tun ist.
   if (!aenderbar) {
     return (
-      <div className="knopfreihe knopfreihe-frei">
-        <Link href={href} className="knopf knopf-dunkel">
+      <div className="knopfreihe">
+        <Link href={href} className="knopf knopf-rahmen">
           Ansehen
         </Link>
       </div>
     );
   }
   return (
-    <div className="knopfreihe knopfreihe-frei">
+    <div className="knopfreihe">
       <button
         type="button"
         onClick={() => setModus("verschieben")}
@@ -161,7 +161,7 @@ function Verschieben({
   if (zustand.status === "ok") return <Meldung id={`verschoben-${terminId}`} e={zustand} />;
   const tag = tage?.find((t) => t.datum === datum);
   return (
-    <form action={aktion} className="grid w-full gap-4 rounded-md bg-boden p-4">
+    <form action={aktion} className="grid w-full gap-4">
       <p className="font-semibold">Neue Zeit wählen</p>
       <input type="hidden" name="datum" value={datum} />
       <input type="hidden" name="uhrzeit" value={uhrzeit} />
@@ -208,7 +208,7 @@ function Verschieben({
                 role="option"
                 aria-selected={z === uhrzeit}
                 onClick={() => setUhrzeit(z)}
-                className={`zahlen min-h-12 rounded-md font-semibold transition-colors ${z === uhrzeit ? "bg-tinte text-boden" : "bg-flaeche hover:bg-flaeche/70"}`}
+                className={`zahlen min-h-12 rounded font-semibold transition-colors ${z === uhrzeit ? "bg-tinte text-boden" : "bg-boden hover:bg-papier"}`}
               >
                 {z}
               </button>
@@ -247,14 +247,14 @@ export function FahrzeugAnlegen() {
   useAntwortInsBild(zustand.status === "ok", laeuft, "fahrzeug-da");
   if (!offen) {
     return (
-      <div className="grid gap-3">
+      <div className="knopfreihe knopfreihe-frei">
         {zustand.status === "ok" ? <Meldung e={zustand} /> : null}
         <button
           type="button"
           onClick={() => setOffen(true)}
-          className="knopf knopf-rahmen justify-self-start"
+          className="knopf knopf-rahmen"
         >
-          Fahrzeug hinzufügen
+          Auto hinzufügen
         </button>
       </div>
     );
@@ -269,7 +269,7 @@ export function FahrzeugAnlegen() {
   return (
     <form
       action={aktion}
-      className="grid max-w-xl gap-4 rounded-lg bg-flaeche p-5"
+      className="karte grid gap-4 bg-weiss p-4"
       key={zustand.versuch}
     >
       <div>
@@ -316,7 +316,7 @@ export function FahrzeugAnlegen() {
       </div>
       <div className="knopfreihe">
         <button type="submit" disabled={laeuft} className="knopf knopf-rot">
-          {laeuft ? "Wird gespeichert …" : "Fahrzeug speichern"}
+          {laeuft ? "Wird gespeichert …" : "Auto speichern"}
         </button>
         <button
           type="button"
@@ -342,7 +342,7 @@ export type FahrzeugWerte = {
 };
 
 /**
- * Angaben am Fahrzeug: zeigt die Liste (vom Server gezeichnet, `children`) mit „Angaben ändern“ darunter und klappt
+ * Angaben am Fahrzeug: zeigt die Liste (vom Server gezeichnet, `children`) mit „Bearbeiten“ darunter und klappt
  * an derselben Stelle das Formular auf. FIN, Schlüsselnummern und Motor stehen nicht darin, die trägt das Büro vom
  * Fahrzeugschein ab.
  */
@@ -368,14 +368,17 @@ export function FahrzeugAngaben({
     return (
       <>
         {children}
-        <div className="grid gap-2">
-          {zustand.status === "ok" ? <Meldung e={zustand} /> : null}
+        {zustand.status === "ok" ? <Meldung e={zustand} /> : null}
+        <div className="knopfreihe mt-4">
+          <Link href="/termin" className="knopf knopf-rot">
+            Termin anfragen
+          </Link>
           <button
             type="button"
             onClick={() => setOffen(true)}
-            className="knopf knopf-rahmen justify-self-start"
+            className="knopf knopf-rahmen"
           >
-            Angaben ändern
+            Bearbeiten
           </button>
         </div>
       </>
@@ -461,7 +464,7 @@ export function ScheinNachreichen({ fahrzeugId }: { fahrzeugId: string }) {
       <button
         type="submit"
         disabled={laeuft}
-        className="knopf knopf-dunkel justify-self-start"
+        className="knopf knopf-rahmen"
       >
         {laeuft ? "Wird gesendet …" : "Fahrzeugschein senden"}
       </button>
@@ -489,7 +492,7 @@ export function PraemieEinloesen({
   if (zustand.status === "ok") return <Meldung e={zustand} />;
   if (stand < punkte)
     return (
-      <p className="text-sm text-grau">
+      <p className="flex min-h-(--knopf-h) items-center text-sm text-grau">
         Noch {(punkte - stand).toLocaleString("de-DE")} Punkte
       </p>
     );
@@ -517,7 +520,7 @@ export function PraemieEinloesen({
         <button
           type="button"
           onClick={() => setFrage(true)}
-          className="knopf knopf-dunkel justify-self-start"
+          className="knopf knopf-rahmen w-full"
           data-nutzung="Prämie einlösen"
         >
           Einlösen
@@ -569,7 +572,7 @@ export function DatenFormular({
     </div>
   );
   return (
-    <form action={aktion} className="grid max-w-xl gap-4" key={zustand.versuch}>
+    <form action={aktion} className="grid gap-4" key={zustand.versuch}>
       {feld("name", "Name", { required: true, autoComplete: "name" })}
       <div>
         <p className="label">E-Mail</p>
@@ -593,7 +596,7 @@ export function DatenFormular({
       <button
         type="submit"
         disabled={laeuft}
-        className="knopf knopf-rot justify-self-start"
+        className="knopf knopf-rot"
       >
         {laeuft ? "Wird gespeichert …" : "Speichern"}
       </button>
@@ -604,7 +607,7 @@ export function DatenFormular({
 
 export function AbmeldenKnopf() {
   return (
-    <form action={abmelden}>
+    <form action={abmelden} className="grid">
       <Absenden className="knopf knopf-rahmen">Abmelden</Absenden>
     </form>
   );

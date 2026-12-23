@@ -1,6 +1,5 @@
-import { MobilKartenSkelett } from "@/components/skelett";
+import { MobilSkelett } from "@/components/skelett";
 
-/** Team: eine Karte je Person. */
 export default function Laden() {
-  return <MobilKartenSkelett karten={5} />;
+  return <MobilSkelett titel gruppen={[1, 4]} links />;
 }

@@ -2,10 +2,9 @@ import Link from "@/components/ort-link";
 import { notFound } from "next/navigation";
 import { Formular, Senden } from "@/components/admin/formular";
 import { SchulungEditor } from "@/components/admin/schulung-editor";
-import { Auswahl, Kopf, Marke, Schalter } from "@/components/admin/ui";
+import { Abschnitt, Auswahl, Kopf, Marke, Schalter } from "@/components/admin/ui";
 import { lektionArchivieren, lektionLoeschen, lektionSpeichern } from "@/lib/aktionen/schulung";
 import { benutzerMitRecht } from "@/lib/auth";
-import { datumZeit } from "@/lib/format";
 import { KATEGORIEN } from "@/lib/inhalte";
 import { bildAdressen, lektionLaden, schulungLaden } from "@/lib/schulung/daten";
 import { db } from "@/lib/supabase/admin";
@@ -17,7 +16,7 @@ export const metadata = { title: "Lektion bearbeiten" };
 function Kaestchen({ name, wert, an, children }: { name: string; wert: string; an: boolean; children: React.ReactNode }) {
   return (
     <label className="flex min-h-10 cursor-pointer items-center gap-3 py-0.5">
-      <input type="checkbox" name={name} value={wert} defaultChecked={an} className="size-5 shrink-0 accent-tinte" />
+      <input type="checkbox" name={name} value={wert} defaultChecked={an} className="size-5 shrink-0" />
       <span className="min-w-0 truncate">{children}</span>
     </label>
   );
@@ -50,8 +49,8 @@ export default async function LektionSeite({ params, searchParams }: { params: P
   const status = !l ? null : l.archiviert_am ? "archiviert" : l.veroeffentlicht ? "veröffentlicht" : "Entwurf";
 
   const einordnung = (
-    <section className="grid gap-5 bg-weiss p-4 md:p-6">
-      <h2 className="text-lg font-semibold">Einordnung</h2>
+    <Abschnitt titel="Einordnung">
+      <div className="grid gap-5">
       <div className="grid gap-4 sm:grid-cols-2">
         <Auswahl label="Kategorie" name="kategorie_id" wert={kategorieId} optionen={kategorien.map((k) => [k.id, k.name])} />
         <Schalter
@@ -110,23 +109,32 @@ export default async function LektionSeite({ params, searchParams }: { params: P
       </details>
 
       <div className="border-t border-linie pt-4">
-        <Senden vorab={neu ? "Angelegt" : "Gespeichert"}>{neu ? "Anlegen" : "Speichern"}</Senden>
+        <Senden art="rot" vorab={neu ? "Angelegt" : "Gespeichert"}>{neu ? "Anlegen" : "Speichern"}</Senden>
       </div>
-    </section>
+      </div>
+    </Abschnitt>
   );
 
   return (
     <>
       <Kopf
         titel={neu ? "Neue Lektion" : l!.titel}
-        zurueck={{ href: l?.archiviert_am ? "/admin/schulung?ansicht=archiv" : "/admin/schulung", text: "Schulung" }}
-        unter={
-          status ? (
-            <span className="flex flex-wrap items-center gap-2">
-              <Marke ton={status === "veröffentlicht" ? "ok" : status === "Entwurf" ? "warnung" : "hell"}>{status}</Marke>
-              <span className="text-sm">zuletzt geändert {datumZeit(l!.aktualisiert_am)}</span>
-            </span>
-          ) : undefined
+        zurueck={{ href: l?.archiviert_am ? "/admin/schulung?ansicht=archiv" : "/admin/schulung", text: "Schulung" }} marke={status ? <Marke ton={status === "veröffentlicht" ? "ok" : status === "Entwurf" ? "warnung" : "hell"}>{status}</Marke> : undefined}
+        mehr={
+          !l ? null : l.archiviert_am ? (
+            <>
+              <Formular aktion={lektionArchivieren.bind(null, l.id, false)}>
+                <Senden art="rahmen" vorab="Zurückgeholt">Aus dem Archiv zurückholen</Senden>
+              </Formular>
+              <Formular aktion={lektionLoeschen.bind(null, l.id)} bestaetigen={`„${l.titel}“ endgültig löschen? Text und Bilder sind danach weg.`}>
+                <Senden art="gefahr" vorab="Gelöscht">Endgültig löschen</Senden>
+              </Formular>
+            </>
+          ) : (
+            <Formular aktion={lektionArchivieren.bind(null, l.id, true)} bestaetigen="Lektion archivieren? Das Team sieht sie dann nicht mehr. Aus dem Archiv lässt sie sich zurückholen.">
+              <Senden art="rahmen" vorab="Archiviert">Archivieren</Senden>
+            </Formular>
+          )
         }
       >
         {l && status === "veröffentlicht" ? (
@@ -149,35 +157,9 @@ export default async function LektionSeite({ params, searchParams }: { params: P
             sicherheit: l?.sicherheit ?? "",
           }}
           bilder={bilder}
-          kategorieName={kategorien.find((k) => k.id === kategorieId)?.name}
           hinten={einordnung}
         />
       </Formular>
-
-      {l ? (
-        <div className="mt-10 flex flex-wrap gap-3 border-t border-linie pt-6">
-          {l.archiviert_am ? (
-            <>
-              <Formular aktion={lektionArchivieren.bind(null, l.id, false)}>
-                <Senden art="rahmen" klein vorab="Zurückgeholt">
-                  Aus dem Archiv zurückholen
-                </Senden>
-              </Formular>
-              <Formular aktion={lektionLoeschen.bind(null, l.id)} bestaetigen={`„${l.titel}“ endgültig löschen? Text und Bilder sind danach weg.`}>
-                <Senden art="rahmen" klein vorab="Gelöscht">
-                  Endgültig löschen
-                </Senden>
-              </Formular>
-            </>
-          ) : (
-            <Formular aktion={lektionArchivieren.bind(null, l.id, true)} bestaetigen="Lektion archivieren? Das Team sieht sie dann nicht mehr. Aus dem Archiv lässt sie sich zurückholen.">
-              <Senden art="rahmen" klein vorab="Archiviert">
-                Archivieren
-              </Senden>
-            </Formular>
-          )}
-        </div>
-      ) : null}
     </>
   );
 }

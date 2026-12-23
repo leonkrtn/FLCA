@@ -163,7 +163,7 @@ export function ScanEinlesen({ planId }: { planId: string }) {
   return (
     <div className="grid gap-2">
       <div className="grid gap-2">
-        <label className={`knopf knopf-dunkel min-h-12 cursor-pointer ${lesen ? "cursor-progress opacity-60" : ""}`}>
+        <label className={`knopf knopf-dunkel cursor-pointer ${lesen ? "cursor-progress opacity-60" : ""}`}>
           <Kamera /> {lesen ? "Wird gelesen …" : "Blatt fotografieren"}
           <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={lesen} onChange={waehlen} />
         </label>
@@ -196,13 +196,13 @@ export function ScanEinlesen({ planId }: { planId: string }) {
                   const k = s.auswertung!.kaesten.find((x) => x.id === p.id);
                   const appHaken = p.erledigt && !p.per_scan;
                   return (
-                    <li key={p.id} className={`flex items-center gap-3 py-2 ${k?.stand === "unsicher" ? "bg-kreide px-2" : ""}`}>
+                    <li key={p.id} className={`flex items-center gap-3 py-2 ${k?.stand === "unsicher" ? "bg-kreide-hell px-2" : ""}`}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={s.ausschnitte?.[p.id]} alt="Kasten auf dem Blatt" className="size-12 shrink-0 border border-linie" />
                       <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
                         <input
                           type="checkbox"
-                          className="size-5 shrink-0 accent-tinte"
+                          className="size-5 shrink-0"
                           checked={appHaken || Boolean(s.haken?.[p.id])}
                           disabled={appHaken}
                           onChange={(e) => aendern(s.schluessel, (x) => ({ ...x, haken: { ...x.haken, [p.id]: e.target.checked } }))}
@@ -219,11 +219,11 @@ export function ScanEinlesen({ planId }: { planId: string }) {
                 })}
               </ul>
               {s.vorlage.layout.fertig ? (
-                <div className={`mt-3 flex items-center gap-3 border-t border-linie pt-3 ${s.auswertung.fertig?.stand === "unsicher" ? "bg-kreide px-2" : ""}`}>
+                <div className={`mt-3 flex items-center gap-3 border-t border-linie pt-3 ${s.auswertung.fertig?.stand === "unsicher" ? "bg-kreide-hell px-2" : ""}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={s.ausschnitte?.fertig} alt="Kasten „Alle Punkte erledigt“" className="size-12 shrink-0 border border-linie" />
                   <label className="flex min-h-11 cursor-pointer items-center gap-3 font-semibold">
-                    <input type="checkbox" className="size-5 accent-tinte" checked={Boolean(s.fertig)} onChange={(e) => aendern(s.schluessel, (x) => ({ ...x, fertig: e.target.checked }))} />
+                    <input type="checkbox" className="size-5 shrink-0" checked={Boolean(s.fertig)} onChange={(e) => aendern(s.schluessel, (x) => ({ ...x, fertig: e.target.checked }))} />
                     Alle Punkte erledigt (Plan abschließen)
                   </label>
                 </div>
@@ -236,7 +236,7 @@ export function ScanEinlesen({ planId }: { planId: string }) {
                 </div>
               ) : null}
               <div className="mt-4 grid gap-2">
-                <button type="button" disabled={s.laeuft} onClick={() => void uebernehmen(s)} className={`knopf knopf-dunkel min-h-12 ${s.laeuft ? "cursor-progress opacity-60" : ""}`}>
+                <button type="button" disabled={s.laeuft} onClick={() => void uebernehmen(s)} className={`knopf knopf-dunkel ${s.laeuft ? "cursor-progress opacity-60" : ""}`}>
                   {s.laeuft ? "Wird übernommen …" : "Übernehmen"}
                 </button>
                 <button type="button" disabled={s.laeuft} onClick={() => setSeiten((alle) => alle.filter((x) => x.schluessel !== s.schluessel))} className="knopf knopf-rahmen">

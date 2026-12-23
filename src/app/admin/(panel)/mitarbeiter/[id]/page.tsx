@@ -1,8 +1,9 @@
+import { Links, Rechts } from "@/components/icons";
 import Link from "@/components/ort-link";
 import { notFound } from "next/navigation";
-import { Formular, Senden } from "@/components/admin/formular";
+import { Absenden, Formular, Senden } from "@/components/admin/formular";
 import { FaehigkeitenMatrix } from "@/components/admin/faehigkeiten";
-import { Abschnitt, Aufklappen, Auswahl, Feld, Kopf, Leer, Marke, Reiter, Schalter, Seitenleiste, Tabelle } from "@/components/admin/ui";
+import { Abschnitt, Aufklappen, Auswahl, Feld, Kacheln, Kopf, Leer, Marke, Schalter, Seitenleiste, Tabelle } from "@/components/admin/ui";
 import { ZeitkontoKacheln } from "@/components/zeitkonto";
 import {
   abwesenheitLoeschen,
@@ -37,7 +38,6 @@ import { abwesenheitAm, abwesenheitText, arbeitsfenster, kalenderwoche } from "@
 import { darf, darfPersonalVon, ROLLEN, rollenName, type Rolle } from "@/lib/rollen";
 import { db } from "@/lib/supabase/admin";
 import { mailNameAus } from "@/lib/mail/adressen";
-import { personenAdresse } from "@/lib/mail/postfach";
 import { istTerminLeistung, type Leistung } from "@/lib/termine";
 import { berlin, berlinDatum, istDatum, plusTage } from "@/lib/zeit";
 import { monatszeiten, nettoMinuten, saldo, stunden } from "@/lib/zeiterfassung";
@@ -95,38 +95,21 @@ export default async function Person({ params, searchParams }: { params: Promise
   return (
     <>
       <Kopf
-        titel={p.name || p.email}
-        unter={
-          <>
-            <span className="flex flex-wrap items-center gap-2">
-              <span>{p.email} · {rollenName(rolle)}{personenAdresse(p) ? ` · Postfach ${personenAdresse(p)}` : ""}</span>
-              {planbar ? <Marke ton="ok">eingeplant</Marke> : <Marke ton="hell">nicht eingeplant</Marke>}
-              {!p.aktiv ? <Marke ton="hell">deaktiviert</Marke> : null}
-            </span>
-            {urlaub?.anspruch || konto?.saldoGesamt != null ? (
-              <span className="mt-3 flex flex-wrap gap-x-8 gap-y-2">
-                {urlaub?.anspruch ? (
-                  <span>
-                    <span className="zahlen block text-2xl leading-tight text-tinte">{String(urlaub.rest).replace(".", ",")}</span>
-                    <span className="text-xs">Tage Resturlaub {jahr}</span>
-                  </span>
-                ) : null}
-                {konto?.saldoGesamt != null ? (
-                  <span>
-                    <span className={`zahlen block text-2xl leading-tight ${konto.saldoGesamt < 0 ? "text-rot" : "text-tinte"}`}>{saldo(konto.saldoGesamt)}</span>
-                    <span className="text-xs">Zeitkonto</span>
-                  </span>
-                ) : null}
-              </span>
-            ) : null}
-          </>
-        }
+        titel={p.name || p.email} marke={!p.aktiv ? <Marke ton="hell">deaktiviert</Marke> : planbar ? <Marke ton="ok">eingeplant</Marke> : <Marke ton="hell">nicht eingeplant</Marke>}
         zurueck={p.aktiv ? { href: "/admin/mitarbeiter", text: "Mitarbeiter" } : { href: "/admin/einstellungen?bereich=konten", text: "Deaktivierte Konten" }}
       />
 
-      <div className="xl:grid xl:grid-cols-[11rem_minmax(0,1fr)] xl:gap-8">
+      <div className="xl:grid xl:grid-cols-[13rem_minmax(0,1fr)] xl:gap-6">
         <Seitenleiste label="Bereiche" aktiv={bereich} eintraege={eintraege.map((e) => ({ ...e, href: link(e.schluessel) }))} />
         <div className="min-w-0">
+          {bereich === "uebersicht" ? (
+            <Kacheln
+              eintraege={[
+                ...(urlaub?.anspruch ? [{ titel: `Resturlaub ${jahr}`, wert: `${String(urlaub.rest).replace(".", ",")} Tage`, unter: `von ${urlaub.anspruch}`, href: link("abwesenheiten") }] : []),
+                ...(konto?.saldoGesamt != null ? [{ titel: "Zeitkonto", wert: saldo(konto.saldoGesamt), unter: "bis gestern", href: link("zeiterfassung"), rot: konto.saldoGesamt < 0 }] : []),
+              ]}
+            />
+          ) : null}
           {bereich === "uebersicht" ? <Uebersicht id={id} aktiv={p.aktiv} planbar={planbar} abw={abw} heute={heute} link={link} /> : null}
           {bereich === "arbeitszeit" ? <Arbeitszeit id={id} heute={heute} vorgabeDatum={vorgabeDatum} /> : null}
           {bereich === "abwesenheiten" ? <Abwesenheiten id={id} abw={abw} heute={heute} jahr={jahr} urlaub={urlaub} base={base} /> : null}
@@ -164,9 +147,9 @@ async function Uebersicht({ id, aktiv, planbar, abw, heute, link }: { id: string
 
   return (
     <>
-      <Abschnitt titel="Die nächsten 7 Tage" aktion={<Link href={link("arbeitszeit")} className="text-sm text-grau underline hover:text-tinte">Arbeitszeit ändern</Link>}>
+      <Abschnitt titel="Die nächsten 7 Tage" aktion={<Link href={link("arbeitszeit")} className="hover:underline">Arbeitszeit ändern</Link>}>
         {person ? (
-          <ul className="divide-y divide-linie text-sm">
+          <ul className="divide-y divide-linie">
             {tage.map((d) => {
               const f = arbeitsfenster(person, d);
               const a = abwesenheitAm(person, d);
@@ -186,7 +169,7 @@ async function Uebersicht({ id, aktiv, planbar, abw, heute, link }: { id: string
 
       {geraete.length ? (
         <Abschnitt titel="Geräte bei dieser Person">
-          <ul className="divide-y divide-linie text-sm">
+          <ul className="divide-y divide-linie">
             {geraete.map((g) => (
               <li key={g.id}>
                 <Link href={`/admin/geraete/${g.id}`} className="flex items-baseline justify-between gap-3 py-2 hover:bg-papier">
@@ -199,10 +182,10 @@ async function Uebersicht({ id, aktiv, planbar, abw, heute, link }: { id: string
         </Abschnitt>
       ) : null}
 
-      <div className="grid gap-x-8 2xl:grid-cols-2">
-        <Abschnitt titel="Anträge und Abwesenheiten" aktion={<Link href={link("abwesenheiten")} className="text-sm text-grau underline hover:text-tinte">Alle</Link>}>
+      <div className="grid gap-x-6 2xl:grid-cols-2">
+        <Abschnitt titel="Anträge und Abwesenheiten" aktion={<Link href={link("abwesenheiten")} className="hover:underline">Alle</Link>}>
           {antraege.length || kommend.length ? (
-            <ul className="divide-y divide-linie text-sm">
+            <ul className="divide-y divide-linie">
               {antraege.map((a) => (
                 <li key={a.id} className="flex items-baseline justify-between gap-3 py-2">
                   <span className="min-w-0">{abwesenheitText(a)} <AbwZeitraum a={a} /></span>
@@ -226,7 +209,7 @@ async function Uebersicht({ id, aktiv, planbar, abw, heute, link }: { id: string
         {planbar ? (
           <Abschnitt titel="Nächste Termine">
             {termine?.length ? (
-              <ul className="divide-y divide-linie text-sm">
+              <ul className="divide-y divide-linie">
                 {(termine as unknown as T[]).map((t) => (
                   <li key={t.id}>
                     <Link href={`/admin/termine/${t.id}`} className="flex items-baseline gap-4 py-2 hover:underline">
@@ -265,13 +248,13 @@ async function Kosten({ id, urlaubstage, link }: { id: string; urlaubstage: numb
             <Feld label="Sonderzahlungen im Jahr (€)" name="sonderzahlung" wert={k?.sonderzahlung_jahr_cent ? eingabe(k.sonderzahlung_jahr_cent) : ""} inputMode="decimal" hilfe="Urlaubs- und Weihnachtsgeld, Prämien, brutto" />
             <Feld label="Feiertage und Krankheit (Tage im Jahr)" name="fehltage" wert={String(k?.fehltage ?? KOSTEN_STANDARD.fehltage)} inputMode="numeric" hilfe={`Bezahlt, aber nicht gearbeitet. Der Urlaub (${urlaubstage} Tage) zählt schon mit.`} />
           </div>
-          <div className="knopfreihe"><Senden>Speichern</Senden></div>
+          <div><Senden>Speichern</Senden></div>
         </Formular>
         <p className="mt-4 text-sm text-grau">Sichtbar nur für Inhaber.</p>
       </Abschnitt>
       {r ? (
         <Abschnitt titel="Kosten für den Betrieb">
-          <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2 2xl:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             {[
               ["Im Monat", r.monat_cent === null ? "–" : euro(r.monat_cent), "im Durchschnitt, mit Sonderzahlungen"],
               ["Im Jahr", r.jahr_cent === null ? "–" : euro(r.jahr_cent), ""],
@@ -280,7 +263,7 @@ async function Kosten({ id, urlaubstage, link }: { id: string; urlaubstage: numb
             ].map(([t, w, h]) => (
               <div key={t}>
                 <dt className="text-sm text-grau">{t}</dt>
-                <dd className="zahlen text-2xl">{w}</dd>
+                <dd className="zahlen text-xl font-semibold leading-8">{w}</dd>
                 {h ? <dd className="text-xs text-grau">{h}</dd> : null}
               </div>
             ))}
@@ -330,7 +313,7 @@ async function Arbeitszeit({ id, heute, vorgabeDatum }: { id: string; heute: str
         {a.notiz ? <span className="text-grau"> · {a.notiz}</span> : null}
       </span>
       <Formular aktion={ausnahmeLoeschen.bind(null, a.id)}>
-        <button className="text-grau underline">löschen</button>
+        <Absenden className="min-h-10 px-1 text-sm text-grau underline hover:text-rot">löschen</Absenden>
       </Formular>
     </li>
   );
@@ -384,7 +367,7 @@ async function Arbeitszeit({ id, heute, vorgabeDatum }: { id: string; heute: str
             <div className="sm:col-span-2"><Senden vorab="Gespeichert">Speichern</Senden></div>
           </Formular>
         </Aufklappen>
-        {kommend.length ? <ul className="divide-y divide-linie text-sm">{kommend.map(zeile)}</ul> : <p className="text-sm text-grau">Keine abweichenden Tage geplant.</p>}
+        {kommend.length ? <ul className="divide-y divide-linie">{kommend.map(zeile)}</ul> : <p className="text-sm text-grau">Keine abweichenden Tage geplant.</p>}
         {frueher.length ? (
           <details className="mt-4">
             <summary className="cursor-pointer text-sm font-semibold">Frühere anzeigen ({frueher.length})</summary>
@@ -416,7 +399,7 @@ function Abwesenheiten({ id, abw, heute, jahr, urlaub, base }: { id: string; abw
         ) : null}
       </span>
       <Formular aktion={abwesenheitLoeschen.bind(null, a.id)} bestaetigen="Abwesenheit löschen?">
-        <button className="text-grau underline">löschen</button>
+        <Absenden className="min-h-10 px-1 text-sm text-grau underline hover:text-rot">löschen</Absenden>
       </Formular>
     </li>
   );
@@ -454,7 +437,7 @@ function Abwesenheiten({ id, abw, heute, jahr, urlaub, base }: { id: string; abw
         </>
       ) : null}
       <h3 className="mb-1 text-sm font-semibold">Aktuell und geplant</h3>
-      {kommend.length ? <ul className="divide-y divide-linie text-sm">{kommend.map(zeile)}</ul> : <p className="text-sm text-grau">Nichts geplant.</p>}
+      {kommend.length ? <ul className="divide-y divide-linie">{kommend.map(zeile)}</ul> : <p className="text-sm text-grau">Nichts geplant.</p>}
       {frueher.length ? (
         <details className="mt-4">
           <summary className="cursor-pointer text-sm font-semibold">Frühere anzeigen ({frueher.length})</summary>
@@ -503,11 +486,19 @@ async function Zeiterfassung({ id, monat, konto, link }: { id: string; monat: st
   const vor = new Date(Date.UTC(Number(monat.slice(0, 4)), Number(monat.slice(5)) - 2, 1)).toISOString().slice(0, 7);
   const nach = new Date(Date.UTC(Number(monat.slice(0, 4)), Number(monat.slice(5)), 1)).toISOString().slice(0, 7);
   return (
-    <Abschnitt titel={`Zeiterfassung ${monat.slice(5)}/${monat.slice(0, 4)}: ${stunden(mz.minuten)}`}>
+    <Abschnitt
+      titel={`Zeiterfassung ${monat.slice(5)}/${monat.slice(0, 4)}`}
+      aktion={
+        <span className="flex items-center gap-2">
+          <span className="zahlen mr-2">{stunden(mz.minuten)}</span>
+          <Link href={link("zeiterfassung", `&monat=${vor}`)} aria-label="Vormonat" className="knopf knopf-rahmen knopf-klein knopf-zeichen"><Links /></Link>
+          <Link href={link("zeiterfassung", `&monat=${nach}`)} aria-label="Nächster Monat" className="knopf knopf-rahmen knopf-klein knopf-zeichen"><Rechts /></Link>
+        </span>
+      }
+    >
       <div className="mb-6">
         <ZeitkontoKacheln k={konto} />
       </div>
-      <Reiter aktiv="" eintraege={[{ href: link("zeiterfassung", `&monat=${vor}`), text: "← Vormonat" }, { href: link("zeiterfassung", `&monat=${nach}`), text: "Nächster →" }]} />
       <Aufklappen text="Zeit nachtragen">
         <Formular aktion={zeitNachtragen.bind(null, id)} zuruecksetzen className="grid items-end gap-3 sm:grid-cols-2 2xl:grid-cols-[11rem_8rem_8rem_7rem_minmax(0,1fr)_auto]">
           <Feld label="Datum" name="datum" typ="date" required />
@@ -532,7 +523,7 @@ async function Zeiterfassung({ id, monat, konto, link }: { id: string; monat: st
                 <td className="text-grau">{z.notiz}</td>
                 <td className="text-right">
                   <Formular aktion={zeitLoeschen.bind(null, z.id)} bestaetigen="Eintrag löschen?">
-                    <button className="text-sm text-grau underline">löschen</button>
+                    <Absenden className="min-h-10 px-1 text-sm text-grau underline hover:text-rot">löschen</Absenden>
                   </Formular>
                 </td>
               </tr>
@@ -637,9 +628,9 @@ async function Konto({
             </p>
           ) : null}
           {verwaltbar ? (
-            <Formular aktion={telefonSpeichern.bind(null, id)} className="mb-6 flex flex-wrap items-end gap-4">
-              <Feld label="Handynummer" name="telefon" id="telefon" wert={p.telefon} typ="tel" autoComplete="off" className="min-w-56" />
-              <div><Senden art="rahmen" vorab="Gespeichert">Speichern</Senden></div>
+            <Formular aktion={telefonSpeichern.bind(null, id)} className="mb-6 grid grid-cols-[minmax(0,1fr)_9rem] items-end gap-2 sm:max-w-md">
+              <Feld label="Handynummer" name="telefon" id="telefon" wert={p.telefon} typ="tel" autoComplete="off" />
+              <Senden art="rahmen" vorab="Gespeichert">Speichern</Senden>
             </Formular>
           ) : null}
           {nachricht ? (
@@ -649,11 +640,11 @@ async function Konto({
               </p>
               <div className="knopfreihe knopfreihe-frei mb-6">
                 {nachricht.whatsapp ? (
-                  <WhatsappKnopf href={nachricht.whatsapp} className="knopf knopf-rahmen knopf-klein">WhatsApp: Start im Team</WhatsappKnopf>
+                  <WhatsappKnopf href={nachricht.whatsapp} className="knopf knopf-rahmen">WhatsApp: Start im Team</WhatsappKnopf>
                 ) : (
-                  <a href="#telefon" className="knopf knopf-rahmen knopf-klein">WhatsApp: erst Handynummer eintragen</a>
+                  <a href="#telefon" className="knopf knopf-rahmen">Erst Handynummer eintragen</a>
                 )}
-                {nachricht.mail ? <a href={nachricht.mail} className="knopf knopf-rahmen knopf-klein">Mail: Start im Team</a> : null}
+                {nachricht.mail ? <a href={nachricht.mail} className="knopf knopf-rahmen">Mail: Start im Team</a> : null}
               </div>
             </>
           ) : null}
@@ -691,7 +682,7 @@ async function Konto({
             )}
             {hindernisse.length ? null : (
               <Formular aktion={personLoeschen.bind(null, id)} bestaetigen={`${p.name || p.email} endgültig löschen? Das lässt sich nicht rückgängig machen.`}>
-                <Senden art="rot" vorab="Wird gelöscht">Löschen</Senden>
+                <Senden art="gefahr" vorab="Wird gelöscht">Löschen</Senden>
               </Formular>
             )}
           </div>

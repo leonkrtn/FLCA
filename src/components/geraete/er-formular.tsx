@@ -73,7 +73,7 @@ export function ErFormular({
       </fieldset>
       <Textfeld label="Notiz" name="notiz" wert={r?.notiz} zeilen={2} />
       <div>
-        <Senden vorab="Gespeichert">{r ? "Speichern" : "Erfassen"}</Senden>
+        <Senden art={r ? "dunkel" : "rot"} vorab="Gespeichert">{r ? "Speichern" : "Erfassen"}</Senden>
       </div>
     </Formular>
   );

@@ -10,7 +10,7 @@ export default async function NeueRechnung() {
   const zuletzt = await kundenSuchen("", 8);
   return (
     <>
-      <Kopf titel="Neue Rechnung" unter="Kunden wählen, Empfänger und Fahrzeug werden übernommen." zurueck={{ href: "/admin/rechnungen", text: "Rechnungen" }} />
+      <Kopf titel="Neue Rechnung" zurueck={{ href: "/admin/rechnungen", text: "Rechnungen" }} />
       <Abschnitt className="max-w-2xl">
         <BelegStart art="rechnung" ort="admin" zuletzt={zuletzt} />
       </Abschnitt>

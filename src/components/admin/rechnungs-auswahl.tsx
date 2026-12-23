@@ -90,12 +90,12 @@ export function RechnungsAuswahl({ zeilen, summe }: { zeilen: Zeile[]; summe: nu
 
   return (
     <>
-      <div className="bg-weiss p-4 md:p-6">
-        <div className="zeilenliste mit-haken -mx-4 quer-scrollen md:mx-0">
-          <table className="w-full min-w-[720px] border-collapse text-sm">
+      <div className="kasten karte bg-weiss p-4 md:p-5">
+        <div className="tabelle zeilenliste mit-haken -mx-4 quer-scrollen md:-mx-5">
+          <table className="w-full min-w-[720px] border-collapse text-[0.9375rem]">
             <thead>
-              <tr className="border-b-2 border-tinte text-left">
-                <th className="w-10 py-2 pl-4 md:pl-0">
+              <tr className="h-12 border-b border-linie text-left text-sm text-grau">
+                <th className="w-10 pl-4 md:pl-5">
                   <input
                     type="checkbox"
                     aria-label="Alle auswählen"
@@ -111,19 +111,19 @@ export function RechnungsAuswahl({ zeilen, summe }: { zeilen: Zeile[]; summe: nu
                   />
                 </th>
                 {["Nummer", "Datum", "Empfänger", "Kennzeichen", "Status"].map((k) => (
-                  <th key={k} className="px-3 py-2 font-semibold">
+                  <th key={k} className="px-3 font-medium">
                     {k}
                   </th>
                 ))}
-                <th className="py-2 pl-3 pr-4 text-right font-semibold md:pr-0">Betrag</th>
+                <th className="pl-3 pr-4 text-right font-medium md:pr-5">Betrag</th>
               </tr>
             </thead>
-            <tbody className="[&_td]:border-b [&_td]:border-linie [&_td]:px-3 [&_td]:py-2.5">
+            <tbody className="[&_td]:h-13 [&_td]:border-b [&_td]:border-linie [&_td]:px-3 [&_td]:py-1.5 [&_tr:last-child_td]:border-b-0">
               {liste.map((z, i) => {
                 const an = gewaehlt.has(z.id);
                 return (
                   <tr key={z.id} className={an ? "bg-papier" : "hover:bg-papier"}>
-                    <td className="pl-4! pr-0! md:pl-0!">
+                    <td className="pl-4! pr-0! md:pl-5!">
                       <input
                         type="checkbox"
                         checked={an}
@@ -133,18 +133,18 @@ export function RechnungsAuswahl({ zeilen, summe }: { zeilen: Zeile[]; summe: nu
                         className="block size-[18px] cursor-pointer accent-tinte"
                       />
                     </td>
-                    <td className="font-semibold tabular-nums">
+                    <td className="whitespace-nowrap font-semibold tabular-nums">
                       <Link href={`/admin/rechnungen/${z.id}`} className="hover:underline">
                         {z.nummer ?? "Entwurf"}
                       </Link>
                     </td>
                     <td className="whitespace-nowrap tabular-nums">{z.datum}</td>
-                    <td className="max-w-[16rem] truncate">{z.empfaenger}</td>
-                    <td className="tabular-nums">{z.kennzeichen}</td>
+                    <td className="max-w-[16rem] truncate md:max-lg:max-w-40">{z.empfaenger}</td>
+                    <td className="whitespace-nowrap tabular-nums">{z.kennzeichen}</td>
                     <td>
                       <Marke ton={z.ton}>{z.statusText}</Marke>
                     </td>
-                    <td className="pr-4! text-right tabular-nums md:pr-0!">{euro(z.betrag)}</td>
+                    <td className="zahl pr-4! text-right tabular-nums md:pr-5!">{euro(z.betrag)}</td>
                   </tr>
                 );
               })}
@@ -152,7 +152,7 @@ export function RechnungsAuswahl({ zeilen, summe }: { zeilen: Zeile[]; summe: nu
                 <td colSpan={6} className="text-right font-semibold">
                   Summe (ohne Entwürfe)
                 </td>
-                <td className="pr-4! text-right font-semibold tabular-nums md:pr-0!">{euro(summe)}</td>
+                <td className="zahl pr-4! text-right font-semibold tabular-nums md:pr-5!">{euro(summe)}</td>
               </tr>
             </tbody>
           </table>
@@ -167,8 +167,8 @@ export function RechnungsAuswahl({ zeilen, summe }: { zeilen: Zeile[]; summe: nu
 
       {/* Leiste für die Auswahl: klebt unten im Inhaltsbereich, solange etwas ausgewählt ist. */}
       {auswahl.length ? (
-        <div className="sticky bottom-4 app:bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 mt-4 flex flex-wrap items-center gap-2 bg-graphit p-3 text-boden shadow-lg md:gap-3 md:px-4" role="region" aria-label="Auswahl bearbeiten">
-          <p className="mr-auto flex min-h-9 items-center gap-2 text-sm">
+        <div className="sticky bottom-4 app:bottom-[calc(var(--leiste-h)+0.75rem+env(safe-area-inset-bottom))] z-20 mt-4 karte flex flex-wrap items-center gap-2 bg-graphit p-3 text-boden shadow-lg app:grid app:grid-cols-2 md:px-4" role="region" aria-label="Auswahl bearbeiten">
+          <p className="mr-auto flex min-h-9 items-center gap-2 text-sm app:order-first">
             <span className="font-semibold tabular-nums">{auswahl.length} ausgewählt</span>
             <span className="tabular-nums text-boden/60">{euro(auswahl.filter((z) => z.status !== "entwurf").reduce((s, z) => s + z.betrag, 0))}</span>
           </p>
@@ -193,17 +193,17 @@ export function RechnungsAuswahl({ zeilen, summe }: { zeilen: Zeile[]; summe: nu
           <button
             type="button"
             onClick={() => setGewaehlt(new Set())}
-            className="flex size-9 items-center justify-center rounded-sm text-boden/70 hover:bg-white/10 hover:text-boden"
+            className="flex size-9 items-center justify-center rounded-sm text-boden/70 hover:bg-white/10 hover:text-boden app:order-first app:justify-self-end"
             aria-label="Auswahl aufheben"
           >
             <Kreuz className="size-4" />
           </button>
           {laeuft ? (
-            <p role="status" className="w-full text-sm text-boden/70">
+            <p role="status" className="w-full text-sm text-boden/70 app:col-span-2">
               Wird erledigt …
             </p>
           ) : meldung ? (
-            <p role="status" className={`w-full text-sm font-semibold ${meldung.ok ? "text-boden" : "text-kreide"}`}>
+            <p role="status" className={`w-full text-sm font-semibold app:col-span-2 ${meldung.ok ? "text-boden" : "text-kreide"}`}>
               {meldung.text}
             </p>
           ) : null}

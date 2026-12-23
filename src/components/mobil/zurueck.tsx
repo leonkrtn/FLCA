@@ -1,5 +1,6 @@
 "use client";
 
+import { Links } from "@/components/icons";
 import Link from "@/components/ort-link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
@@ -73,8 +74,8 @@ export function zwischenhalt(adresse: string) {
 export function ZurueckLink({ standard }: { standard: string }) {
   const pfad = usePathname();
   return (
-    <Link href={zurueckZiel(useVerlauf(), pfad, standard)} data-zurueck="" className="mb-1 inline-block text-sm text-grau">
-      ← zurück
+    <Link href={zurueckZiel(useVerlauf(), pfad, standard)} data-zurueck="" aria-label="zurück" className="knopf knopf-rahmen knopf-zeichen">
+      <Links />
     </Link>
   );
 }

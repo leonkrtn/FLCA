@@ -17,6 +17,9 @@ type Lage = {
 const flaeche = (klein?: boolean, aufBoden?: boolean) =>
   `grid ${klein ? "size-8" : "size-9"} shrink-0 place-items-center rounded-sm disabled:opacity-50 ${aufBoden ? "hover:bg-flaeche focus-visible:bg-flaeche" : "hover:bg-boden focus-visible:bg-boden"}`;
 
+/** Pfeil zum Sortieren einer Liste (Schulung, Ablaufplan) */
+export const PFEIL = "grid size-8 place-items-center rounded-sm text-grau hover:bg-boden hover:text-tinte disabled:opacity-30 disabled:hover:bg-transparent";
+
 /** Unsichtbar über dem Icon (Auswahl, Datei): Der Tipp öffnet die Auswahl des Systems, am Handy die native Liste. */
 export const unsichtbaresFeld = "absolute inset-0 size-full cursor-pointer opacity-0";
 

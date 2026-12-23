@@ -35,16 +35,10 @@ export default async function Antrag({ params, searchParams }: { params: Promise
   return (
     <>
       <Kopf
-        titel={`${a.art === "urlaub" ? "Urlaub" : a.art === "krank" ? "Krank" : "Frei"}: ${wer}`}
-        unter={
-          <span className="flex flex-wrap items-center gap-2">
-            <span>{zeitraumText(a)}</span>
-            {offen ? <Marke ton="warnung">beantragt</Marke> : a.status === "genehmigt" ? <Marke ton="ok">genehmigt</Marke> : <Marke ton="hell">abgelehnt</Marke>}
-          </span>
-        }
+        titel={`${a.art === "urlaub" ? "Urlaub" : a.art === "krank" ? "Krank" : "Frei"}: ${wer}`} marke={offen ? <Marke ton="warnung">beantragt</Marke> : a.status === "genehmigt" ? <Marke ton="ok">genehmigt</Marke> : <Marke ton="hell">abgelehnt</Marke>}
         zurueck={{ href: zurueck, text: zurueckText }}
       />
-      <div className="grid gap-x-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="spalten">
         <div className="min-w-0">
           {hinweise.length ? (
             <Abschnitt titel="Worauf achten" className="border-l-4 border-kreide">
@@ -218,8 +212,8 @@ export default async function Antrag({ params, searchParams }: { params: Promise
                   </>
                 )}
                 <div className="knopfreihe knopfreihe-frei">
-                  <Senden name="entscheidung" value="genehmigt" vorab="Genehmigt">Genehmigen</Senden>
-                  <Senden art="rahmen" name="entscheidung" value="abgelehnt" vorab="Abgelehnt">Ablehnen</Senden>
+                  <Senden art="rot" name="entscheidung" value="genehmigt" vorab="Genehmigt">Genehmigen</Senden>
+                  <Senden art="gefahr" name="entscheidung" value="abgelehnt" vorab="Abgelehnt">Ablehnen</Senden>
                 </div>
               </Formular>
             </Abschnitt>

@@ -48,10 +48,10 @@ export async function NutzungBereich({ aktiv }: { aktiv: boolean }) {
               oder Abbrüchen, Fehler im Browser, Nutzung nach Uhrzeit) und die Einzelereignisse des Zeitraums. So wie sie ist, kann sie an Claude gegeben
               werden.
             </p>
-            <div className="knopfreihe knopfreihe-frei">
+            <div className="gleich max-md:w-full">
               {EXPORT_TAGE.map((t) => (
-                <a key={t} href={`/admin/einstellungen/nutzung?tage=${t}`} download className="knopf knopf-rahmen">
-                  Letzte {t} Tage
+                <a key={t} href={`/admin/einstellungen/nutzung?tage=${t}`} download aria-label={`Letzte ${t} Tage herunterladen`} className="knopf knopf-rahmen">
+                  {t} Tage
                 </a>
               ))}
             </div>

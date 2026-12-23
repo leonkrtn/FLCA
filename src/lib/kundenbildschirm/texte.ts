@@ -55,7 +55,8 @@ const DE = {
   speichern: "Weiter",
   speichert: "Wird gespeichert …",
   gespeichert: "Danke, Ihre Daten sind gespeichert.",
-  auftragTitel: "Werkstattauftrag",
+  // Trennstelle: Der Titel steht groß in der schmalen Spalte links und bräche sonst mitten im Wort um
+  auftragTitel: "Werkstatt\u00adauftrag",
   auftragEinleitung: "Bitte prüfen Sie den Auftrag und unterschreiben Sie ihn.",
   termin: "Termin",
   fahrzeug: "Fahrzeug",

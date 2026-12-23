@@ -86,7 +86,7 @@ export function NummernkreisFormular({
           <input name="stellen" inputMode="numeric" value={Number.isNaN(k.stellen) ? "" : k.stellen} onChange={(e) => setK({ ...k, stellen: zahlFeld(e.target.value) })} className="feld zahlen" />
         </label>
         <label className="flex cursor-pointer items-start gap-3 self-end pb-3">
-          <input type="checkbox" name="mit_jahr" checked={k.mit_jahr} onChange={(e) => setK({ ...k, mit_jahr: e.target.checked })} className="mt-0.5 size-5 shrink-0 accent-tinte" />
+          <input type="checkbox" name="mit_jahr" checked={k.mit_jahr} onChange={(e) => setK({ ...k, mit_jahr: e.target.checked })} className="mt-0.5 size-5 shrink-0" />
           <span className="font-semibold">Jahr in der Nummer</span>
         </label>
       </div>
@@ -110,7 +110,7 @@ export function NummernkreisFormular({
         <div className="grid gap-4 p-5">
           <h2 id="nummernkreis-titel" className="text-lg font-semibold">{gestellt ? "Nummernkreis wirklich ändern?" : "Nummernkreis festlegen?"}</h2>
           {gestellt ? (
-            <p className="rounded-md border border-rot/40 bg-rot/5 p-3 text-sm">
+            <p className="hinweis hinweis-rot">
               Es sind schon <span className="zahlen">{gestellt}</span> Rechnungen gestellt. Rechnungsnummern müssen fortlaufend und eindeutig sein.
               Ändern Sie den Nummernkreis nur, wenn Sie wissen warum, zum Beispiel weil Rechnungen eine Zeit lang woanders geschrieben wurden.
             </p>

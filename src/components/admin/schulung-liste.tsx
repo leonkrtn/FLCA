@@ -1,5 +1,6 @@
 "use client";
 
+import { PFEIL } from "@/components/icon-knopf";
 import Link from "@/components/ort-link";
 import { useState, useTransition } from "react";
 import { Formular, Senden } from "@/components/admin/formular";
@@ -54,7 +55,6 @@ export function SchulungListe({ start }: { start: ListenKategorie[] }) {
     setUeber(null);
   }
 
-  const pfeil = "grid size-8 place-items-center rounded-sm text-grau hover:bg-boden hover:text-tinte disabled:opacity-30 disabled:hover:bg-transparent";
   const griff = "hidden cursor-grab select-none px-1 text-grau active:cursor-grabbing md:block";
 
   return (
@@ -63,7 +63,7 @@ export function SchulungListe({ start }: { start: ListenKategorie[] }) {
       {kategorien.map((k, ki) => (
         <section
           key={k.id}
-          className={`bg-weiss ${ueber === k.id && ziehen?.art === "kategorie" ? "outline-2 outline-tinte" : ""}`}
+          className={`liste ungleich ${ueber === k.id && ziehen?.art === "kategorie" ? "outline-2 outline-tinte" : ""}`}
           onDragOver={(e) => {
             if (ziehen?.art !== "kategorie") return;
             e.preventDefault();
@@ -76,7 +76,7 @@ export function SchulungListe({ start }: { start: ListenKategorie[] }) {
             loslassen();
           }}
         >
-          <div className="flex min-h-12 flex-wrap items-center gap-2 border-b border-linie px-2 py-1 md:px-4">
+          <div className="flex min-h-14 items-center gap-2 px-4 py-1">
             <span
               draggable
               onDragStart={(e) => {
@@ -93,10 +93,10 @@ export function SchulungListe({ start }: { start: ListenKategorie[] }) {
             <h2 className="min-w-0 flex-1 truncate font-semibold">
               {k.name} <span className="font-normal tabular-nums text-grau">{k.lektionen.length}</span>
             </h2>
-            <button type="button" className={pfeil} disabled={ki === 0} onClick={() => kategorieNach(ki, ki - 1)} aria-label={`${k.name} nach oben`}>
+            <button type="button" className={PFEIL} disabled={ki === 0} onClick={() => kategorieNach(ki, ki - 1)} aria-label={`${k.name} nach oben`}>
               ↑
             </button>
-            <button type="button" className={pfeil} disabled={ki === kategorien.length - 1} onClick={() => kategorieNach(ki, ki + 1)} aria-label={`${k.name} nach unten`}>
+            <button type="button" className={PFEIL} disabled={ki === kategorien.length - 1} onClick={() => kategorieNach(ki, ki + 1)} aria-label={`${k.name} nach unten`}>
               ↓
             </button>
             <details className="relative">
@@ -107,7 +107,7 @@ export function SchulungListe({ start }: { start: ListenKategorie[] }) {
                     <span className="label">Name</span>
                     <input name="name" defaultValue={k.name} required maxLength={60} className="feld" />
                   </label>
-                  <Senden klein vorab="Umbenannt">
+                  <Senden art="rahmen" vorab="Umbenannt">
                     Umbenennen
                   </Senden>
                 </Formular>
@@ -115,7 +115,7 @@ export function SchulungListe({ start }: { start: ListenKategorie[] }) {
                   <p className="text-sm text-grau">Löschen geht erst, wenn keine Lektion mehr darin steht{k.archiviert ? `, auch nicht im Archiv (${k.archiviert})` : ""}.</p>
                 ) : (
                   <Formular aktion={kategorieLoeschen.bind(null, k.id)} bestaetigen={`Kategorie „${k.name}“ löschen?`}>
-                    <Senden art="rahmen" klein vorab="Gelöscht">
+                    <Senden art="gefahr" vorab="Gelöscht">
                       Kategorie löschen
                     </Senden>
                   </Formular>
@@ -129,7 +129,7 @@ export function SchulungListe({ start }: { start: ListenKategorie[] }) {
               {k.lektionen.map((l, li) => (
                 <li
                   key={l.id}
-                  className={`flex min-h-14 items-center gap-2 px-2 py-2 md:px-4 ${ziehen?.art === "lektion" && ueber === l.id ? "bg-boden" : ""}`}
+                  className={`flex min-h-14 items-center gap-2 px-4 py-2 ${ziehen?.art === "lektion" && ueber === l.id ? "bg-boden" : ""}`}
                   onDragOver={(e) => {
                     if (ziehen?.art !== "lektion" || ziehen.kategorie !== ki) return;
                     e.preventDefault();
@@ -167,13 +167,13 @@ export function SchulungListe({ start }: { start: ListenKategorie[] }) {
                       {[l.video ? "Video" : "", dauerText(l.dauer_min), l.leistungen ? `${l.leistungen} ${l.leistungen === 1 ? "Leistung" : "Leistungen"}` : ""].filter(Boolean).join(" · ") || "nur Text"}
                     </span>
                   </Link>
-                  <button type="button" className={pfeil} disabled={li === 0} onClick={() => lektionNach(ki, li, li - 1)} aria-label={`${l.titel} nach oben`}>
+                  <button type="button" className={PFEIL} disabled={li === 0} onClick={() => lektionNach(ki, li, li - 1)} aria-label={`${l.titel} nach oben`}>
                     ↑
                   </button>
-                  <button type="button" className={pfeil} disabled={li === k.lektionen.length - 1} onClick={() => lektionNach(ki, li, li + 1)} aria-label={`${l.titel} nach unten`}>
+                  <button type="button" className={PFEIL} disabled={li === k.lektionen.length - 1} onClick={() => lektionNach(ki, li, li + 1)} aria-label={`${l.titel} nach unten`}>
                     ↓
                   </button>
-                  <Formular aktion={lektionVeroeffentlichen.bind(null, l.id, !l.veroeffentlicht)} className="hidden shrink-0 sm:block">
+                  <Formular aktion={lektionVeroeffentlichen.bind(null, l.id, !l.veroeffentlicht)} className="hidden w-36 shrink-0 sm:block [&_.knopf]:w-full">
                     <Senden art="rahmen" klein vorab={l.veroeffentlicht ? "Entwurf" : "Veröffentlicht"}>
                       {l.veroeffentlicht ? "Zurückziehen" : "Veröffentlichen"}
                     </Senden>

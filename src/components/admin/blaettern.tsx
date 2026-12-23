@@ -1,40 +1,41 @@
+import { Links, Rechts } from "@/components/icons";
 import Link from "@/components/ort-link";
 
 type Ziel = { href: string; text: string };
 
-/**
- * Ansicht umschalten und blättern (Kalender, Wochenplan). Am Rechner eine Reihe von Knöpfen; am Handy in der App zwei
- * feste Zeilen: oben die Ansicht, darunter ← Heute → und rechts die Aktion. Die Pfeile stehen dort ohne Wort, sonst
- * bräche die Zeile um.
- */
-export function Blaettern({ ansichten, zurueck, heute, weiter, aktion }: { ansichten: (Ziel & { aktiv: boolean })[]; zurueck: Ziel; heute: Ziel; weiter: Ziel; aktion?: Ziel }) {
-  const pfeil = (z: Ziel, richtung: "zurück" | "weiter") => (
-    <Link href={z.href} aria-label={z.text} className="knopf knopf-rahmen knopf-klein app:max-md:px-0">
-      {richtung === "zurück" ? "←" : null}
-      <span className="app:max-md:hidden">{z.text}</span>
-      {richtung === "weiter" ? "→" : null}
-    </Link>
-  );
+/** Umschalter zwischen zwei, drei Ansichten derselben Seite (Tag, Woche, Monat) für das Band im schwarzen Kopf. */
+export function AnsichtWahl({ ansichten }: { ansichten: (Ziel & { aktiv: boolean })[] }) {
   return (
-    <div
-      className={`flex flex-wrap gap-2 app:max-md:grid app:max-md:w-full app:max-md:[&_.knopf]:min-h-11 ${aktion ? "app:max-md:grid-cols-[2.75rem_auto_2.75rem_minmax(0,1fr)]" : "app:max-md:grid-cols-[2.75rem_minmax(0,1fr)_2.75rem]"}`}
-    >
-      <nav aria-label="Ansicht" className="flex overflow-hidden rounded-md border border-linie bg-weiss text-sm font-semibold app:max-md:col-span-full">
-        {ansichten.map((a) => (
-          <Link
-            key={a.text}
-            href={a.href}
-            aria-current={a.aktiv ? "page" : undefined}
-            className={`px-3 py-1.5 app:max-md:flex-1 app:max-md:py-2.5 app:max-md:text-center ${a.aktiv ? "bg-tinte text-weiss" : "hover:bg-boden"}`}
-          >
-            {a.text}
-          </Link>
-        ))}
-      </nav>
-      {pfeil(zurueck, "zurück")}
-      <Link href={heute.href} className="knopf knopf-rahmen knopf-klein">{heute.text}</Link>
-      {pfeil(weiter, "weiter")}
-      {aktion ? <Link href={aktion.href} className="knopf knopf-dunkel knopf-klein">{aktion.text}</Link> : null}
-    </div>
+    <nav aria-label="Ansicht" className="grid h-(--knopf-h) auto-cols-fr grid-flow-col gap-1 rounded bg-(--still) p-1 max-md:flex-1 max-[22.4rem]:gap-0">
+      {ansichten.map((a) => (
+        <Link
+          key={a.text}
+          href={a.href}
+          aria-current={a.aktiv ? "page" : undefined}
+          className={`flex min-w-0 items-center justify-center rounded-sm px-2 text-sm font-semibold max-[22.4rem]:px-0 max-[22.4rem]:text-xs md:px-4 ${a.aktiv ? "bg-tinte text-boden" : "text-grau hover:text-tinte"}`}
+        >
+          {a.text}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/**
+ * Ansicht umschalten und blättern (Kalender, Wochenplan) im Band des schwarzen Kopfs, am Rechner und am Handy in einer
+ * Zeile: Ansicht, dann zurück, heute, vor.
+ */
+export function Blaettern({ ansichten = [], zurueck, heute, weiter }: { ansichten?: (Ziel & { aktiv: boolean })[]; zurueck: Ziel; heute?: Ziel; weiter: Ziel }) {
+  return (
+    <>
+      {ansichten.length > 1 ? <AnsichtWahl ansichten={ansichten} /> : null}
+      <Link href={zurueck.href} aria-label={zurueck.text} title={zurueck.text} className="knopf knopf-rahmen knopf-zeichen">
+        <Links />
+      </Link>
+      {heute ? <Link href={heute.href} className="knopf knopf-rahmen px-3 max-md:text-sm max-[22.4rem]:px-2 max-[22.4rem]:text-xs md:px-4">{heute.text}</Link> : null}
+      <Link href={weiter.href} aria-label={weiter.text} title={weiter.text} className="knopf knopf-rahmen knopf-zeichen">
+        <Rechts />
+      </Link>
+    </>
   );
 }

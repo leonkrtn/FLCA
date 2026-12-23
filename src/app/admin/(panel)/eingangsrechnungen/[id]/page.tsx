@@ -6,7 +6,7 @@ import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { ErFormular } from "@/components/geraete/er-formular";
 import { eingangsrechnungBezahlt, eingangsrechnungLoeschen } from "@/lib/aktionen/eingangsrechnungen";
 import { benutzerMitRecht } from "@/lib/auth";
-import { datum, euro } from "@/lib/format";
+import { datum } from "@/lib/format";
 import { type Eingangsrechnung, erNummer, type ErPositionZeile, geraeteListe, partnerAuswahl, signiert } from "@/lib/geraete/daten";
 import { erStand } from "@/lib/geraete/regeln";
 import { db } from "@/lib/supabase/admin";
@@ -30,15 +30,11 @@ export default async function Eingangsrechnung({ params }: { params: Promise<{ i
     <>
       <Kopf
         titel={`${erNummer(r.nummer)}${r.partner ? ` · ${r.partner.name}` : ""}`}
-        zurueck={{ href: "/admin/eingangsrechnungen", text: "Eingangsrechnungen" }}
-        unter={
-          <span className="flex flex-wrap items-center gap-2">
-            <span className="zahlen">
-              {datum(r.rechnungsdatum)}
-              {r.rechnungsnummer ? ` · Nr. ${r.rechnungsnummer}` : ""} · {euro(r.summe_brutto_cent)}
-            </span>
-            <Marke ton={st === "bezahlt" ? "ok" : st === "ueberfaellig" ? "rot" : "warnung"}>{st === "bezahlt" ? `bezahlt ${datum(r.bezahlt_am)}` : st === "ueberfaellig" ? `überfällig seit ${datum(r.faellig_am)}` : `fällig ${datum(r.faellig_am)}`}</Marke>
-          </span>
+        zurueck={{ href: "/admin/eingangsrechnungen", text: "Eingangsrechnungen" }} marke={<Marke ton={st === "bezahlt" ? "ok" : st === "ueberfaellig" ? "rot" : "warnung"}>{st === "bezahlt" ? "bezahlt" : st === "ueberfaellig" ? "überfällig" : "offen"}</Marke>}
+        mehr={
+          <Formular aktion={eingangsrechnungLoeschen.bind(null, r.id)} bestaetigen={`${erNummer(r.nummer)} mit Beleg endgültig löschen? Nur für Fehleingaben. Ging der Monat schon an den Steuerberater, dort ebenfalls korrigieren.`}>
+            <Senden art="gefahr">Endgültig löschen</Senden>
+          </Formular>
         }
       >
         {r.pdf_pfad ? (
@@ -52,18 +48,18 @@ export default async function Eingangsrechnung({ params }: { params: Promise<{ i
           </Link>
         ) : null}
       </Kopf>
-      <div className={`grid gap-x-8 ${vorschau ? "2xl:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]" : ""}`}>
+      <div className={`grid gap-x-6 ${vorschau ? "2xl:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]" : ""}`}>
         <div className="min-w-0">
           {!r.bezahlt_am ? (
             <Abschnitt titel="Bezahlt">
-              <Formular aktion={eingangsrechnungBezahlt.bind(null, r.id)} className="flex flex-wrap items-end gap-3">
+              <Formular aktion={eingangsrechnungBezahlt.bind(null, r.id)} className="grid grid-cols-2 items-end gap-2 sm:max-w-md">
                 <Feld label="Am" name="bezahlt_am" typ="date" wert={heute} />
-                <Senden vorab="Bezahlt">Als bezahlt eintragen</Senden>
+                <Senden art="rot" vorab="Bezahlt">Bezahlt</Senden>
               </Formular>
             </Abschnitt>
           ) : (
             <Abschnitt titel="Bezahlt">
-              <Formular aktion={eingangsrechnungBezahlt.bind(null, r.id)} className="flex flex-wrap items-center gap-3">
+              <Formular aktion={eingangsrechnungBezahlt.bind(null, r.id)} className="flex items-center justify-between gap-3">
                 <input type="hidden" name="offen" value="1" />
                 <span>am {datum(r.bezahlt_am)}</span>
                 <Senden art="rahmen" klein vorab="Offen">
@@ -74,14 +70,6 @@ export default async function Eingangsrechnung({ params }: { params: Promise<{ i
           )}
           <Abschnitt titel="Rechnung">
             <ErFormular r={r} positionen={[...r.positionen].sort((a, b) => a.sortierung - b.sortierung)} partner={partner.filter((p) => p.aktiv || p.id === r.partner_id)} geraete={geraete.filter((g) => !g.abgang_am || r.positionen.some((p) => p.geraet_id === g.id))} />
-          </Abschnitt>
-          <Abschnitt titel="Löschen">
-            <p className="mb-3 text-sm text-grau">Nur für Fehleingaben. Ging der Monat schon an den Steuerberater, dort ebenfalls korrigieren.</p>
-            <Formular aktion={eingangsrechnungLoeschen.bind(null, r.id)} bestaetigen={`${erNummer(r.nummer)} mit Beleg endgültig löschen?`}>
-              <Senden art="rahmen" klein>
-                Endgültig löschen
-              </Senden>
-            </Formular>
           </Abschnitt>
         </div>
         {vorschau ? (

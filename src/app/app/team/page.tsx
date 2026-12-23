@@ -1,6 +1,7 @@
 import Link from "@/components/ort-link";
-import { Marke } from "@/components/admin/ui";
-import { Karte, MobilKopf } from "@/components/mobil/teile";
+import { Kuerzel, Leer, Marke } from "@/components/admin/ui";
+import { Telefon } from "@/components/icons";
+import { Gruppe, Inhalt, Karte, MobilKopf, SuchKnopf, Vorgang, Zeile } from "@/components/mobil/teile";
 import { Zuteilen } from "@/components/mobil/zuteilen";
 import { zeitraumText } from "@/lib/antrag";
 import { benutzerMitRecht } from "@/lib/auth";
@@ -34,83 +35,88 @@ export default async function Team() {
   const demnaechst = (bald ?? []) as unknown as Abw[];
   // Ohne Planung hat kein Termin einen Mitarbeiter, dann wäre die Liste nur Lärm (wie `ohneMitarbeiterAnzahl`)
   const termine = aktiv ? ((ohne ?? []) as GeplanterTermin[]) : [];
-  const da = personen.filter((p) => p.stand.gruppe === "da").length;
   return (
     <>
-      <MobilKopf titel="Team" unter={personen.length ? `${da} von ${personen.length} heute eingeplant` : "Heute"} />
-      <div className="grid gap-2 p-2">
+      <MobilKopf titel="Team" aktion={<SuchKnopf />} />
+      <Inhalt>
         {antraege.length ? (
-          <>
-            <h2 className="px-2 pt-2 font-semibold">Anträge</h2>
-            {antraege.map((a) => (
-              <Karte key={a.id} href={`/app/team/antrag/${a.id}`} className="border-l-4 border-kreide">
-                <span className="flex items-center justify-between gap-3">
-                  <span className="min-w-0">
-                    <span className="block truncate font-semibold">{a.profil?.name ?? "?"}</span>
-                    <span className="zahlen block text-sm text-grau">{abwesenheitText(a)} · {zeitraumText(a)}</span>
-                  </span>
-                  <span aria-hidden className="shrink-0">→</span>
-                </span>
-              </Karte>
-            ))}
-          </>
+          <Gruppe titel="Anträge" anzahl={antraege.length}>
+            <ul className="liste">
+              {antraege.map((a) => (
+                <Zeile key={a.id} href={`/app/team/antrag/${a.id}`} titel={a.profil?.name ?? "?"} unter={`${abwesenheitText(a)} · ${zeitraumText(a)}`} rechts={<Marke ton="warnung">entscheiden</Marke>} />
+              ))}
+            </ul>
+          </Gruppe>
         ) : null}
 
-        <h2 className="px-2 pt-2 font-semibold">Heute</h2>
-        {personen.map((p) => (
-          <Karte key={p.id}>
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <Link href={`/app/mitarbeiter/${p.id}`} className="block truncate font-semibold" data-nutzung="Person öffnen">{p.name}</Link>
-                <p className="mt-0.5"><Marke ton={p.stand.ton}><span className="zahlen">{p.stand.text}</span></Marke></p>
-                {p.auftrag ? (
-                  <Link href={`/app/termine/${p.auftrag.id}`} className="mt-1 block truncate text-sm underline" data-nutzung="Laufender Auftrag">arbeitet an {p.auftrag.text}</Link>
-                ) : p.termine ? (
-                  <p className="mt-1 text-sm text-grau">{p.termine === 1 ? "1 Termin heute" : `${p.termine} Termine heute`}</p>
-                ) : null}
-                {/* Korrigieren geht nur in der Zeiterfassung der Person */}
-                {p.vermerk ? <Link href={`/app/mitarbeiter/${p.id}?bereich=zeiterfassung`} className="mt-1 block text-sm underline" data-nutzung="Vermerk am Zeiteintrag">{p.vermerk}</Link> : null}
-              </div>
-              {p.telefon ? <a href={telHref(p.telefon)} className="knopf knopf-rahmen knopf-klein shrink-0" data-nutzung="Mitarbeiter anrufen" aria-label={`${p.name} anrufen`}>Anrufen</a> : null}
-            </div>
-          </Karte>
-        ))}
-        {!personen.length ? <p className="px-2 py-4 text-grau">Noch niemand mit Arbeitszeiten. Eintragen geht unter „Alle Mitarbeiter“.</p> : null}
+        <Gruppe titel="Heute" anzahl={personen.length} rechts={<Link href="/app/mitarbeiter">Wochenplan</Link>}>
+          {personen.length ? (
+            <ul className="liste">
+              {personen.map((p) => (
+                <li key={p.id}>
+                  <div className="flex min-h-[4.5rem] items-center gap-3 px-4 py-2">
+                    <Kuerzel name={p.name} />
+                    <div className="min-w-0 flex-1">
+                      <Link href={`/app/mitarbeiter/${p.id}`} className="block truncate font-semibold" data-nutzung="Person öffnen">{p.name}</Link>
+                      {/* Korrigieren geht nur in der Zeiterfassung der Person */}
+                      {p.vermerk ? (
+                        <Link href={`/app/mitarbeiter/${p.id}?bereich=zeiterfassung`} className="block truncate text-sm text-warnung underline" data-nutzung="Vermerk am Zeiteintrag">{p.vermerk}</Link>
+                      ) : p.auftrag ? (
+                        <Link href={`/app/termine/${p.auftrag.id}`} className="block truncate text-sm text-grau underline" data-nutzung="Laufender Auftrag">arbeitet an {p.auftrag.text}</Link>
+                      ) : (
+                        <span className="block truncate text-sm text-grau">{p.termine ? (p.termine === 1 ? "1 Termin heute" : `${p.termine} Termine heute`) : "kein Termin heute"}</span>
+                      )}
+                      <span className="mt-1 block truncate">
+                        <Marke ton={p.stand.ton}>
+                          <span className="zahlen">{p.stand.text}</span>
+                        </Marke>
+                      </span>
+                    </div>
+                    {p.telefon ? (
+                      <a href={telHref(p.telefon)} className="knopf knopf-rahmen knopf-zeichen" data-nutzung="Mitarbeiter anrufen" aria-label={`${p.name} anrufen`}>
+                        <Telefon />
+                      </a>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Karte>
+              <Leer>Noch niemand mit Arbeitszeiten. Eintragen geht unter „Alle Mitarbeiter“.</Leer>
+            </Karte>
+          )}
+        </Gruppe>
 
         {termine.length ? (
-          <>
-            <h2 id="ohne-mitarbeiter" className="scroll-mt-28 px-2 pt-4 font-semibold">Termine ohne Mitarbeiter</h2>
-            {termine.map((t) => (
-              <Karte key={t.id}>
-                <Link href={`/app/termine/${t.id}`} className="block">
-                  <p className="zahlen text-sm text-grau">{datumKurzText(t.beginn)} · {zeit(t.beginn)}–{zeit(t.ende)} Uhr</p>
-                  <p className="font-semibold">{t.leistung_name}</p>
-                  <p className="truncate text-sm">{[t.kunde?.name, t.fahrzeug?.kennzeichen].filter(Boolean).join(" · ")}</p>
-                </Link>
-                <div className="mt-3">
+          <Gruppe titel="Termine ohne Mitarbeiter" anzahl={termine.length} id="ohne-mitarbeiter">
+            <div className="gleich-hoch gap-2">
+              {termine.map((t) => (
+                <Vorgang
+                  key={t.id}
+                  href={`/app/termine/${t.id}`}
+                  oben={`${datumKurzText(t.beginn)} · ${zeit(t.beginn)}–${zeit(t.ende)} Uhr`}
+                  titel={t.leistung_name}
+                  unter={[t.kunde?.name, t.fahrzeug?.kennzeichen].filter(Boolean).join(" · ")}
+                >
                   <Zuteilen terminId={t.id} person={null} team={(profile ?? []) as { id: string; name: string }[]} />
-                </div>
-              </Karte>
-            ))}
-          </>
+                </Vorgang>
+              ))}
+            </div>
+          </Gruppe>
         ) : null}
 
         {demnaechst.length ? (
-          <>
-            <h2 className="px-2 pt-4 font-semibold">Demnächst nicht da</h2>
-            <Karte>
-              <ul className="grid gap-1 text-sm">
-                {demnaechst.map((a) => (
-                  <li key={a.id} className="zahlen">
-                    <span className="font-semibold">{a.profil?.name ?? "?"}</span> <span className="text-grau">· {abwesenheitText(a)} {zeitraumText(a)}</span>
-                  </li>
-                ))}
-              </ul>
-            </Karte>
-          </>
+          <Gruppe titel="Demnächst nicht da" anzahl={demnaechst.length}>
+            <ul className="liste">
+              {demnaechst.map((a) => (
+                <Zeile key={a.id} titel={a.profil?.name ?? "?"} unter={`${abwesenheitText(a)} ${zeitraumText(a)}`} />
+              ))}
+            </ul>
+          </Gruppe>
         ) : null}
-        <Link href="/app/mitarbeiter" className="knopf knopf-rahmen mt-2 w-full">Alle Mitarbeiter, Arbeitszeiten, Urlaub</Link>
-      </div>
+        <Link href="/app/mitarbeiter" className="knopf knopf-rahmen">Alle Mitarbeiter, Arbeitszeiten, Urlaub</Link>
+      </Inhalt>
     </>
   );
 }

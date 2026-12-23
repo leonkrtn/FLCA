@@ -209,10 +209,10 @@ export function AutoFormular({ aktion, children, className = "" }: { aktion: Akt
   return (
     <form ref={ref} className={className} noValidate>
       {children}
-      <p role="status" aria-live="polite" className="pointer-events-none fixed bottom-[max(1rem,env(safe-area-inset-bottom))] app:bottom-[calc(4.25rem+env(safe-area-inset-bottom))] right-4 z-40 max-w-[calc(100vw-2rem)]">
+      <p role="status" aria-live="polite" className="pointer-events-none fixed bottom-[max(1rem,env(safe-area-inset-bottom))] app:bottom-[calc(var(--leiste-h)+1rem+env(safe-area-inset-bottom))] right-4 z-40 max-w-[calc(100vw-2rem)]">
         {stand.art === "ruhe" ? null : (
           <span
-            className={`flex items-center gap-1.5 rounded-md bg-weiss px-3 py-2 text-sm font-semibold shadow-lg ${stand.art === "fehler" ? "text-rot" : stand.art === "speichert" ? "text-grau" : stand.meldung ? "text-warnung" : "text-ok"}`}
+            className={`flex items-center gap-1.5 rounded bg-weiss px-4 py-2 text-sm font-semibold shadow-lg ${stand.art === "fehler" ? "text-rot" : stand.art === "speichert" ? "text-grau" : stand.meldung ? "text-warnung" : "text-ok"}`}
           >
             {stand.art === "speichert" ? "Speichert …" : null}
             {stand.art === "gespeichert" ? (
@@ -255,7 +255,7 @@ export function Senden({
   vorab,
 }: {
   children: React.ReactNode;
-  art?: "dunkel" | "rot" | "rahmen";
+  art?: "dunkel" | "rot" | "rahmen" | "gefahr";
   klein?: boolean;
   className?: string;
   name?: string;
@@ -310,10 +310,10 @@ export function Ausblenden({ children, className = "", als: Tag = "div" }: { chi
  * schlichtes `<form action>`. Während die Aktion läuft, ist er gesperrt und blasser: Der Tipp hat sichtbar
  * gewirkt, und ein zweiter legt nichts doppelt an.
  */
-export function Absenden({ children, className = "", title, role }: { children: React.ReactNode; className?: string; title?: string; role?: string }) {
+export function Absenden({ children, className = "", title, role, aus }: { children: React.ReactNode; className?: string; title?: string; role?: string; aus?: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} aria-busy={pending || undefined} title={title} role={role} className={`${className} ${pending ? "cursor-progress opacity-60" : ""}`}>
+    <button type="submit" disabled={pending || aus} aria-busy={pending || undefined} title={title} role={role} className={`${className} ${pending ? "cursor-progress opacity-60" : ""}`}>
       {children}
     </button>
   );

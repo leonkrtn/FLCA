@@ -98,10 +98,10 @@ export function SchreibenRahmen({ children }: { children: React.ReactNode }) {
           hinweis={(text) => melden({ id: `h-${Date.now()}`, text })}
         />
       ) : null}
-      {laedt ? <div className="fixed bottom-4 right-4 z-50 rounded-md bg-tinte px-4 py-3 text-sm text-weiss shadow-xl">Wird geöffnet …</div> : null}
+      {laedt ? <div className="fixed bottom-4 right-4 z-50 rounded bg-tinte px-4 py-3 text-sm text-weiss shadow-xl">Wird geöffnet …</div> : null}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 flex flex-col items-center gap-2 px-4 lg:bottom-6 lg:left-auto lg:right-6 lg:items-end">
         {meldungen.map((m) => (
-          <div key={m.id} className={`pointer-events-auto flex max-w-md items-center gap-4 rounded-md px-4 py-3 text-sm shadow-xl ${m.fehler ? "bg-rot text-weiss" : "bg-tinte text-weiss"}`}>
+          <div key={m.id} className={`pointer-events-auto flex max-w-md items-center gap-4 rounded px-4 py-3 text-sm shadow-xl ${m.fehler ? "bg-rot text-weiss" : "bg-tinte text-weiss"}`}>
             <span>
               {m.text}
               {m.bis && jetzt ? <span className="zahlen"> ({Math.min(10, Math.max(0, Math.ceil((m.bis - jetzt) / 1000)))})</span> : null}
@@ -302,7 +302,7 @@ function Fenster({
 
   if (klein) {
     return (
-      <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-50 w-72 lg:bottom-0 rounded-t-md bg-tinte text-weiss shadow-xl lg:right-6">
+      <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-50 w-72 lg:bottom-0 rounded-t-lg bg-tinte text-weiss shadow-xl lg:right-6">
         <button type="button" className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-sm font-semibold" onClick={() => setKlein(false)}>
           <span className="truncate">{betreff || "Neue Mail"}</span>
           <span aria-hidden>▴</span>
@@ -316,7 +316,7 @@ function Fenster({
       role="dialog"
       aria-labelledby={titelId}
       className={`fixed z-50 flex flex-col bg-weiss shadow-2xl ring-1 ring-black/10 inset-0 pt-[env(safe-area-inset-top)] lg:pt-0 ${
-        gross ? "lg:inset-8 lg:rounded-md" : "lg:inset-auto lg:bottom-0 lg:right-6 lg:h-[min(46rem,calc(100dvh-3rem))] lg:w-[44rem] lg:rounded-t-md"
+        gross ? "lg:inset-8 lg:rounded" : "lg:inset-auto lg:bottom-0 lg:right-6 lg:h-[min(46rem,calc(100dvh-3rem))] lg:w-[44rem] lg:rounded-t-lg"
       }`}
     >
       <div className="flex items-center justify-between gap-2 border-b border-linie bg-boden px-4 py-2">
@@ -565,7 +565,7 @@ function EmpfaengerFeld({ label, werte, setWerte, autoFokus, zusatz }: { label: 
       </div>
       {zusatz}
       {treffer.length ? (
-        <ul id={listeId} role="listbox" className="absolute left-14 right-0 top-full z-10 mt-1 max-h-72 overflow-y-auto rounded-md bg-weiss py-1 shadow-xl ring-1 ring-black/10">
+        <ul id={listeId} role="listbox" className="absolute left-14 right-0 top-full z-10 mt-1 max-h-72 overflow-y-auto rounded bg-weiss py-1 shadow-xl ring-1 ring-black/10">
           {treffer.map((k, i) => (
             <li key={k.adresse} role="option" aria-selected={i === markiert}>
               <button

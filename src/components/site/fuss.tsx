@@ -22,7 +22,7 @@ function zeitenZusammenfassen(o: Einstellungen["oeffnungszeiten"]): [string, str
 export function Fuss({ e }: { e: Einstellungen }) {
   const f = e.firma;
   return (
-    <footer className="bg-graphit pb-28 pt-14 text-tinte md:pb-14">
+    <footer className="site-fuss bg-graphit pb-28 pt-14 text-tinte md:pb-14">
       <div className="rand grid gap-10 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <div>
           <Logo className="h-14 w-auto text-tinte md:h-20" />

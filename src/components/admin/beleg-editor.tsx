@@ -1,5 +1,6 @@
 "use client";
 
+import { Abschnitt } from "./ui";
 import { useActionState, useId, useMemo, useRef, useState, useTransition } from "react";
 import { useKarteiFrage } from "./kartei-frage";
 import { Kreuz } from "@/components/icons";
@@ -379,7 +380,7 @@ export function BelegEditor({
         <input type="hidden" name="daten" value={JSON.stringify({ ...d, ...(auftrag && { kostengrenze_cent: grenze.trim() ? textZuCent(grenze) : null }) })} />
       </form>
       ) : null}
-    <form action={aktion} className="grid min-w-0 gap-8">
+    <form action={aktion} className="min-w-0">
       <input ref={kartei} type="hidden" name="kartei" defaultValue="" />
       {karteiFrage.dialog}
       <input
@@ -389,31 +390,33 @@ export function BelegEditor({
       />
       {amTermin ? <input type="hidden" name="ort" value={kompakt ? "app" : "admin"} /> : null}
       {zusatzStand != null ? <input type="hidden" name="zusatz_stand" value={zusatzStand} /> : null}
-      {children}
+      {children ? <div className="kasten karte mb-6 bg-weiss p-4 md:p-5">{children}</div> : null}
       <datalist id={listeId}>
         {[...new Set([...bezeichnungen, ...preisliste.map((a) => a.name)])].map((b) => (
           <option key={b} value={b} />
         ))}
       </datalist>
 
+      <div className={kompakt || amTermin ? "" : "grid gap-x-6 xl:grid-cols-2"}>
       {amTermin ? null : (
-      <section className="grid gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold">Empfänger</h2>
-          {suche ? (
+      <Abschnitt
+        titel="Empfänger"
+        aktion={
+          suche ? (
             d.empfaenger?.name ? (
-              <button type="button" onClick={() => setSuche(false)} className="text-sm text-grau underline">
+              <button type="button" onClick={() => setSuche(false)} className="hover:underline">
                 Suche schließen
               </button>
             ) : null
           ) : (
-            <button type="button" onClick={() => setSuche(true)} className="knopf knopf-rahmen knopf-klein">
+            <button type="button" onClick={() => setSuche(true)} className="hover:underline">
               {d.kunde_id ? "Anderen Kunden wählen" : "Kunden übernehmen"}
             </button>
-          )}
-        </div>
+          )
+        }
+      >
         {suche ? (
-          <div className="bg-papier p-3">
+          <div className="mb-4 rounded bg-boden p-3">
             <KundenSuche
               zuletzt={zuletzt}
               onWahl={({ kunde: k, fahrzeug: f }) => {
@@ -433,14 +436,14 @@ export function BelegEditor({
           </div>
         ) : null}
         {d.kunde_id && !suche ? (
-          <p className="text-sm text-grau">
+          <p className="mb-3 text-sm text-grau">
             Aus der Kundenkartei übernommen.{" "}
             <button type="button" onClick={() => setD((x) => ({ ...x, kunde_id: null }))} className="underline">
               Verknüpfung lösen
             </button>
           </p>
         ) : null}
-        <div className={`grid gap-4 ${kompakt ? "" : "sm:grid-cols-2"}`}>
+        <div className="grid grid-cols-2 gap-3">
           {(
             [
               ["name", "Name"],
@@ -449,44 +452,43 @@ export function BelegEditor({
               ["email", "E-Mail"],
               ["plz", "PLZ"],
               ["ort", "Ort"],
-              ["ust_id", "USt-IdNr. (Geschäftskunde)"],
-              ["leitweg_id", "Leitweg-ID (Behörde)"],
+              ["ust_id", "USt-IdNr. (Firma)"],
+              ["leitweg_id", "Leitweg-ID (Amt)"],
             ] as const
           ).map(([k, l]) => (
-            <div key={k}>
+            <div key={k} className={kompakt && ["name", "firma", "strasse", "email"].includes(k) ? "col-span-2" : ""}>
               <label className="label" htmlFor={`e-${k}`}>{l}</label>
               <input id={`e-${k}`} value={e(k)} onChange={(ev) => setE(k, ev.target.value)} className="feld" type={k === "email" ? "email" : "text"} />
             </div>
           ))}
         </div>
-      </section>
+      </Abschnitt>
       )}
 
       {/* Fahrzeug vor den Positionen: Marke und Modell bestimmen, welche Preise gemerkt sind. Beim Auftrag
           kommt das Fahrzeug vom Termin; dort steht stattdessen die Kostengrenze. */}
       {auftrag ? (
-        <section className="grid gap-2">
-          <h2 className="font-semibold">Kostengrenze</h2>
+        <Abschnitt titel="Kostengrenze">
           <label className="block max-w-xs">
             <span className="label">Bis zu diesem Betrag (brutto) ohne Rückfrage</span>
             <input value={grenze} onChange={(ev) => setGrenze(ev.target.value)} inputMode="decimal" placeholder="keine" className="feld" />
           </label>
-          <p className="text-sm text-grau">
+          <p className="mt-2 text-sm text-grau">
             Voraussichtlich {euro(summen.brutto)} brutto
             {grenze.trim() && summen.brutto > textZuCent(grenze) ? <span className="font-semibold text-rot"> · über der Kostengrenze, bitte mit dem Kunden absprechen</span> : null}
             {autoName ? ` · Preise für ${autoName}` : ""}
           </p>
-        </section>
+        </Abschnitt>
       ) : amTermin ? null : (
-      <section className={`grid gap-4 ${kompakt ? "" : "sm:grid-cols-2 lg:grid-cols-4"}`}>
-        <h2 className={`font-semibold ${kompakt ? "" : "sm:col-span-2 lg:col-span-4"}`}>{art === "rechnung" ? "Fahrzeug und Leistung" : "Fahrzeug und Gültigkeit"}</h2>
+      <Abschnitt titel={art === "rechnung" ? "Fahrzeug und Leistung" : "Fahrzeug und Gültigkeit"}>
+        <div className="grid grid-cols-2 gap-3">
         <MarkeModell
           typen={typen}
           marke={d.fahrzeug.marke ?? ""}
           modell={d.fahrzeug.modell ?? ""}
           onChange={(w) => setD((x) => ({ ...x, fahrzeug: { ...x.fahrzeug, ...w } }))}
           onFertig={() => fahrzeugFertig()}
-          className={kompakt ? "" : "sm:col-span-2"}
+          className="col-span-2"
         />
         <div>
           <label className="label" htmlFor="kz">Kennzeichen</label>
@@ -496,7 +498,7 @@ export function BelegEditor({
           <label className="label" htmlFor="km">Kilometerstand</label>
           <input id="km" inputMode="numeric" value={d.fahrzeug.km ?? ""} onChange={(ev) => setD((x) => ({ ...x, fahrzeug: { ...x.fahrzeug, km: Number(ev.target.value.replace(/\D/g, "")) || null } }))} className="feld" />
         </div>
-        <p className={`text-sm text-grau ${kompakt ? "" : "sm:col-span-2 lg:col-span-4"}`} aria-live="polite">
+        <p className="order-last col-span-2 text-sm text-grau" aria-live="polite">
           {laedt
             ? "Gemerkte Preise werden geladen …"
             : typ
@@ -525,15 +527,17 @@ export function BelegEditor({
             <p className="mt-1 text-xs text-grau">Leer: Frist aus den Einstellungen</p>
           </div>
         )}
-      </section>
+        </div>
+      </Abschnitt>
       )}
+      </div>
 
       {/* Tabelle nach der Breite des Abschnitts, nicht des Bildschirms: Neben der Verlauf-Spalte (iPad quer,
           Laptop) blieb der Bezeichnung sonst kaum Platz, die festen Spalten brauchen schon rund 500 px. */}
-      <section className="@container min-w-0">
-        <h2 className="mb-3 font-semibold">Positionen</h2>
+      <Abschnitt titel="Positionen">
+        <div className="@container">
         {tabelle ? (
-          <div className="hidden grid-cols-[minmax(0,1fr)_5rem_7rem_7rem_7rem_2.5rem] gap-2 border-b-2 border-tinte pb-2 text-sm font-semibold @3xl:grid">
+          <div className="hidden grid-cols-[minmax(0,1fr)_5rem_7rem_7rem_7rem_2.5rem] gap-2 border-b border-linie pb-3 text-sm font-medium text-grau @3xl:grid">
             <span>Bezeichnung</span>
             <span className="text-right">Menge</span>
             <span>Einheit</span>
@@ -542,21 +546,21 @@ export function BelegEditor({
             <span />
           </div>
         ) : null}
-        <div className={`divide-y divide-linie border-b border-linie ${tabelle ? "border-t-2 border-t-tinte @3xl:border-t-0" : "border-t-2 border-t-tinte"}`}>
+        <div className="divide-y divide-linie border-b border-linie [&>:first-child]:pt-0 @3xl:[&>:first-child]:pt-3">
           {d.positionen.map((p, i) => {
             const z = zeilen[i];
             if (p.rabatt) {
               const prozent = p.rabatt.prozent != null;
               return (
                 <div key={i} className={`grid gap-2 py-3 ${zeile}`}>
-                  <input value={p.text} onChange={(ev) => setPos(i, { text: ev.target.value })} className="feld min-h-10 min-w-0" aria-label="Bezeichnung des Rabatts" />
+                  <input value={p.text} onChange={(ev) => setPos(i, { text: ev.target.value })} className="feld min-w-0" aria-label="Bezeichnung des Rabatts" />
                   <Entfernen onClick={() => weg(i)} className={tabelle ? "flex @3xl:hidden" : "flex"} />
                   <div className={tabelle ? "col-span-2 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2 @3xl:col-span-3 @3xl:grid-cols-[5rem_minmax(0,1fr)_7rem]" : "col-span-2 grid grid-cols-2 gap-2"}>
                     <Spalte text="Art" tabelle={tabelle}>
                       <select
                         value={prozent ? "%" : "€"}
                         onChange={(ev) => setPos(i, { rabatt: ev.target.value === "%" ? { prozent: 10 } : { betrag_cent: 0 } }, { preis: ev.target.value === "%" ? "10" : "" })}
-                        className="feld min-h-10"
+                        className="feld"
                         aria-label="Rabatt in Prozent oder Euro"
                       >
                         <option value="%">%</option>
@@ -572,7 +576,7 @@ export function BelegEditor({
                           setPos(i, { rabatt: prozent ? { prozent: Math.min(Math.max(textZuZahl(v) ?? 0, 0), 100) } : { betrag_cent: textZuCent(v) } }, { preis: v });
                         }}
                         inputMode="decimal"
-                        className="feld min-h-10 text-right tabular-nums"
+                        className="feld text-right tabular-nums"
                         aria-label={prozent ? "Rabatt in Prozent" : "Rabatt in Euro netto"}
                       />
                     </Spalte>
@@ -596,7 +600,7 @@ export function BelegEditor({
                   onChange={(ev) => setPos(i, { text: ev.target.value })}
                   onBlur={() => bezeichnungFertig(i)}
                   list={listeId}
-                  className="feld min-h-10 min-w-0"
+                  className="feld min-w-0"
                   aria-label="Bezeichnung"
                   placeholder="Bezeichnung"
                 />
@@ -608,12 +612,12 @@ export function BelegEditor({
                       value={z?.menge ?? mengeText(p.menge)}
                       onChange={(ev) => setPos(i, { menge: textZuZahl(ev.target.value) ?? 0 }, { menge: ev.target.value, auto: false })}
                       inputMode="decimal"
-                      className="feld min-h-10 text-right tabular-nums"
+                      className="feld text-right tabular-nums"
                       aria-label="Menge"
                     />
                   </Spalte>
                   <Spalte text="Einheit" tabelle={tabelle}>
-                    <select value={p.einheit} onChange={(ev) => einheitAendern(i, ev.target.value)} className="feld min-h-10" aria-label="Einheit">
+                    <select value={p.einheit} onChange={(ev) => einheitAendern(i, ev.target.value)} className="feld" aria-label="Einheit">
                       {[...new Set([...EINHEITEN, p.einheit])].map((x) => <option key={x}>{x}</option>)}
                     </select>
                   </Spalte>
@@ -622,7 +626,7 @@ export function BelegEditor({
                       value={z?.preis ?? ""}
                       onChange={(ev) => preisAendern(i, ev.target.value)}
                       inputMode="decimal"
-                      className="feld min-h-10 text-right tabular-nums"
+                      className="feld text-right tabular-nums"
                       aria-label="Einzelpreis netto in Euro"
                     />
                     <span className="zahlen mt-0.5 block text-right text-xs text-grau">brutto {euro(runden(vk * (1 + p.mwst_satz / 100)))}</span>
@@ -643,11 +647,11 @@ export function BelegEditor({
 
                 {/* Zusatz je Art: Lohn wählt den Stundensatz, ein Teil rechnet aus Einkauf und Aufschlag. */}
                 {p.einheit === "Std" || MIT_EK.has(p.einheit) || z?.hinweis ? (
-                  <div className={`flex flex-wrap items-end gap-x-4 gap-y-2 ${tabelle ? "col-span-2 @3xl:col-span-6" : "col-span-2"}`}>
+                  <div className={`grid grid-cols-2 items-end gap-2 @3xl:flex @3xl:flex-wrap @3xl:gap-x-4 ${tabelle ? "col-span-2 @3xl:col-span-6" : "col-span-2"}`}>
                     {p.einheit === "Std" ? (
-                      <label className="block min-w-0">
+                      <label className="col-span-2 block min-w-0">
                         <span className="mb-1 block text-xs text-grau">Lohnart</span>
-                        <select value={p.lohnart ?? ""} onChange={(ev) => lohnartAendern(i, ev.target.value)} className="feld min-h-9 py-1 text-sm">
+                        <select value={p.lohnart ?? ""} onChange={(ev) => lohnartAendern(i, ev.target.value)} className="feld text-sm">
                           {!p.lohnart ? <option value="">ohne</option> : null}
                           {preise.stundensaetze.map((l) => (
                             <option key={l.name} value={l.name}>
@@ -660,25 +664,25 @@ export function BelegEditor({
                     ) : null}
                     {MIT_EK.has(p.einheit) ? (
                       <>
-                        <label className="block w-28">
+                        <label className="block @3xl:w-28">
                           <span className="mb-1 block text-xs text-grau">Einkauf € netto</span>
                           <input
                             value={z?.ek ?? ""}
                             onChange={(ev) => ekAendern(i, ev.target.value, z?.aufschlag ?? "")}
                             inputMode="decimal"
                             placeholder="optional"
-                            className="feld min-h-9 py-1 text-right text-sm tabular-nums"
+                            className="feld text-right text-sm tabular-nums"
                             aria-label="Einkaufspreis netto"
                           />
                         </label>
                         {p.ek_cent ? (
-                          <label className="block w-24">
+                          <label className="block @3xl:w-24">
                             <span className="mb-1 block text-xs text-grau">Aufschlag %</span>
                             <input
                               value={z?.aufschlag ?? ""}
                               onChange={(ev) => ekAendern(i, z?.ek ?? "", ev.target.value)}
                               inputMode="decimal"
-                              className="feld min-h-9 py-1 text-right text-sm tabular-nums"
+                              className="feld text-right text-sm tabular-nums"
                               aria-label="Aufschlag in Prozent"
                             />
                           </label>
@@ -686,7 +690,7 @@ export function BelegEditor({
                       </>
                     ) : null}
                     {z?.hinweis ? (
-                      <p className={`pb-2 text-xs ${z.hinweis.warnung ? "font-semibold text-rot" : "text-grau"}`}>{z.hinweis.text}</p>
+                      <p className={`col-span-2 pb-2 text-xs ${z.hinweis.warnung ? "font-semibold text-rot" : "text-grau"}`}>{z.hinweis.text}</p>
                     ) : null}
                   </div>
                 ) : null}
@@ -695,7 +699,7 @@ export function BelegEditor({
           })}
           {!d.positionen.length ? <p className="py-6 text-center text-grau">Noch keine Position. Aus der Preisliste oder einem Paket wählen oder eine freie Position anlegen.</p> : null}
         </div>
-        <div className={`mt-3 grid gap-2 ${tabelle ? "@3xl:flex @3xl:flex-wrap @3xl:items-center" : ""}`}>
+        <div className={`mt-3 grid grid-cols-2 gap-2 ${tabelle ? "@3xl:grid-cols-4" : ""}`}>
           <select
             value=""
             onChange={(ev) => {
@@ -703,10 +707,10 @@ export function BelegEditor({
               if (a) anhaengen([ausListe(a)]);
             }}
             // Ohne max-w-full wird die Auswahl so breit wie der längste Eintrag und schiebt das Handy-Layout auf.
-            className={`feld min-h-10 max-w-full ${tabelle ? "@3xl:w-auto" : ""}`}
+            className={`feld max-w-full ${pakete.length ? "" : "col-span-2"}`}
             aria-label="Position aus der Preisliste hinzufügen"
           >
-            <option value="">+ Aus der Preisliste</option>
+            <option value="">Aus der Preisliste …</option>
             {preisliste.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.name} · {euro(a.preis_brutto_cent)} brutto{a.angebot ? ` · ${a.angebot}` : ""}
@@ -720,10 +724,10 @@ export function BelegEditor({
                 const p = pakete.find((x) => x.id === ev.target.value);
                 if (p) paketEinfuegen(p);
               }}
-              className={`feld min-h-10 max-w-full ${tabelle ? "@3xl:w-auto" : ""}`}
+              className="feld max-w-full"
               aria-label="Paket hinzufügen"
             >
-              <option value="">+ Paket</option>
+              <option value="">Paket …</option>
               {paketAuswahl.eigene.length ? (
                 <optgroup label={`Für ${autoName}`}>
                   {paketAuswahl.eigene.map((p) => (
@@ -742,8 +746,8 @@ export function BelegEditor({
               ) : null}
             </select>
           ) : null}
-          <button type="button" onClick={neuFrei} className="knopf knopf-rahmen min-h-10">+ freie Position</button>
-          <button type="button" onClick={neuRabatt} disabled={!regulaer.length} className="knopf knopf-rahmen min-h-10">+ Rabatt</button>
+          <button type="button" onClick={neuFrei} className="knopf knopf-rahmen">Freie Position</button>
+          <button type="button" onClick={neuRabatt} disabled={!regulaer.length} className="knopf knopf-rahmen">Rabatt</button>
         </div>
         <dl className="zahlen ml-auto mt-4 grid max-w-xs grid-cols-[minmax(0,1fr)_auto] gap-y-1 text-right [&_dd]:pl-6">
           {summen.rabatt ? (
@@ -762,8 +766,8 @@ export function BelegEditor({
               <dd>{euro(g.steuer)}</dd>
             </div>
           ))}
-          <dt className="border-t-2 border-tinte pt-1 font-sans font-semibold">Gesamt</dt>
-          <dd className="border-t-2 border-tinte pt-1 text-lg font-medium">{euro(summen.brutto)}</dd>
+          <dt className="border-t border-tinte pt-1 font-sans font-semibold">Gesamt</dt>
+          <dd className="border-t border-tinte pt-1 text-lg font-medium">{euro(summen.brutto)}</dd>
         </dl>
         {ertrag ? (
           // Nur hier im Editor, nie im PDF oder beim Kunden.
@@ -772,19 +776,19 @@ export function BelegEditor({
           </p>
         ) : null}
         <p className="mt-1 text-right text-xs text-grau">Preise netto eingeben. Preise aus der Preisliste werden netto übernommen und ergeben brutto den runden Listenpreis.</p>
-      </section>
+        </div>
+      </Abschnitt>
 
       {/* Beim Auftrag steht, was der Kunde beanstandet, in der Fahrzeugannahme am Termin. */}
       {amTermin ? null : (
-      <section>
-        <label className="label" htmlFor="hw">Hinweis {art === "rechnung" ? "auf der Rechnung" : "für den Kunden"} (optional)</label>
-        <textarea id="hw" rows={2} value={d.hinweis} onChange={(ev) => setD((x) => ({ ...x, hinweis: ev.target.value }))} className="feld" />
-      </section>
+      <Abschnitt titel={art === "rechnung" ? "Hinweis auf der Rechnung" : "Hinweis für den Kunden"}>
+        <textarea id="hw" aria-label="Hinweis" placeholder="freiwillig" rows={2} value={d.hinweis} onChange={(ev) => setD((x) => ({ ...x, hinweis: ev.target.value }))} className="feld" />
+      </Abschnitt>
       )}
 
       {stellenOffen ? (
-        <section className="grid gap-4 border-2 border-tinte p-4">
-          <h2 className="font-semibold">{korrektur ? "Berichtigte Rechnung stellen" : t.stellen}</h2>
+        <Abschnitt titel={korrektur ? "Berichtigte Rechnung stellen" : t.stellen} className="hauptsache">
+        <div className="grid gap-4">
           <p className="text-sm">
             {korrektur
               ? `Jetzt stellen? Rechnung ${korrektur.original} wird storniert (Stornorechnung mit eigener Nummer), diese Fassung bekommt die Nummer ${korrektur.fassung} und ist danach unveränderlich.`
@@ -795,7 +799,7 @@ export function BelegEditor({
               Die Preise merken sich automatisch{autoName ? ` für ${autoName}` : " (nur mit Marke und Modell)"}. Gehören mehrere Positionen zu einer Arbeit, kannst du sie hier als Paket benennen, z. B. „Bremsen vorne“.
             </p>
             {paketWuensche.map((w, k) => (
-              <fieldset key={k} className="grid gap-2 bg-papier p-3">
+              <fieldset key={k} className="grid gap-2 rounded bg-boden p-3">
                 <div className="flex items-end gap-2">
                   <label className="block min-w-0 flex-1">
                     <span className="label">Name des Pakets</span>
@@ -816,52 +820,53 @@ export function BelegEditor({
                       onChange={(ev) =>
                         setPaketWuensche((x) => x.map((q, j) => (j === k ? { ...q, indizes: ev.target.checked ? [...q.indizes, i] : q.indizes.filter((n) => n !== i) } : q)))
                       }
-                      className="size-4 accent-tinte"
+                      className="size-5 shrink-0"
                     />
                     {d.positionen[i].text || "ohne Bezeichnung"}
                   </label>
                 ))}
               </fieldset>
             ))}
-            <button type="button" onClick={() => setPaketWuensche((x) => [...x, { name: "", indizes: [] }])} className="knopf knopf-rahmen knopf-klein justify-self-start">
-              + Positionen als Paket merken
+            <button type="button" onClick={() => setPaketWuensche((x) => [...x, { name: "", indizes: [] }])} className="knopf knopf-rahmen w-full sm:w-72">
+              Positionen als Paket merken
             </button>
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div className="knopfreihe knopfreihe-frei">
             <button type="submit" name="weiter" value="stellen" disabled={laeuft} onClick={karteiFragen} className="knopf knopf-dunkel">Jetzt stellen</button>
             <button type="button" onClick={() => setStellenOffen(false)} className="knopf knopf-rahmen">Abbrechen</button>
           </div>
-        </section>
+        </div>
+        </Abschnitt>
       ) : null}
 
-      {/* In der Handy-App sitzt die Tab-Leiste unten, die Knopfleiste klebt deshalb darüber statt dahinter. */}
-      <div className={`sticky ${kompakt ? "bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))]" : "bottom-0"} z-10 -mx-4 grid grid-cols-[auto_auto_minmax(0,1fr)] items-center max-[359px]:grid-cols-2 gap-2 border-t border-linie bg-weiss px-4 py-3 md:static md:mx-0 md:flex md:flex-wrap md:gap-3 md:border-0 md:bg-transparent md:p-0`}>
-        <button type="submit" name="weiter" value="" disabled={laeuft} className="knopf knopf-rahmen px-3 md:px-5">Speichern</button>
-        {t.pdf ? <DateiKnopf art="datei" formular={vorschauId} className="knopf knopf-rahmen px-3 md:px-5">Vorschau</DateiKnopf> : null}
-        <button
-          type={art === "rechnung" ? "button" : "submit"}
-          name={art === "rechnung" ? undefined : "weiter"}
-          value={art === "rechnung" ? undefined : amTermin ? "zurueck" : "stellen"}
-          disabled={laeuft || (!amTermin && !regulaer.length)}
-          // Wird es eng, bricht „Rechnung stellen“ um; unter 360 px (iPhone SE) steht der Knopf in einer eigenen Zeile,
-          // weil „Abschließen“ sonst nicht neben die anderen beiden Knöpfe passt.
-          className="knopf knopf-dunkel min-w-0 whitespace-normal px-3 text-center leading-tight max-[359px]:col-span-full md:whitespace-nowrap md:px-5"
-          onClick={(ev) => {
-            // Rechnung: erst der Abschnitt zum Bestätigen und Pakete benennen; Kostenvoranschlag wie bisher.
-            if (art === "rechnung") return setStellenOffen(true);
-            if (t.frage && !window.confirm(t.frage)) return ev.preventDefault();
-            karteiFragen(ev);
-          }}
-        >
-          {t.stellen}
-        </button>
+      {/* Am Handy klebt die Knopfleiste über der Tab-Leiste, am Rechner steht sie unter dem Beleg. */}
+      <div className={`z-10 grid gap-2 ${kompakt ? "sticky bottom-[calc(var(--leiste-h)+env(safe-area-inset-bottom))] -mx-4 border-b border-linie bg-weiss px-4 py-3 md:-mx-8 md:px-8" : ""}`}>
         {amTermin ? null : (
-          <label className="col-span-full flex items-center gap-2 text-sm">
-            <input type="checkbox" name="senden" defaultChecked={korrektur ? korrektur.gesendet : true} className="size-4 accent-tinte" />{" "}
+          <label className="flex min-h-6 items-center gap-2 text-sm">
+            <input type="checkbox" name="senden" defaultChecked={korrektur ? korrektur.gesendet : true} className="size-5 shrink-0" />{" "}
             {korrektur ? "und mit der Stornorechnung per E-Mail an den Kunden senden" : "und per E-Mail senden"}
           </label>
         )}
-        {zustand.meldung ? <p className={`col-span-full w-full text-sm font-semibold ${zustand.status === "fehler" ? "text-rot" : "text-ok"}`}>{zustand.meldung}</p> : null}
+        <div className={kompakt ? "grid auto-cols-fr grid-flow-col gap-2 [&>.knopf]:px-2" : "gleich justify-self-start"}>
+          <button type="submit" name="weiter" value="" disabled={laeuft} className="knopf knopf-rahmen">Speichern</button>
+          {t.pdf ? <DateiKnopf art="datei" formular={vorschauId} className="knopf knopf-rahmen">Vorschau</DateiKnopf> : null}
+          <button
+            type={art === "rechnung" ? "button" : "submit"}
+            name={art === "rechnung" ? undefined : "weiter"}
+            value={art === "rechnung" ? undefined : amTermin ? "zurueck" : "stellen"}
+            disabled={laeuft || (!amTermin && !regulaer.length)}
+            className="knopf knopf-rot"
+            onClick={(ev) => {
+              // Rechnung: erst der Abschnitt zum Bestätigen und Pakete benennen; Kostenvoranschlag wie bisher.
+              if (art === "rechnung") return setStellenOffen(true);
+              if (t.frage && !window.confirm(t.frage)) return ev.preventDefault();
+              karteiFragen(ev);
+            }}
+          >
+            {t.stellen}
+          </button>
+        </div>
+        {zustand.meldung ? <p className={`text-sm font-semibold ${zustand.status === "fehler" ? "text-rot" : "text-ok"}`}>{zustand.meldung}</p> : null}
       </div>
     </form>
     </>

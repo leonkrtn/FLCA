@@ -1,5 +1,5 @@
 import { TerminFormular } from "@/components/admin/termin-formular";
-import { Abschnitt, Kopf } from "@/components/admin/ui";
+import { Kopf } from "@/components/admin/ui";
 import { eintragenAktion } from "@/lib/aktionen/termine";
 import { benutzerMitRecht } from "@/lib/auth";
 import { kalenderHref, kalLesen, kalWert } from "@/lib/kalender-ansicht";
@@ -44,23 +44,14 @@ export default async function NeuerTermin({ searchParams }: { searchParams: Prom
   return (
     <>
       <Kopf
-        titel={mitAuftrag ? "Neuer Werkstattauftrag" : "Termin eintragen"}
-        unter={
-          kv
-            ? `Termin zum Kostenvoranschlag ${kv.nummer}. Ist er angenommen, ist der Werkstattauftrag damit erteilt.`
-            : mitAuftrag
-              ? "Termin und Werkstattauftrag in einem. Danach unterschreibt der Kunde am Gerät oder bekommt den Auftrag per E-Mail."
-              : "Für Kunden, die anrufen oder vorbeikommen. Der Termin ist sofort bestätigt und steht im Kalender."
-        }
+        titel={kv ? `Termin zu ${kv.nummer}` : mitAuftrag ? "Neuer Werkstattauftrag" : "Termin eintragen"}
         zurueck={zurueck}
       />
-      <Abschnitt>
-        <TerminFormular aktion={eintragenAktion.bind(null, "/admin/termine")} leistungen={((leistungen ?? []) as Leistung[]).filter(istTerminLeistung)} team={team ?? []} datum={datum} uhrzeit={uhrzeit} kunde={kunde} zuletzt={zuletzt} mitarbeiter={mitarbeiter}
+      <TerminFormular aktion={eintragenAktion.bind(null, "/admin/termine")} leistungen={((leistungen ?? []) as Leistung[]).filter(istTerminLeistung)} team={team ?? []} datum={datum} uhrzeit={uhrzeit} kunde={kunde} zuletzt={zuletzt} mitarbeiter={mitarbeiter}
           leistungIds={kv?.leistungIds}
           versteckt={{ ...(kv && { kv: kv.id }), ...(mitAuftrag && { auftrag: "1" }), ...(kal && !kv && { kal: kalWert(kal) }) }}
           knopf={mitAuftrag ? "Termin und Auftrag anlegen" : "Termin eintragen"}
         />
-      </Abschnitt>
     </>
   );
 }
