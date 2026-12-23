@@ -80,6 +80,8 @@ export async function einlagern(_v: Ergebnis, fd: FormData): Promise<Ergebnis> {
     await fotosAblegen(data.id, fotos, b.id);
     await melden("einlagerung.angelegt", { einlagerung_id: data.id, nummer: data.nummer, kennzeichen: kz });
     ziel = `/admin/einlagerung/${data.id}`;
+    revalidatePath("/admin/einlagerung", "layout");
+    revalidatePath("/app", "layout");
     return { status: "ok" };
   });
   if (ziel) redirect(await amOrt(ziel));

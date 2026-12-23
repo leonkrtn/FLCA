@@ -312,6 +312,7 @@ export async function eintragenAktion(basis: "/admin/termine" | "/app/termine", 
 export async function rechnungAusTermin(id: string, basis: "/admin/rechnungen" | "/app/rechnungen"): Promise<void> {
   const b = await benutzerMitRecht("rechnungen");
   const rechnungId = await entwurfAusTermin(id, b.id);
+  neuLaden(id);
   redirect(await amOrt(`${basis}/${rechnungId}`));
 }
 

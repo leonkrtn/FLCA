@@ -290,6 +290,7 @@ export async function mailPushSchalten(an: boolean): Promise<Antwort<undefined>>
   return versuch(async () => {
     const { b } = await ich();
     await db().from("profile").update({ mail_push: an }).eq("id", b.id);
+    neuLaden();
     return undefined;
   });
 }

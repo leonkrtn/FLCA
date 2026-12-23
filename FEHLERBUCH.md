@@ -18,6 +18,38 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-23 · Handy-Apps: Jeder Seitenwechsel dauert mindestens eine Drittelsekunde
+
+- **Stand:** behoben
+- **Wo:** `src/app/app`, `src/app/team` (alle Seiten), `src/lib/auth.ts`, `vercel.json`
+- **Was man sah:** (vom Nutzer gemeldet) Seitenwechsel am Handy fühlten sich sehr lang an. Nach dem Tippen stand sofort das
+  Ladegerüst da, der Inhalt aber fast immer erst nach rund 330 ms, auch wenn der Server viel früher fertig war.
+- **Ursache:** (1) React tauscht ein einmal gezeigtes Ladegerüst frühestens 300 ms später gegen den Inhalt
+  (`FALLBACK_THROTTLE_MS`). Vorgeladen wurde nur bis zum Gerüst, also traf das jede Seite. (2) Der Server lief in
+  Frankfurt, die Datenbank steht in Irland, und Anmeldung, Profil und Einstellungen wurden nacheinander abgefragt.
+- **Behebung:** `<Vorladen>` in den Layouts beider Apps lädt Tabs, „zurück“ und die ersten sichtbaren Datensätze ganz vor,
+  alles andere beim Berühren (Regeln in `src/lib/vorladen.ts`, getestet). Beim Prüfen fiel auf, dass Next die Frist von
+  30 s beim Öffnen neu zählt, Daten also bis zu 60 s alt wurden: Ist die geöffnete Seite älter als 10 s, frischt sie sich
+  jetzt sofort im Hintergrund auf (`alterBeimAbruf`, `zuAlt`).
+  Server in Dublin (`dub1`), Profil und Einstellungen laufen neben der Anmeldeprüfung.
+- **Muster:** Ein schnelleres Laden bringt nichts, solange vorher ein Gerüst erscheint; der Inhalt muss vor dem Tippen da
+  sein. Und: `await` hintereinander, obwohl die zweite Abfrage das Ergebnis der ersten nicht braucht.
+- **Weitere Stellen:** Verwaltung am Rechner und Kundenkonto laden weiter nur bis zum Gerüst vor (bewusst gelassen, gefragt
+  war das Handy der Werkstatt).
+
+### 2026-12-23 · Neue Entwürfe und umgelegte Schalter fehlen kurz in schon geladenen Seiten
+
+- **Stand:** behoben
+- **Wo:** `rechnungAusTermin`, `belegAnlegen`, `spracheUebernehmen`, `einlagern`, `pushThemaSchalten`, `mailPushSchalten`
+- **Was man sah:** (beim Prüfen des Vorladens gefunden) Bis zu 30 s lang konnte eine vorher besuchte Liste ohne den neuen
+  Entwurf erscheinen, ein Push-Schalter nach „zurück“ wieder auf dem alten Stand.
+- **Ursache:** Die Aktionen schreiben in die Datenbank, rufen aber kein `revalidatePath` auf. Nur das leert den
+  Zwischenspeicher im Browser.
+- **Behebung:** `revalidatePath` ergänzt.
+- **Muster:** Server Action, die etwas ändert und nur `redirect()` aufruft oder `{ ok: true }` zurückgibt.
+- **Weitere Stellen:** Alle Aktionsdateien durchgesehen. Offen gelassen: `whatsappVermerken` (nur ein Eintrag im Verlauf,
+  erscheint nach spätestens 30 s) und `pushAbonnieren`/`pushAbmelden` (den Stand liest der Browser selbst).
+
 ### 2026-12-23 · „•••“-Menü am Rechner: Inhalt der Seite scheint durch
 
 - **Stand:** behoben
