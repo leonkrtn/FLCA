@@ -7,7 +7,7 @@ const TON: Record<GeraetStatus, "ok" | "rot" | "warnung" | "hell"> = { in_betrie
 
 export function StatusMarke({ status, pruefgerecht = true }: { status: GeraetStatus; pruefgerecht?: boolean }) {
   return (
-    <span className="inline-flex flex-wrap gap-1">
+    <span className="inline-flex flex-wrap gap-1 md:flex-nowrap">
       <Marke ton={TON[status]}>{STATUS_TEXT[status]}</Marke>
       {!pruefgerecht && status !== "ausgemustert" ? <Marke ton="rot">Prüfung überfällig</Marke> : null}
     </span>

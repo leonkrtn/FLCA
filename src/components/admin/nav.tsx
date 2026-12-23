@@ -1,5 +1,6 @@
 "use client";
 
+import { Gleiter, useAusklang } from "@/components/bewegung";
 import Link from "@/components/ort-link";
 import { Absenden } from "@/components/admin/formular";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -21,8 +22,9 @@ export type NavEintrag = { href: string; text: string; anzahl?: number; gruppe?:
 
 const summe = (kinder: NavUnterpunkt[]) => kinder.reduce((s, k) => s + (k.anzahl ?? 0), 0);
 
-const ZEILE = "flex w-full min-w-0 items-center justify-between gap-2 whitespace-nowrap rounded-sm px-3 text-left text-[0.9375rem] transition-colors";
-const RUHE = "text-tinte/85 hover:bg-boden hover:text-tinte";
+const ZEILE = "flex w-full min-w-0 items-center justify-between gap-2 whitespace-nowrap rounded-sm px-3 text-left text-[0.9375rem]";
+const HOVER = "hover:bg-boden";
+const RUHE = `text-tinte/85 ${HOVER} hover:text-tinte`;
 const AKTIV = "bg-hell font-semibold text-graphit";
 
 /**
@@ -59,7 +61,7 @@ export function AdminNav({ eintraege }: { eintraege: NavEintrag[] }) {
       href={ziel(href)}
       onClick={(ev) => merken(ziel(href), ev)}
       aria-current={aktiv ? "page" : undefined}
-      className={`${ZEILE} ${klasse} ${aktiv ? AKTIV : RUHE}`}
+      className={`gleit-teil ${ZEILE} ${klasse} ${aktiv ? "" : HOVER}`}
     >
       <span className="truncate">{text}</span>
       <Zaehler anzahl={anzahl} rot />
@@ -70,7 +72,7 @@ export function AdminNav({ eintraege }: { eintraege: NavEintrag[] }) {
   const reihenfolge = [...new Set(eintraege.map((e) => e.gruppe ?? ""))];
 
   return (
-    <nav aria-label="Verwaltung" className="grid gap-3 px-3">
+    <Gleiter aria-label="Verwaltung" className="gleiter-menue grid gap-3 px-3">
       {reihenfolge.map((g) => {
         const liste = eintraege.filter((e) => (e.gruppe ?? "") === g && !e.nurMobil);
         if (!liste.length) return null;
@@ -85,20 +87,21 @@ export function AdminNav({ eintraege }: { eintraege: NavEintrag[] }) {
                 const zeigen = offenerEintrag === e.text;
                 return (
                   <li key={e.href}>
-                    <button type="button" onClick={() => setGewaehlt({ pfad, eintrag: zeigen ? null : e.text })} aria-expanded={zeigen} className={`${ZEILE} h-8 font-semibold ${aktiv && !zeigen ? AKTIV : RUHE}`}>
+                    <button type="button" onClick={() => setGewaehlt({ pfad, eintrag: zeigen ? null : e.text })} aria-expanded={zeigen} data-gewaehlt={(aktiv && !zeigen) || undefined} className={`gleit-teil ${ZEILE} h-8 font-semibold ${aktiv && !zeigen ? "" : HOVER}`}>
                       <span className="truncate">{e.text}</span>
                       <span className="flex items-center gap-1.5">
                         {zeigen ? null : <Zaehler anzahl={summe(kinder)} rot />}
                         <Unten className={`size-4 text-grau-hell transition-transform ${zeigen ? "rotate-180" : ""}`} />
                       </span>
                     </button>
-                    {zeigen ? (
-                      <ul className="grid gap-px py-px">
+                    {/* Immer da, zugeklappt nicht erreichbar: Nur so gleitet auch das Zuklappen */}
+                    <div className="klappt" data-auf={zeigen || undefined} inert={!zeigen}>
+                      <ul className="grid gap-px">
                         {kinder.map((k) => (
                           <li key={k.href}>{verweis(k.href, k.text, istAktiv(k.href), k.anzahl, "h-8 pl-6")}</li>
                         ))}
                       </ul>
-                    ) : null}
+                    </div>
                   </li>
                 );
               })}
@@ -106,7 +109,7 @@ export function AdminNav({ eintraege }: { eintraege: NavEintrag[] }) {
           </div>
         );
       })}
-    </nav>
+    </Gleiter>
   );
 }
 
@@ -118,6 +121,7 @@ export function MenueSchublade({ children }: { children: React.ReactNode }) {
   const pfad = usePathname();
   const [offenAuf, setOffenAuf] = useState<string | null>(null);
   const offen = offenAuf === pfad;
+  const { da, geht } = useAusklang(offen);
   useEffect(() => {
     if (!offen) return;
     const taste = (e: KeyboardEvent) => e.key === "Escape" && setOffenAuf(null);
@@ -129,10 +133,10 @@ export function MenueSchublade({ children }: { children: React.ReactNode }) {
       <button type="button" aria-label="Menü" aria-expanded={offen} onClick={() => setOffenAuf(pfad)} className="knopf knopf-rahmen knopf-zeichen lg:hidden">
         <Menue />
       </button>
-      {offen ? (
+      {da ? (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div aria-hidden className="abdunkeln absolute inset-0 bg-black/60" onClick={() => setOffenAuf(null)} />
-          <div role="dialog" aria-modal aria-label="Menü" className="kopf-dunkel absolute inset-y-0 left-0 flex w-72 flex-col shadow-xl">
+          <div aria-hidden className={`abdunkeln absolute inset-0 bg-black/60 ${geht ? "geht" : ""}`} onClick={() => setOffenAuf(null)} />
+          <div role="dialog" aria-modal aria-label="Menü" inert={geht} className={`kopf-dunkel schublade-auf ${geht ? "geht" : ""} absolute inset-y-0 left-0 flex w-72 flex-col shadow-xl`}>
             <button type="button" aria-label="Menü schließen" onClick={() => setOffenAuf(null)} className="knopf knopf-rahmen knopf-zeichen absolute right-3 top-[calc(0.75rem+env(safe-area-inset-top))]">
               <Kreuz />
             </button>
@@ -171,6 +175,7 @@ export function EinstellungenSymbol({ href, anzahl }: { href: string; anzahl?: n
  */
 export function KontoMenue({ name, rolle, abmelden }: { name: string; rolle: string; abmelden: () => Promise<void> }) {
   const [offen, setOffen] = useState(false);
+  const { da, geht } = useAusklang(offen);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!offen) return;
@@ -186,8 +191,8 @@ export function KontoMenue({ name, rolle, abmelden }: { name: string; rolle: str
   }, [offen]);
   return (
     <div ref={ref} className="relative min-w-0 flex-1">
-      {offen ? (
-        <div role="menu" className="hell absolute inset-x-0 bottom-full mb-2 overflow-hidden rounded bg-weiss shadow-xl">
+      {da ? (
+        <div role="menu" inert={geht} className={`hell hochfahren ${geht ? "geht" : ""} absolute inset-x-0 bottom-full mb-2 overflow-hidden rounded bg-weiss shadow-xl`}>
           <form action={abmelden}>
             <Absenden role="menuitem" className="block h-11 w-full px-3 text-left font-semibold hover:bg-boden">
               Abmelden

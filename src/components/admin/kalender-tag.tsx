@@ -283,8 +283,8 @@ function Auswahl({ termin, datum, spalten, laeuft, schliessen, speichern }: { te
   const [spalte, setSpalte] = useState(Math.max(0, spalten.findIndex((s) => s.id === termin.profil)));
   const [uhr, setUhr] = useState(uhrzeit(termin.beginnMin));
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-tinte/30 p-4" onClick={schliessen} onKeyDown={(e) => e.key === "Escape" && schliessen()} role="presentation">
-      <div role="dialog" aria-modal="true" aria-labelledby="termin-auswahl" className="w-full max-w-sm rounded-lg bg-weiss p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+    <div className="abdunkeln fixed inset-0 z-50 flex items-center justify-center bg-tinte/30 p-4" onClick={schliessen} onKeyDown={(e) => e.key === "Escape" && schliessen()} role="presentation">
+      <div role="dialog" aria-modal="true" aria-labelledby="termin-auswahl" className="hochfahren w-full max-w-sm rounded-lg bg-weiss p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <p id="termin-auswahl" className="font-semibold">{termin.titel}</p>
         <p className="mb-4 text-sm text-grau">{termin.unter}</p>
         {termin.beweglich ? (

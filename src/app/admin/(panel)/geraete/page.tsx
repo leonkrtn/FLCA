@@ -148,7 +148,7 @@ async function Bestand({ geraete, sp }: { geraete: ListenGeraet[]; sp: Record<st
         <Kasten><Leer>{geraete.length ? "Keine Geräte zu diesem Filter." : "Noch keine Geräte. Oben „Gerät anlegen“."}</Leer></Kasten>
       ) : (
           <div className="kasten karte bg-weiss p-4 md:p-5">
-            <Tabelle liste kopf={["Nummer", "Gerät", "Kategorie", "Standort", "Status", { text: "Bei", vor: "bei" }, "Nächste Prüfung"]}>
+            <Tabelle liste breiten={[10.5, 19, 14.5, 9.5, 24.5, 6, 16]} kopf={["Nummer", "Gerät", { text: "Kategorie", klasse: "md:max-lg:hidden" }, "Standort", "Status", { text: "Bei", vor: "bei" }, "Nächste Prüfung"]}>
               {liste.map((g) => (
                 <tr key={g.id} className="hover:bg-papier">
                   <td className="zahlen whitespace-nowrap font-semibold">
@@ -165,9 +165,9 @@ async function Bestand({ geraete, sp }: { geraete: ListenGeraet[]; sp: Record<st
                       {g.parent_id && eltern.get(g.parent_id) ? `${g.hersteller || g.modell ? " · " : ""}Teil von ${eltern.get(g.parent_id)!.name}` : ""}
                     </span>
                   </td>
-                  <td>{katName(g.kategorie_id)}</td>
+                  <td className="md:max-lg:hidden">{katName(g.kategorie_id)}</td>
                   <td>{ortName(g.standort_id)}</td>
-                  <td>
+                  <td className="whitespace-nowrap app:whitespace-normal">
                     <StatusMarke status={g.status} pruefgerecht={g.pruefgerecht} />
                   </td>
                   <td>{g.bei ?? ""}</td>

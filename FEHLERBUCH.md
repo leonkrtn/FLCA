@@ -18,6 +18,31 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-23 · „•••“-Menü am Rechner: Inhalt der Seite scheint durch
+
+- **Stand:** behoben
+- **Wo:** `src/components/admin/kopf.tsx` (`KopfVerwaltung`)
+- **Was man sah:** (vom Nutzer gemeldet, Screenshot) Im offenen Menü am Termin standen Texte und Linien der Seite über
+  „Kundenakte“ und „Termin löschen“.
+- **Ursache:** Der Kopf hat `isolate`, aber keinen `z-index`. Sein Menü (`z-40`) gilt damit nur innerhalb des Kopfs, und
+  positionierte Teile des Inhalts, die im HTML später kommen, malen sich darüber.
+- **Behebung:** Der Kopf liegt mit `z-15` über dem Inhalt und unter der Suchleiste (`z-20`).
+- **Muster:** `isolate` (auch `transform`, `opacity`) am Elternteil eines Aufklappmenüs ohne eigenen `z-index`.
+- **Weitere Stellen:** Übrige Aufklappmenüs geprüft (Suche, Mail, Einstellungen-Suche, Benutzermenü): stehen in Leisten mit
+  eigener Ebene oder ohne `isolate`, in Ordnung.
+
+### 2026-12-23 · Terminliste: Zeilen und Spalten springen beim Wechsel der Reiter
+
+- **Stand:** behoben
+- **Wo:** `Tabelle` (`src/components/admin/ui.tsx`), alle Listen mit Reitern
+- **Was man sah:** (vom Nutzer gemeldet, Screenshot) Unter „Aufträge“ war die Zeile höher als unter „Kommend“, weil unter
+  der Marke noch die Auftragsnummer steht; auch die Spalten standen je Reiter woanders.
+- **Ursache:** Zeilenhöhe (52 px) reichte nicht für zwei Zeilen Text, die Spaltenbreiten rechnete der Browser aus dem Inhalt.
+- **Behebung:** Zeilen fest 56 px (eine oder zwei Zeilen passen), Spalten fest über `breiten`, zu lange Texte gekürzt.
+- **Muster:** Liste, deren Höhe oder Spalten vom Inhalt abhängen, unter einem Umschalter.
+- **Weitere Stellen:** Rechnungen, Kostenvoranschläge, Aufträge, Einlagerung, Ablaufpläne, Eingangsrechnungen, Partner,
+  Kunden und Geräte haben jetzt feste Spalten.
+
 ### 2026-12-23 · Verwaltung auf breitem Bildschirm: Suche nicht bündig mit der Überschrift
 
 - **Stand:** behoben
@@ -30,6 +55,9 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
   1920 px und breiter ansehen.
 - **Weitere Stellen:** Übersicht, Kalender, Rechnungen, Kundenakte, Einstellungen, Mitarbeiter bei 1100 bis 2560 px
   nachgemessen, bündig. In der Mail stand die Suche 20 px neben „Neue Mail“, mitbehoben (`--suche-rand`).
+  Bis 1024 px (Menü als Schublade) endete die Suche rechts vor dem Inhalt und war 4 px flacher als der Menüknopf (vom
+  Nutzer gemeldet): Sie füllt dort jetzt die Zeile, Höhe aus `--knopf-h`. Kanten immer links **und** rechts prüfen.
+  Ebenso Suchfeld und Reiter über den Listen (`Suchfeld`, `Reiter`): zwischen 768 und 1024 px füllen sie jetzt die Zeile.
 
 ### 2026-12-23 · Werkstatt-App: Suche fühlt sich wie eine eigene Seite an, Rahmen des Felds oben abgeschnitten
 

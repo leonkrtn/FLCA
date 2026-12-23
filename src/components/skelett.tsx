@@ -70,7 +70,7 @@ export function TabelleSkelett({ zeilen = 8, spalten = 5 }: { zeilen?: number; s
     <>
       <div className="liste app:hidden">
         {Array.from({ length: zeilen + 1 }, (_, z) => (
-          <div key={z} className="flex h-13 items-center gap-6 px-5">
+          <div key={z} className={`flex items-center gap-6 px-5 ${z ? "h-14" : "h-12"}`}>
             {reihe}
           </div>
         ))}

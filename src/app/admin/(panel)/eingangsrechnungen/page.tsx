@@ -64,7 +64,7 @@ export default async function Eingangsrechnungen({ searchParams }: { searchParam
       />
       {liste.length ? (
           <Abschnitt titel={ansicht === "offen" ? "Offen" : `${monat.slice(5)}/${monat.slice(0, 4)}`} anzahl={anzahl} aktion={<span className="zahlen font-semibold text-tinte">{euro(summe)}</span>}>
-            <Tabelle liste kopf={["Beleg", "Datum", "Partner", { text: "Rechnungsnr.", vor: "Nr." }, { text: "Fällig", vor: "fällig" }, { text: "Brutto", zahl: true }, "Stand"]}>
+            <Tabelle liste breiten={[12, 13, 20, 14, 13, 13, 15]} kopf={["Beleg", "Datum", "Partner", { text: "Rechnungsnr.", vor: "Nr." }, { text: "Fällig", vor: "fällig" }, { text: "Brutto", zahl: true }, "Stand"]}>
               {liste.map((x) => (
                 <tr key={x.id} className="hover:bg-papier">
                   <td className="zahlen font-semibold">

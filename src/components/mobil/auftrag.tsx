@@ -1,5 +1,6 @@
 "use client";
 
+import { Gleiter } from "@/components/bewegung";
 import { useEffect, useOptimistic, useState } from "react";
 import { uploadAdresse } from "@/app/admin/upload-actions";
 import { Formular, Senden } from "@/components/admin/formular";
@@ -131,7 +132,7 @@ export function MeldungFormular({ id }: { id: string }) {
         <input key={f.pfad} type="hidden" name="foto" value={f.pfad} />
       ))}
       <input type="hidden" name="art" value={art} />
-      <div className="grid grid-cols-2 gap-1 rounded bg-boden p-1" role="radiogroup" aria-label="Art der Meldung">
+      <Gleiter als="div" className="grid grid-cols-2 gap-1 rounded bg-boden p-1" role="radiogroup" aria-label="Art der Meldung">
         {(
           [
             ["befund", "Befund melden"],
@@ -144,12 +145,12 @@ export function MeldungFormular({ id }: { id: string }) {
             role="radio"
             aria-checked={art === w}
             onClick={() => setArt(w)}
-            className={`h-9 rounded-sm text-sm font-semibold ${art === w ? "bg-tinte text-weiss" : "text-grau"}`}
+            className="gleit-teil h-9 rounded-sm text-sm font-semibold"
           >
             {t}
           </button>
         ))}
-      </div>
+      </Gleiter>
       <label className="block">
         <span className="label">{art === "teil" ? "Welches Teil?" : "Was ist aufgefallen?"}</span>
         <textarea name="text" rows={3} required className="feld" placeholder={art === "teil" ? "z. B. Bremsbeläge vorne, Bosch 0 986 …" : "z. B. Bremsscheiben hinten unter Mindestmaß"} />

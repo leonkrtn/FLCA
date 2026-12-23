@@ -37,7 +37,8 @@ export function Kopf(p: Angaben) {
 function KopfVerwaltung({ titel, marke, children, mehr, band, zurueck }: Angaben) {
   return (
     <>
-      <div className="kopf-dunkel relative isolate">
+      {/* Eigene Ebene über dem Inhalt (unter der Suche), sonst malt sich die Seite über das offene „•••“-Menü */}
+      <div className="kopf-dunkel kopf-seite relative isolate z-15">
         <KopfGrund />
         <div className="flex h-16 items-start gap-4">
           {zurueck ? (

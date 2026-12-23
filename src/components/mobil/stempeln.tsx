@@ -173,8 +173,8 @@ function AussenDialog({ aussen, seit, zu, fertig }: { aussen: Aussen; seit: stri
     return e;
   };
   return (
-    <div className="fixed inset-0 z-50 grid place-items-end bg-tinte/40 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:place-items-center" onClick={zu}>
-      <div ref={kasten} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="aussen-titel" className="w-full max-w-sm rounded-xl bg-flaeche p-5 shadow-xl outline-none" onClick={(e) => e.stopPropagation()}>
+    <div className="abdunkeln fixed inset-0 z-50 grid place-items-end bg-tinte/40 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:place-items-center" onClick={zu}>
+      <div ref={kasten} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="aussen-titel" className="hochfahren w-full max-w-sm rounded-xl bg-flaeche p-5 shadow-xl outline-none" onClick={(e) => e.stopPropagation()}>
         <h2 id="aussen-titel" className="text-lg font-semibold">{aussen.ort ? "Du bist nicht in der Werkstatt" : "Ohne Standort ausstempeln?"}</h2>
         <p className="mt-1 text-grau">
           {aussen.ort ? `Du bist etwa ${abstandText(aussen.abstand)} entfernt. Trotzdem ausstempeln?` : aussen.grund} Der Inhaber bekommt eine Mitteilung.

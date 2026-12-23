@@ -31,7 +31,7 @@ export default async function AblaufListe({ searchParams }: { searchParams: Prom
           <Reiter aktiv={`/admin/ablaufplaene?ansicht=${ansicht}`} eintraege={Object.entries(ANSICHTEN).map(([k, t]) => ({ href: `/admin/ablaufplaene?ansicht=${k}`, text: t }))} rechts={<Suchfeld wert={q} text="Nr., Titel, Kennzeichen, Name" versteckt={{ ansicht }} />} />
           {liste.length ? (
             <div className="kasten karte bg-weiss p-4 md:p-5">
-              <Tabelle liste kopf={["Nr.", "Titel", "Termin", "Mitarbeiter", { text: "Erledigt", zahl: true, vor: "erledigt" }, "Stand"]}>
+              <Tabelle liste breiten={[13, 25, 15, 18, 12, 17]} kopf={["Nr.", "Titel", "Termin", "Mitarbeiter", { text: "Erledigt", zahl: true, vor: "erledigt" }, "Stand"]}>
                 {liste.map((p) => (
                   <tr key={p.id} className="hover:bg-papier">
                     <td className="zahlen whitespace-nowrap">

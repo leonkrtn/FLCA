@@ -62,7 +62,7 @@ export default async function PartnerListe({ searchParams }: { searchParams: Pro
       </Suchfeld>
       {liste.length ? (
           <div className="kasten karte bg-weiss p-4 md:p-5">
-            <Tabelle liste kopf={["Firma", "Rolle", "Telefon", "E-Mail", "Ort"]}>
+            <Tabelle liste breiten={[24, 20, 17, 24, 15]} kopf={["Firma", "Rolle", "Telefon", "E-Mail", "Ort"]}>
               {liste.map((p) => (
                 <tr key={p.id} className="hover:bg-papier">
                   <td>

@@ -10,6 +10,8 @@ import { STATUS_TEXT, TERMIN_FELDER, type Termin } from "@/lib/termine";
 
 export const metadata = { title: "Termine" };
 
+/** Am Tablet im Hochformat passen nicht beide Spalten: gezeigt wird die, um die es in der Ansicht geht */
+const SCHMAL_WEG = "md:max-lg:hidden";
 const ANSICHTEN = {
   anfragen: "Anfragen",
   kommend: "Kommend",
@@ -48,7 +50,7 @@ export default async function TerminListe({ searchParams }: { searchParams: Prom
         eintraege={Object.entries(ANSICHTEN).map(([k, t]) => ({ href: `/admin/termine?ansicht=${k}`, text: t, anzahl: k === "anfragen" ? (anfragen ?? 0) : undefined }))} rechts={<Suchfeld wert={q} text="Name, Kennzeichen, Telefon, Nr." versteckt={{ ansicht }} />} />
       {termine.length ? (
         <div className="kasten karte bg-weiss p-4 md:p-5">
-          <Tabelle liste kopf={["Wann", "Leistung", "Kunde", "Kennzeichen", "Status", "Auftrag", "Mitarbeiter"]}>
+          <Tabelle liste breiten={[17, 16, 16, 12, 13, 13, 13]} kopf={["Wann", "Leistung", "Kunde", "Kennzeichen", "Status", { text: "Auftrag", klasse: ansicht === "auftraege" ? "" : SCHMAL_WEG }, { text: "Mitarbeiter", klasse: ansicht === "auftraege" ? SCHMAL_WEG : "" }]}>
             {termine.map((t) => (
               <tr key={t.id} className="hover:bg-papier">
                 <td className="zahlen whitespace-nowrap">
@@ -56,14 +58,14 @@ export default async function TerminListe({ searchParams }: { searchParams: Prom
                     {t.beginn ? `${datumKurzText(t.beginn)} ${zeit(t.beginn)}` : <span className="font-sans">ohne Termin</span>}
                   </Link>
                 </td>
-                <td>{t.leistung_name}</td>
-                <td>{t.kunde?.name}</td>
+                <td className="max-w-44 truncate app:max-w-none">{t.leistung_name}</td>
+                <td className="max-w-44 truncate app:max-w-none">{t.kunde?.name}</td>
                 <td className="zahlen whitespace-nowrap">{t.fahrzeug?.kennzeichen}</td>
                 <td>
                   <Marke ton={TERMIN_TON[t.status]}>{STATUS_TEXT[t.status]}</Marke>
                   {t.status === "angefragt" && t.vorschlag_am ? <span className="block text-xs text-grau">Vorschlag beim Kunden</span> : t.status === "angefragt" && t.wunschzeit_frei === false ? <span className="block text-xs text-grau">Wunschzeit belegt</span> : null}
                 </td>
-                <td>
+                <td className={ansicht === "auftraege" ? "" : SCHMAL_WEG}>
                   {auftragStand(t) === "kein" ? (
                     <span className="text-grau app:max-md:hidden">–</span>
                   ) : (
@@ -73,7 +75,7 @@ export default async function TerminListe({ searchParams }: { searchParams: Prom
                     </>
                   )}
                 </td>
-                <td>{t.mitarbeiter?.name ?? <span className="text-grau app:max-md:hidden">–</span>}</td>
+                <td className={`max-w-40 truncate app:max-w-none ${ansicht === "auftraege" ? SCHMAL_WEG : ""}`}>{t.mitarbeiter?.name ?? <span className="text-grau app:max-md:hidden">–</span>}</td>
               </tr>
             ))}
           </Tabelle>

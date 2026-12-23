@@ -75,7 +75,7 @@ export default async function AuftragListe({ searchParams }: { searchParams: Pro
         <>
       {auftraege.length ? (
         <div className="kasten karte bg-weiss p-4 md:p-5">
-          <Tabelle liste kopf={["Auftrag", "Termin", "Kunde", "Kennzeichen", "Leistung", "Stand", { text: "Termin-Status", klasse: "md:max-lg:hidden" }, { text: "Summe", zahl: true }]}>
+          <Tabelle liste breiten={[15, 11.5, 14, 11, 14, 12.5, 10, 12]} kopf={["Auftrag", "Termin", "Kunde", "Kennzeichen", "Leistung", "Stand", { text: "Termin-Status", klasse: "md:max-lg:hidden" }, { text: "Summe", zahl: true }]}>
             {auftraege.map((t) => {
               const stand = auftragStand(t);
               return (

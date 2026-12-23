@@ -302,7 +302,7 @@ function Wischen({ children, links, rechts, onLinks, onRechts }: { children: Rea
         {dx < 0 ? links : dx > 0 ? rechts : ""}
       </div>
       <div
-        style={{ transform: `translateX(${dx}px)`, transition: ziehen ? "none" : "transform 180ms ease-out" }}
+        style={{ transform: `translateX(${dx}px)`, transition: ziehen ? "none" : "transform var(--dauer) var(--ease-feder)" }}
         onTouchStart={(e) => {
           const t = e.touches[0];
           start.current = { x: t.clientX, y: t.clientY, breite: e.currentTarget.offsetWidth, waagerecht: null };
