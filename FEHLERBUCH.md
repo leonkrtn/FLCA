@@ -1472,7 +1472,14 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 - **Behebung:** `NachTastatur` (`src/components/nach-tastatur.tsx`) in den Layouts von Werkstatt-App, Team-App und
   Website: Beim Absenden verlässt das Feld den Fokus (Tastatur zu vor dem Seitenwechsel). Nach dem Schließen der
   Tastatur und nach jedem Seitenwechsel springt die Seite einen Pixel und zurück, das lässt WebKit neu vermessen.
-- **Muster:** Ein neuer Bereich mit eigenem Layout und `fixed bottom-0`-Leiste ohne `<NachTastatur>`.
+- **Nachtrag 2026-12-23:** (vom Betreiber gemeldet) In `/app` scrollte die Leiste unten mit. Im Testbrowser steht sie auf
+  allen Seiten fest; gefunden wurde eine Lücke im Gegenmittel: Am Seitenende und auf kurzen Seiten bewegte „ein Pixel nach
+  unten“ nichts, WebKit vermaß also nicht neu, und gerade dort stehen die Speichern-Knöpfe. Jetzt geht der Sprung dort nach
+  oben bzw. macht die Seite kurz höher, liegt auf zwei Bildern und kommt sofort, wenn das Fenster messbar verrutscht ist
+  (`verrutscht`), sowie beim Zurückkehren in die App. Am iPhone noch zu bestätigen. Hilft auch das nicht, bleibt der
+  Umbau: Inhalt in einem eigenen Scrollbereich, die Leiste darunter statt `fixed`.
+- **Muster:** Ein neuer Bereich mit eigenem Layout und `fixed bottom-0`-Leiste ohne `<NachTastatur>`. `scrollTo(y + 1)`,
+  ohne an das Seitenende zu denken.
 - **Weitere Stellen:** Website (`src/components/site/mobil-leiste.tsx`, Leiste in `src/components/site/buchung.tsx`)
   über das Layout von `(site)` mit abgedeckt. Die Verwaltung (`/admin`) hat keine unten feste Leiste.
 
