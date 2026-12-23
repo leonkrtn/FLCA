@@ -1,7 +1,8 @@
 import Link from "@/components/ort-link";
 import { Leer, Marke } from "@/components/admin/ui";
 import { Aktionen } from "@/components/mobil/aktionen";
-import { Betrag, Gruppe, Inhalt, Karte, MobilKopf, MobilReiter, SuchKnopf, Zeile } from "@/components/mobil/teile";
+import { SuchKnopf } from "@/components/mobil/app-suche";
+import { Betrag, Gruppe, Inhalt, Karte, MobilKopf, MobilReiter, Zeile } from "@/components/mobil/teile";
 import { benutzerMitRecht } from "@/lib/auth";
 import { datum, euro } from "@/lib/format";
 import { offenerBetrag } from "@/lib/rechnung/korrektur";

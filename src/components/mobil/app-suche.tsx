@@ -1,51 +1,91 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal, flushSync } from "react-dom";
 import { Leer } from "@/components/admin/ui";
-import { Gruppe, Inhalt, MobilKopf, Zeile } from "./teile";
+import { Kreuz, Suchen } from "@/components/icons";
 import { MINDESTLAENGE, type SuchGruppe } from "@/lib/suche/regeln";
+import { Gruppe, Zeile } from "./teile";
+import { ueberLinkGekommen } from "./zurueck";
 
 /** So lange nach dem letzten Tastendruck, bis der Server gefragt wird (am Handy tippt man langsamer als am Rechner). */
 const TIPPPAUSE_MS = 220;
 const SCHLUESSEL = "app-suche";
 
-/** Der Suchtext bleibt je Tab gemerkt, aber nie in der Adresse: Dort stünden Namen und Kennzeichen im Serverprotokoll. */
-function merken(q: string) {
+/**
+ * Wer einen Treffer öffnet, findet mit „zurück“ Text und Treffer wieder. Gemerkt wird je Tab, auf welcher Seite gesucht
+ * wurde, aber nie in der Adresse: Dort stünden Namen und Kennzeichen im Serverprotokoll.
+ */
+function merken(stand: { q: string; pfad: string } | null) {
   try {
-    sessionStorage.setItem(SCHLUESSEL, q);
+    if (stand) sessionStorage.setItem(SCHLUESSEL, JSON.stringify(stand));
+    else sessionStorage.removeItem(SCHLUESSEL);
   } catch {
-    // ohne Speicher steht nach „zurück“ ein leeres Feld da
+    // ohne Speicher steht nach „zurück“ die Seite ohne Suche da
   }
 }
 
-function gemerkt(): string {
+/** Suchtext, mit dem es hier weitergeht; null, wenn man nicht von einem Treffer zurückkommt. */
+function gemerkt(pfad: string): string | null {
+  // Über einen Link oder Tab angekommen heißt: neuer Anfang, die Suche von vorhin geht nicht von selbst auf
+  if (ueberLinkGekommen()) return null;
   try {
-    return sessionStorage.getItem(SCHLUESSEL) ?? "";
+    const stand = JSON.parse(sessionStorage.getItem(SCHLUESSEL) ?? "null") as { q?: unknown; pfad?: unknown } | null;
+    return stand?.pfad === pfad && typeof stand.q === "string" ? stand.q : null;
   } catch {
-    return "";
+    return null;
   }
 }
 
 const nichts = () => () => {};
 
 /**
- * Suche der Werkstatt-App: Kunde, Kennzeichen, Termin, Rechnung, Kostenvoranschlag, Einstellung. Steht allein auf
- * /app/suche (Lupe im Kopf), das Feld im Kopf darüber. Wer einen Treffer öffnet, findet mit „zurück“ Text und Treffer
- * wieder. `children`: was dasteht, solange nichts eingegeben ist.
+ * Suche der Werkstatt-App, auf jeder Seite der unteren Leiste an derselben Stelle: Die Lupe öffnet das Feld im Kopf, wo
+ * eben noch der Titel stand, und wird zum ×. Die Seite bleibt dahinter stehen, Treffer klappen unter dem Kopf auf.
+ * Eine eigene Seite gibt es dafür nicht (Wunsch des Betreibers).
  */
-export function AppSuche({ children }: { children?: React.ReactNode }) {
-  const alt = useSyncExternalStore(nichts, gemerkt, () => "");
-  const [eingabe, setEingabe] = useState<string | null>(null);
-  const [antwort, setAntwort] = useState<{ q: string; gruppen: SuchGruppe[]; fehler?: boolean }>({ q: "", gruppen: [] });
+export function SuchKnopf() {
+  const pfad = usePathname();
+  const zurueckgekommen = useSyncExternalStore(nichts, () => gemerkt(pfad), () => null);
+  const [auf, setAuf] = useState<boolean | null>(null);
+  const knopf = useRef<HTMLButtonElement>(null);
   const feld = useRef<HTMLInputElement>(null);
-  const q = eingabe ?? alt;
+  const offen = auf ?? zurueckgekommen !== null;
+
+  const schliessen = () => {
+    merken(null);
+    setAuf(false);
+    knopf.current?.focus({ preventScroll: true });
+  };
+
+  return (
+    <>
+      <button
+        ref={knopf}
+        type="button"
+        aria-label="Suchen"
+        aria-haspopup="dialog"
+        aria-expanded={offen}
+        onClick={() => {
+          // Sofort zeichnen und den Cursor noch im selben Tipp hineinsetzen, sonst öffnet das iPhone die Tastatur nicht
+          flushSync(() => setAuf(true));
+          feld.current?.focus({ preventScroll: true });
+        }}
+        className="knopf knopf-rahmen knopf-zeichen"
+      >
+        <Suchen />
+      </button>
+      {offen ? createPortal(<SuchFenster feld={feld} anfang={auf ? "" : (zurueckgekommen ?? "")} pfad={pfad} schliessen={schliessen} />, document.querySelector(".handy-app") ?? document.body) : null}
+    </>
+  );
+}
+
+function SuchFenster({ feld, anfang, pfad, schliessen }: { feld: React.RefObject<HTMLInputElement | null>; anfang: string; pfad: string; schliessen: () => void }) {
+  const [q, setQ] = useState(anfang);
+  const [antwort, setAntwort] = useState<{ q: string; gruppen: SuchGruppe[]; fehler?: boolean }>({ q: "", gruppen: [] });
   const suche = q.trim();
   const genug = suche.length >= MINDESTLAENGE;
-
-  // Wer die Lupe antippt, will tippen; mit gemerktem Text kommt man von einem Treffer zurück und liest erst einmal
-  useEffect(() => {
-    if (!gemerkt()) feld.current?.focus({ preventScroll: true });
-  }, []);
 
   useEffect(() => {
     if (!genug) return;
@@ -65,39 +105,66 @@ export function AppSuche({ children }: { children?: React.ReactNode }) {
     };
   }, [suche, genug]);
 
+  // Unter den Treffern scrollt die Seite nicht mit
+  useEffect(() => {
+    const vorher = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.documentElement.style.overflow = vorher;
+    };
+  }, []);
+
   const laedt = genug && antwort.q !== suche;
 
   return (
-    <>
-      <MobilKopf
-        titel="Suche"
-        zurueck="/app"
-        band={
-          <input
-            ref={feld}
-            type="search"
-            name="suche"
-            value={q}
-            onChange={(e) => {
-              setEingabe(e.target.value);
-              merken(e.target.value);
+    <div role="dialog" aria-modal aria-label="Suche" className="fixed inset-0 z-50" onKeyDown={(e) => e.key === "Escape" && schliessen()}>
+      <div aria-hidden className="abdunkeln absolute inset-0 bg-black/45" onClick={schliessen} />
+      <div className="relative mx-auto max-w-240">
+        {/* Deckt den Kopf der Seite genau ab: gleiche Höhe, das × steht dort, wo eben die Lupe war */}
+        <div className="kopf-dunkel kopfleiste voll-breit">
+          <div className="flex h-full items-center gap-2">
+            <div className="suche-auf relative min-w-0 flex-1">
+              <Suchen className="pointer-events-none absolute left-3 top-3 size-5 text-grau" />
+              <input
+                ref={feld}
+                type="search"
+                name="suche"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                enterKeyHint="search"
+                // Getroffen wird schon beim Tippen: „Suchen“ räumt nur die Tastatur weg, damit man alle Treffer sieht
+                onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+                placeholder="Kunde, Kennzeichen, Rechnung"
+                aria-label="Suchen"
+                className="h-(--knopf-h) w-full rounded bg-boden pl-11 pr-3 placeholder:text-grau focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+              />
+            </div>
+            <button type="button" onClick={schliessen} aria-label="Suche schließen" className="knopf knopf-rahmen knopf-zeichen">
+              <Kreuz />
+            </button>
+          </div>
+        </div>
+        {genug ? (
+          <div
+            aria-busy={laedt}
+            // Wer durch die Treffer wischt, tippt nicht mehr: Die Tastatur verdeckte sonst die unteren
+            onTouchMove={() => feld.current?.blur()}
+            onClick={(e) => {
+              const a = e.target instanceof Element ? e.target.closest("a") : null;
+              if (!a) return;
+              // Mit offener Tastatur rechnet iOS die nächste Seite falsch aus (NachTastatur)
+              feld.current?.blur();
+              // Führt der Treffer auf dieselbe Seite, bliebe die Suche sonst darüber stehen
+              if (a.pathname === pfad) schliessen();
+              else merken({ q, pfad });
             }}
-            autoComplete="off"
-            autoCorrect="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            enterKeyHint="search"
-            placeholder="Kunde, Kennzeichen, Rechnung"
-            aria-label="Suchen"
-            className="feld"
-          />
-        }
-      />
-      {!genug ? (
-        children
-      ) : (
-        <Inhalt>
-          <div aria-busy={laedt} className="grid gap-6">
+            // Endet über der unteren Leiste, damit man sieht, dass man noch auf derselben Seite ist
+            className="abdunkeln grid max-h-[calc(100dvh-var(--kopfleiste-h)-env(safe-area-inset-top,0px)-var(--leiste-h)-env(safe-area-inset-bottom,0px)-1rem)] gap-6 overflow-y-auto overscroll-contain rounded-b-xl bg-boden px-4 pb-6 pt-4 md:px-8"
+          >
             {antwort.gruppen.map((g) => (
               <Gruppe key={g.titel} titel={g.titel}>
                 {/* Der Text ist ein Datensatz: In die App-Nutzung geht nur die Art des Treffers. */}
@@ -111,8 +178,8 @@ export function AppSuche({ children }: { children?: React.ReactNode }) {
             ))}
             {!antwort.gruppen.length ? <Leer>{laedt ? "Sucht …" : antwort.fehler ? "Die Suche antwortet gerade nicht. Bitte noch einmal versuchen." : `Nichts gefunden zu „${suche}“.`}</Leer> : null}
           </div>
-        </Inhalt>
-      )}
-    </>
+        ) : null}
+      </div>
+    </div>
   );
 }

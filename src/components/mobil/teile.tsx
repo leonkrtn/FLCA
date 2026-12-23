@@ -1,4 +1,4 @@
-import { Rechts, Suchen } from "@/components/icons";
+import { Rechts } from "@/components/icons";
 import Link from "@/components/ort-link";
 import { euro } from "@/lib/format";
 import { ZurueckLink } from "./zurueck";
@@ -64,15 +64,6 @@ export function Gruppe({ titel, anzahl, rechts, id, children, className = "" }: 
 /** Pfeil am Ende einer Zeile, die auf eine andere Seite führt. */
 export function ZeilenPfeil() {
   return <Rechts className="size-5 shrink-0 text-grau-hell" />;
-}
-
-/** Suche der Werkstatt-App, auf jeder Seite der unteren Leiste an derselben Stelle. */
-export function SuchKnopf() {
-  return (
-    <Link href="/app/suche" aria-label="Suchen" className="knopf knopf-rahmen knopf-zeichen">
-      <Suchen />
-    </Link>
-  );
 }
 
 /**

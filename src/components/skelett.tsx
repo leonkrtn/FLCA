@@ -267,15 +267,6 @@ export function HeuteSkelett() {
   );
 }
 
-/** Werkstatt-App, Suche: Kopf mit „zurück“ und Feld, darunter leer, bis jemand tippt. */
-export function SucheSkelett() {
-  return (
-    <Laedt>
-      <MobilKopfSkelett zurueck band />
-    </Laedt>
-  );
-}
-
 /** Handy-Apps, Formular (Neu anlegen, Beleg bearbeiten): Kopf mit „zurück“, weiße Karte mit Feldern. */
 export function MobilFormularSkelett({ felder = 5, zurueck = true }: { felder?: number; zurueck?: boolean }) {
   return (

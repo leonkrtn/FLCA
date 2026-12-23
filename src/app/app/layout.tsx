@@ -62,8 +62,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <NachTastatur />
       <TabLeiste
         tabs={[
-          // „Ohne Termin“, „Aus der Werkstatt“, Suche, Kalender und „Meine Arbeit“ öffnet man aus „Heute“, dort bleibt der Tab markiert
-          { href: "/app", text: "Heute", icon: <Kalender />, auch: ["/app/ohne-termin", "/app/offen", "/app/suche", "/app/kalender", "/app/termine", "/app/ich"] },
+          // „Ohne Termin“, „Aus der Werkstatt“, Kalender und „Meine Arbeit“ öffnet man aus „Heute“, dort bleibt der Tab markiert
+          { href: "/app", text: "Heute", icon: <Kalender />, auch: ["/app/ohne-termin", "/app/offen", "/app/kalender", "/app/termine", "/app/ich"] },
           { href: "/app/anfragen", text: "Anfragen", icon: <Liste />, anzahl: count ?? 0 },
           // Zähler: Anträge und Termine ohne Mitarbeiter, also was auf eine Entscheidung wartet
           ...(team ? [{ href: "/app/team", text: "Team", icon: <Leute />, auch: ["/app/mitarbeiter"], anzahl: team.antraege + team.ohneMitarbeiter }] : []),
