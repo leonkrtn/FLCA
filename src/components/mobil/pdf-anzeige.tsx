@@ -90,7 +90,7 @@ export function PdfAnzeige({ datei, onSchliessen }: { datei: File; onSchliessen:
 
   return createPortal(
     <div role="dialog" aria-modal aria-label={titel} className="fixed inset-0 z-[60] flex flex-col bg-boden text-tinte">
-      <header className="kopf-dunkel kopfleiste shrink-0">
+      <header className="kopf-dunkel kopfleiste shrink-0 px-4">
         <div className="flex h-full items-center gap-3">
           <button type="button" onClick={() => window.history.back()} aria-label="zurück" className="knopf knopf-rahmen knopf-zeichen shrink-0">
             <Links />
@@ -101,7 +101,8 @@ export function PdfAnzeige({ datei, onSchliessen }: { datei: File; onSchliessen:
           </button>
         </div>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2">
+      <div aria-hidden className="kopf-rundung shrink-0" />
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 -mt-(--kopf-rundung-h) pb-[calc(1rem+env(safe-area-inset-bottom))] pt-[calc(var(--kopf-rundung-h)+0.5rem)]">
         {fehler ? (
           <div className="grid gap-3 px-2 py-10 text-center">
             <p>Die Datei lässt sich hier nicht anzeigen.</p>

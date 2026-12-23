@@ -18,6 +18,26 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-23 · Apps: Rundung unter dem schwarzen Kopf scrollt weg
+
+- **Stand:** behoben
+- **Wo:** `MobilKopf` (`src/components/mobil/teile.tsx`), Gerüst, Kundenkonto, Suche und PDF-Anzeiger
+- **Was man sah:** (vom Betreiber gemeldet) Oben hatte der Kopf runde Ecken, beim Scrollen wurde er eckig.
+- **Ursache:** Die Ecken hingen am Teil, der wegscrollt, nur die Leiste darüber klebt.
+- **Behebung:** `.kopf-rundung` (globals.css) klebt als eigener Streifen unter der Leiste. Suche und PDF-Anzeiger haben ihn auch.
+- **Muster:** Zierde eines klebenden Kopfs an einem Element, das nicht klebt.
+- **Weitere Stellen:** Leisten der Mail bekamen oben Platz für den Streifen. In der Verwaltung klebt der Bogen schon.
+
+### 2026-12-23 · PDF-Anzeiger: „zurück“ und „Teilen“ kleben am Bildschirmrand
+
+- **Stand:** behoben
+- **Wo:** `src/components/mobil/pdf-anzeige.tsx`
+- **Was man sah:** (nebenbei bemerkt) Die Knöpfe im Kopf hatten keinen Abstand zum Rand.
+- **Ursache:** `kopfleiste` hat keinen eigenen Seitenrand, den gibt sonst `voll-breit`; der Anzeiger hängt außerhalb der App-Hülle.
+- **Behebung:** `px-4`.
+- **Muster:** `kopfleiste` ohne `voll-breit` und ohne eigenen Seitenrand.
+- **Weitere Stellen:** Kundenkonto hat `px-4`, alle übrigen `voll-breit`.
+
 ### 2026-12-23 · Werkstatt-App: Im Kalender (Tag) verschiebt Wischen Termine, statt zu scrollen
 
 - **Stand:** behoben

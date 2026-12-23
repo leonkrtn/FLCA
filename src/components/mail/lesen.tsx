@@ -60,7 +60,7 @@ export async function Lesebereich({
       <div className="grid min-h-0 gap-0 @[60rem]:grid-cols-[minmax(0,1fr)_17rem]">
         <div className="min-w-0">
           {ungelesen ? <AlsGelesen gespraech={einzeln ? undefined : ansicht.g} mail={einzeln ? ansicht.g : undefined} /> : null}
-          <div className={`sticky ${unterKopf(mobil)} z-10 border-b border-linie bg-weiss px-4 pb-2 pt-3 ${mobil ? "" : "md:px-5"}`}>
+          <div className={`sticky ${unterKopf(mobil)} z-10 border-b border-linie bg-weiss px-4 pb-2 ${mobil ? "pt-[calc(var(--kopf-rundung-h)+0.5rem)]" : "pt-3 md:px-5"}`}>
             {!mobil ? <h2 className="mb-2 line-clamp-2 break-words text-xl font-semibold leading-tight" title={letzte.betreff || undefined}>{letzte.betreff || "(ohne Betreff)"}</h2> : null}
             <LeseAktionen
               ziel={einzeln ? { mails: [ansicht.g] } : { gespraeche: [ansicht.g] }}

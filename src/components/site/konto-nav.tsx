@@ -38,7 +38,7 @@ export function KontoKopf({ vorname, treue }: { vorname: string; treue: boolean 
           </Link>
         </div>
       </header>
-      <div aria-hidden className="-mt-px h-3 rounded-b-md bg-graphit md:hidden" />
+      <div aria-hidden className="kopf-rundung md:hidden" />
       <div className="px-4 md:px-0 md:pt-10">
         <h1 className="schmal text-5xl max-md:sr-only md:mb-6">{titel}</h1>
         <nav aria-label="Kundenkonto" className="mb-8 hidden auto-cols-fr grid-flow-col gap-1 rounded bg-weiss p-1 md:grid">
