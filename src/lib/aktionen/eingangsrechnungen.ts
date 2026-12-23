@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { benutzerMitRecht } from "../auth";
 import { melden } from "../ereignisse";
 import { weich } from "../fehler";
-import { type Ergebnis, text } from "../forms";
+import { type Ergebnis, sauber, text } from "../forms";
 import { zahlAusText } from "../format";
 import { erGleicheNummer, type ErGleicheNummer } from "../geraete/daten";
 import { erSummen, KOSTENARTEN, type Kostenart } from "../geraete/regeln";
@@ -32,21 +32,22 @@ function positionenLesen(fd: FormData): Position[] {
     return [];
   }
   if (!Array.isArray(roh)) return [];
+  // Nie still abschneiden, sonst stimmt die Summe nicht mit der Rechnung überein
+  if (roh.length > 200) throw new Error("Mehr als 200 Positionen gehen nicht. Bitte Positionen zusammenfassen.");
   return roh
-    .slice(0, 200)
     .map((p, i) => {
       const netto = zahlAusText(String(p.netto ?? ""));
       const satz = Number(p.mwst_satz);
       const kostenart = String(p.kostenart ?? "") in KOSTENARTEN ? (String(p.kostenart) as Kostenart) : "sonstiges";
       const geraet = String(p.geraet_id ?? "");
       return {
-        bezeichnung: String(p.bezeichnung ?? "").trim().slice(0, 300),
+        bezeichnung: sauber(String(p.bezeichnung ?? ""), 300),
         netto_cent: netto === null ? 0 : Math.round(netto * 100),
         mwst_satz: [0, 7, 19].includes(satz) ? satz : 19,
         kostenart,
         geraet_id: UUID.test(geraet) ? geraet : null,
         neu: geraet === "neu",
-        neu_name: geraet === "neu" ? String(p.neu_name ?? "").trim().slice(0, 120) : "",
+        neu_name: geraet === "neu" ? sauber(String(p.neu_name ?? ""), 120) : "",
         konto: String(p.konto ?? "").replace(/\D/g, "").slice(0, 12),
         sortierung: i,
       };

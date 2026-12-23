@@ -9,7 +9,7 @@ import { mailer } from "../services/email";
 import { pushSenden } from "../services/push";
 import { db, DbFehler, dbRoh, pruefe } from "../supabase/admin";
 import { berlinDatum, plusTage } from "../zeit";
-import { berechne, type Position } from "./berechnung";
+import { berechne, type Position, rabattZuHoch } from "./berechnung";
 import { rechnungPdf } from "./pdf";
 import { type Empfaenger, type Rechnung, rechnungZumTermin } from "./rechnungen";
 import { auftragAusKv } from "../auftrag";
@@ -119,6 +119,7 @@ export async function kvAbschliessen(id: string, vonBenutzer: string, kartei = t
   if (!k.empfaenger?.name?.trim()) throw new Error("Bitte einen Empfänger eintragen.");
   // Vor dem Anlegen des Kunden: sonst entstünde er auch, wenn das Abschließen gleich danach scheitert
   if (!k.positionen?.length) throw new Error("Der Kostenvoranschlag hat keine Positionen.");
+  if (rabattZuHoch(k.positionen)) throw new Error("Der Rabatt ist höher als die Summe der Positionen. Bitte prüfen.");
   const { firma, kostenvoranschlag } = await einstellungen();
   const heute = berlinDatum();
   // Empfänger ohne Kunden: jetzt in die Kartei (gefunden oder neu), außer die Antwort war „Nein“

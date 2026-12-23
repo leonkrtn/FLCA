@@ -126,6 +126,12 @@ export function berechne(positionen: Position[]): Summen {
   return berechneNetto(positionen.map(alsNetto));
 }
 
+/** Fester Rabatt höher als alle Positionen zusammen (Vertipper): Der Beleg hätte einen negativen Betrag. */
+export function rabattZuHoch(positionen: Position[]): boolean {
+  if (!positionen.some(istRabatt)) return false;
+  return berechne(positionen).netto < 0 && berechne(positionen.filter((p) => !istRabatt(p))).netto >= 0;
+}
+
 /** Neue Belege: Zeile = Menge × Netto, Steuer je Satz auf die Gruppensumme nach Rabatt. */
 function berechneNetto(positionen: Position[]): Summen {
   const zeilenNetto = positionen.map((p) => (istRabatt(p) ? 0 : runden(p.menge * (p.einzel_netto_cent ?? 0))));

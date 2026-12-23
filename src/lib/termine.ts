@@ -17,6 +17,7 @@ import { arbeitsfenster, schnitt, besteFreiePerson, freieSlotsMitPersonen, konfl
 import { arbeitsende, dauerOhnePausen, type Belegung, freieSlots, type Slot } from "./slots";
 import { db, DbFehler, dbRoh, pruefe } from "./supabase/admin";
 import { berlin, berlinDatum, berlinUhrzeit, minuten, plusTage, istDatum, uhrzeit as uhrzeitAus, wochentag } from "./zeit";
+import { abweichend } from "./anfrage-kontakt";
 import { tagWort } from "./kundenmails/regeln";
 import { markeModellTrennen } from "./rechnung/aehnlich";
 import type { AuftragFelder } from "./auftrag-regeln";
@@ -340,16 +341,20 @@ function zeitraum(datum: string, uhrzeit: string, dauerMin: number, e: Einstellu
 // Kunden und Fahrzeuge
 // ---------------------------------------------------------------------------
 
+/** Für ilike ohne Platzhalter: % und _ sind in einer E-Mail-Adresse erlaubte Zeichen, keine Muster. */
+const genau = (s: string) => s.replace(/[\\%_]/g, (z) => `\\${z}`);
+
 /**
  * Kunde in der Kartei über E-Mail oder Telefon finden (und mit den neuen Angaben aktualisieren), sonst neu
  * anlegen. Kunden außerhalb der Kartei (`in_kartei = false`, nur für einen Auftrag) zählen nicht als Treffer.
+ * Nur für Angaben, die das Büro eingetragen hat; von der Website kommt der Kunde über `kundeAusAnfrage`.
  */
 export async function kundeFindenOderAnlegen(k: { name: string; email: string; telefon: string; firma?: string }): Promise<string> {
   const email = k.email.trim().toLowerCase();
   const telefon = k.telefon.trim();
   let gefunden: { id: string } | null = null;
   if (email) {
-    const { data } = await db().from("kunden").select("id").eq("in_kartei", true).ilike("email", email).limit(1).maybeSingle();
+    const { data } = await db().from("kunden").select("id").eq("in_kartei", true).ilike("email", genau(email)).limit(1).maybeSingle();
     gefunden = data;
   }
   if (!gefunden && telefon) {
@@ -368,6 +373,39 @@ export async function kundeFindenOderAnlegen(k: { name: string; email: string; t
   );
   await melden("kunde.angelegt", { kunde_id: neu.id, nummer: neu.nummer, name: k.name });
   return neu.id;
+}
+
+/**
+ * Kunde zu einer Anfrage von der Website ohne Anmeldung. Niemand hat geprüft, wer da schreibt: Treffer ist nur
+ * dieselbe E-Mail-Adresse, und in der Kartei wird nur Leeres ergänzt. Eine Telefonnummer kennt auch ein Fremder;
+ * trüge er damit seine Adresse beim Kunden ein, gehörte ihm dessen Kundenkonto (es hängt an der E-Mail). Was
+ * abweicht, steht im `hinweis` für die interne Notiz, und das Büro entscheidet.
+ */
+async function kundeAusAnfrage(k: { name: string; email: string; telefon: string }): Promise<{ kundeId: string; hinweis: string }> {
+  const { data } = await db().from("kunden").select("id, name, telefon").eq("in_kartei", true).ilike("email", genau(k.email)).order("erstellt_am", { ascending: false }).limit(1).maybeSingle();
+  if (data) {
+    const leer = { ...(!data.name?.trim() && { name: k.name }), ...(!data.telefon?.trim() && k.telefon && { telefon: k.telefon }) };
+    if (Object.keys(leer).length) await db().from("kunden").update(leer).eq("id", data.id);
+    const anders = abweichend({ name: data.name ?? "", telefon: data.telefon ?? "" }, k);
+    return { kundeId: data.id, hinweis: anders ? `In der Anfrage angegeben: ${anders}. Die Kartei ist unverändert.` : "" };
+  }
+  const { data: gleicheNummer } = k.telefon
+    ? await db().from("kunden").select("nummer, name").eq("in_kartei", true).eq("telefon", k.telefon).limit(1).maybeSingle()
+    : { data: null };
+  const neu = pruefe(await db().from("kunden").insert({ name: k.name, email: k.email, telefon: k.telefon }).select("id, nummer").single());
+  await melden("kunde.angelegt", { kunde_id: neu.id, nummer: neu.nummer, name: k.name });
+  return { kundeId: neu.id, hinweis: gleicheNummer ? `Dieselbe Telefonnummer hat Kunde ${gleicheNummer.nummer} (${gleicheNummer.name}), aber mit anderer E-Mail-Adresse.` : "" };
+}
+
+/**
+ * Fahrzeug zu einer Anfrage von der Website. Ein Kennzeichen steht auf der Straße: Gehört das Auto in der Kartei
+ * jemand anderem, wird es nur verknüpft und bleibt mit FIN und Schein bei seinem Halter (wie `kontoFahrzeugAnlegen`).
+ */
+async function fahrzeugAusAnfrage(kennzeichen: string, kundeId: string, markeModell = ""): Promise<{ fahrzeugId: string | null; hinweis: string }> {
+  const fahrzeugId = await fahrzeugFindenOderAnlegen(kennzeichen, kundeId, markeModell, "ohne_halter");
+  const { data } = fahrzeugId ? await db().from("fahrzeuge").select("kennzeichen, halter:kunden(id, nummer, name)").eq("id", fahrzeugId).maybeSingle() : { data: null };
+  const halter = data?.halter as unknown as { id: string; nummer: number; name: string } | null | undefined;
+  return { fahrzeugId, hinweis: halter && halter.id !== kundeId ? `${data!.kennzeichen} gehört in der Kartei Kunde ${halter.nummer} (${halter.name}) und bleibt dort.` : "" };
 }
 
 /**
@@ -410,14 +448,15 @@ async function gewaehltesFahrzeug(fahrzeugId: string | null | undefined, kennzei
 
 /**
  * Fahrzeug über das Kennzeichen finden (und dem Kunden zuordnen) oder anlegen. `umhaengen: false` (Kunde nur für
- * einen Auftrag): Ein bekanntes Auto bleibt bei seinem Halter in der Kartei und wird nur verknüpft.
+ * einen Auftrag): Ein bekanntes Auto bleibt bei seinem Halter in der Kartei und wird nur verknüpft. „ohne_halter“
+ * (nicht vom Büro am Kunden eingetragen): umgehängt wird nur ein Auto, das noch niemandem gehört.
  */
-export async function fahrzeugFindenOderAnlegen(kennzeichen: string, kundeId: string, markeModell = "", umhaengen = true): Promise<string | null> {
+export async function fahrzeugFindenOderAnlegen(kennzeichen: string, kundeId: string, markeModell = "", umhaengen: boolean | "ohne_halter" = true): Promise<string | null> {
   const kz = kennzeichenFormat(kennzeichen);
   if (!kz) return null;
   const norm = kz.replace(/[^A-ZÄÖÜ0-9]/g, "");
-  const { data } = await db().from("fahrzeuge").select("id, marke_modell").eq("kennzeichen_norm", norm).maybeSingle();
-  if (data && !umhaengen) return data.id;
+  const { data } = await db().from("fahrzeuge").select("id, marke_modell, kunde_id").eq("kennzeichen_norm", norm).maybeSingle();
+  if (data && (!umhaengen || (umhaengen === "ohne_halter" && data.kunde_id && data.kunde_id !== kundeId))) return data.id;
   if (data) {
     await db()
       .from("fahrzeuge")
@@ -588,6 +627,8 @@ async function betriebBenachrichtigen(t: GeplanterTermin, art: "neu" | "stornier
               ["Telefon", t.kunde?.telefon ?? ""],
               ["E-Mail", t.kunde?.email ?? ""],
               ...(t.notiz_kunde ? ([["Notiz", t.notiz_kunde]] as [string, string][]) : []),
+              // Angaben weichen von der Kartei ab (`kundeAusAnfrage`): Telefon und Name oben kommen aus der Kartei
+              ...(art === "neu" && t.notiz_intern ? ([["Hinweis", t.notiz_intern]] as [string, string][]) : []),
             ],
           },
           { art: "link", text: art === "neu" ? "Anfrage öffnen" : "Termin öffnen", url: `${ENV.siteUrl}/admin/termine/${t.id}` },
@@ -665,10 +706,12 @@ export async function anfrageStellen(e: AnfrageEingabe): Promise<GeplanterTermin
           const eigenes = e.fahrzeugId
             ? (await db().from("fahrzeuge").select("id").eq("id", e.fahrzeugId).eq("kunde_id", e.kontoKundeId).maybeSingle()).data?.id
             : null;
-          return { kundeId: e.kontoKundeId, fahrzeugId: (eigenes as string | undefined) ?? (await fahrzeugFindenOderAnlegen(e.kennzeichen, e.kontoKundeId, e.fahrzeug)) };
+          if (eigenes) return { kundeId: e.kontoKundeId, fahrzeugId: eigenes as string };
+          return { kundeId: e.kontoKundeId, ...(await fahrzeugAusAnfrage(e.kennzeichen, e.kontoKundeId, e.fahrzeug)) };
         }
-        const kundeId = await kundeFindenOderAnlegen({ name: e.name, email: e.email, telefon: e.telefon });
-        return { kundeId, fahrzeugId: await fahrzeugFindenOderAnlegen(e.kennzeichen, kundeId, e.fahrzeug) };
+        const { kundeId, hinweis } = await kundeAusAnfrage({ name: e.name, email: e.email, telefon: e.telefon });
+        const f = await fahrzeugAusAnfrage(e.kennzeichen, kundeId, e.fahrzeug);
+        return { kundeId, fahrzeugId: f.fahrzeugId, hinweis: [hinweis, f.hinweis].filter(Boolean).join(" ") };
       },
     },
     einst,
@@ -680,8 +723,10 @@ export async function anfrageStellen(e: AnfrageEingabe): Promise<GeplanterTermin
     after(() =>
       weich(
         async () => {
-          const { data: f } = await db().from("fahrzeuge").select("fin, hsn, tsn, motorcode").eq("id", fz).maybeSingle();
-          await scheinAblegen(fz, pfad, "anfrage", !vollstaendig(f));
+          const { data: f } = await db().from("fahrzeuge").select("fin, hsn, tsn, motorcode, kunde_id, schein_pfad").eq("id", fz).maybeSingle();
+          // Einen Schein, der schon da ist, ersetzt nur der angemeldete Halter: Das Kennzeichen kennt jeder
+          const darfErsetzen = !f?.schein_pfad || (e.kontoKundeId !== undefined && f.kunde_id === e.kontoKundeId);
+          await scheinAblegen(fz, pfad, "anfrage", darfErsetzen && !vollstaendig(f));
         },
         undefined,
         "Fahrzeugschein zur Anfrage ablegen",
@@ -712,11 +757,14 @@ export type KvFuerTermin = {
   positionen: { artikel_id?: string | null }[];
 };
 
-/** Kunde und Fahrzeug des Kostenvoranschlags in der Kartei (wie bei einer Anfrage von der Website). */
+/**
+ * Kunde und Fahrzeug des Kostenvoranschlags in der Kartei. Ein bekanntes Auto bleibt bei seinem Halter (wie in
+ * `kundeAusBeleg`): Wer den Kostenvoranschlag bekommt, muss nicht der Halter sein.
+ */
 async function kvKontakt(kv: KvFuerTermin): Promise<{ kundeId: string; fahrzeugId: string | null }> {
   const kundeId = kv.kunde_id ?? (await kundeFindenOderAnlegen({ name: kv.empfaenger.name, email: kv.empfaenger.email ?? "", telefon: "" }));
   const markeModell = [kv.fahrzeug?.marke, kv.fahrzeug?.modell].filter(Boolean).join(" ");
-  return { kundeId, fahrzeugId: await fahrzeugFindenOderAnlegen(kv.fahrzeug?.kennzeichen ?? "", kundeId, markeModell) };
+  return { kundeId, fahrzeugId: await fahrzeugFindenOderAnlegen(kv.fahrzeug?.kennzeichen ?? "", kundeId, markeModell, "ohne_halter") };
 }
 
 const kvArbeiten = (kv: Pick<KvFuerTermin, "nummer">, leistungen: Leistung[]) =>
@@ -798,7 +846,8 @@ async function anfrageSpeichern(
     datum: string;
     uhrzeit: string;
     notiz: string;
-    kontakt: () => Promise<{ kundeId: string; fahrzeugId: string | null }>;
+    /** `hinweis`: was dem Büro an den Angaben auffallen soll, kommt in die interne Notiz */
+    kontakt: () => Promise<{ kundeId: string; fahrzeugId: string | null; hinweis?: string }>;
     /** Wartender Auftrag ohne Termin: Er bekommt die Zeit, statt dass eine neue Zeile entsteht. */
     ungeplantId?: string;
   },
@@ -813,7 +862,7 @@ async function anfrageSpeichern(
   if (!frei && !eng) throw new TerminFehler("Zu dieser Uhrzeit können wir den Termin nicht annehmen. Bitte wählen Sie eine andere Uhrzeit.");
   const slot = frei ?? { ...eng!, kandidaten: [] };
   // Der wartende Auftrag hat Kunde und Fahrzeug schon.
-  const { kundeId, fahrzeugId } = a.ungeplantId ? { kundeId: null, fahrzeugId: null } : await a.kontakt();
+  const { kundeId, fahrzeugId, hinweis } = a.ungeplantId ? { kundeId: null, fahrzeugId: null, hinweis: "" } : await a.kontakt();
   const ids = bedarf.ids ?? [];
 
   // Der am wenigsten Ausgelastete zuerst. Hat ihn gerade jemand anders bekommen (gleichzeitige Anfrage), der Nächste.
@@ -857,6 +906,7 @@ async function anfrageSpeichern(
         kunde_id: kundeId,
         fahrzeug_id: fahrzeugId,
         notiz_kunde: a.notiz,
+        notiz_intern: hinweis ?? "",
         quelle: "website",
         halten_bis: halten,
         zugewiesen_an: k.profil,

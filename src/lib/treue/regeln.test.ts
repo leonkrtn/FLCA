@@ -47,6 +47,29 @@ describe("Punkte", () => {
     // Ohne Verfall bleibt alles
     expect(punkteStand(b, "2030-01-01", 0).stand).toBe(250);
   });
+
+  it("zweimal gleichzeitig eingelöst: Stand unter 0, damit die Rücknahme greift", () => {
+    const b = [
+      { punkte: 100, erstellt_am: "2026-01-10T10:00:00Z" },
+      { punkte: -100, erstellt_am: "2026-02-01T10:00:00.100Z" },
+      { punkte: -100, erstellt_am: "2026-02-01T10:00:00.110Z" },
+    ];
+    expect(punkteStand(b, "2026-02-01", 3).stand).toBe(-100);
+  });
+
+  it("Zahlung zurückgenommen und wieder gebucht, nachdem eingelöst wurde: keine geschenkten Punkte", () => {
+    const b = [100, -100, -100, 100].map((punkte, i) => ({ punkte, erstellt_am: `2026-01-1${i}T10:00:00Z` }));
+    expect(punkteStand(b, "2026-02-01", 3).stand).toBe(0);
+  });
+
+  it("Storno einer Rechnung, deren Punkte schon verfallen sind, macht keine Schulden", () => {
+    const b = [
+      { punkte: 100, erstellt_am: "2022-01-10T10:00:00Z" },
+      { punkte: -100, erstellt_am: "2026-01-10T10:00:00Z" },
+      { punkte: 40, erstellt_am: "2026-02-10T10:00:00Z" },
+    ];
+    expect(punkteStand(b, "2026-03-01", 3).stand).toBe(40);
+  });
 });
 
 describe("Treuerabatt", () => {

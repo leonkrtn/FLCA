@@ -18,10 +18,18 @@ export type Ergebnis = {
 
 export const LEER: Ergebnis = { status: "leer" };
 
+/**
+ * Text kürzen, ohne ein Emoji in der Mitte zu teilen: Ein halbes Zeichen lehnt die Datenbank ab, und das ganze
+ * Formular scheitert (Fehlerbuch).
+ */
+export const kuerzen = (wert: string, max: number) => wert.slice(0, max).replace(/[\uD800-\uDBFF]$/, "");
+
+/** Eingegebener oder eingefügter Text: ohne Steuerzeichen (Nullzeichen aus PDFs nimmt die Datenbank nicht an), gekürzt. */
+export const sauber = (wert: string, max: number) => kuerzen(wert.replace(/\r\n?/g, "\n").replace(/[^\P{C}\n\t]/gu, "").trim(), max);
+
 export function text(formData: FormData, name: string, max = 500): string {
   const wert = formData.get(name);
-  if (typeof wert !== "string") return "";
-  return wert.replace(/\r\n?/g, "\n").replace(/[^\P{C}\n\t]/gu, "").trim().slice(0, max);
+  return typeof wert === "string" ? sauber(wert, max) : "";
 }
 
 export function zahl(formData: FormData, name: string): number | null {

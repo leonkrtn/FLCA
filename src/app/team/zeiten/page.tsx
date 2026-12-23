@@ -19,7 +19,7 @@ export default async function Zeiten({ searchParams }: { searchParams: Promise<{
   const { module } = await einstellungen();
   if (!module.zeiterfassung || !b.zeiterfassung) notFound();
   const { monat: m } = await searchParams;
-  const monat = m && /^\d{4}-\d{2}$/.test(m) ? m : berlinDatum().slice(0, 7);
+  const monat = m && /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? m : berlinDatum().slice(0, 7);
   const [{ eintraege, minuten }, konto] = await Promise.all([monatszeiten(b.id, monat), zeitkonto(b.id, monat)]);
   const vor = new Date(Date.UTC(Number(monat.slice(0, 4)), Number(monat.slice(5)) - 2, 1)).toISOString().slice(0, 7);
   const nach = new Date(Date.UTC(Number(monat.slice(0, 4)), Number(monat.slice(5)), 1)).toISOString().slice(0, 7);

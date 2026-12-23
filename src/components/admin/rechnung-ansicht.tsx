@@ -132,10 +132,10 @@ export function RechnungAnsicht({
               ) : null}
               {r.status !== "storniert" && !r.storno_zu ? (
                 <Klappe id="stornieren" titel="Rechnung stornieren">
-                  <form action={stornoAktion.bind(null, r.id, basis)} className="grid gap-3 text-sm">
+                  <Formular aktion={stornoAktion.bind(null, r.id, basis)} className="grid gap-3 text-sm">
                     <p>Es entsteht eine Stornorechnung mit eigener Nummer und negativen Beträgen. Die Originalrechnung bleibt erhalten, danach können Sie eine neue stellen.</p>
                     <Senden art="gefahr">Stornorechnung erstellen</Senden>
-                  </form>
+                  </Formular>
                 </Klappe>
               ) : null}
               {r.status === "bezahlt" && !(r.storno_zu && !r.zahlungsart) ? (

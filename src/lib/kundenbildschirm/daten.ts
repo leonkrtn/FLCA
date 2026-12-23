@@ -1,7 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { after } from "next/server";
-import { auftragAnlegen, auftragErteilen, auftragLaden } from "../auftrag";
+import { auftragAnlegen, auftragErteilen, auftragFassung, auftragLaden } from "../auftrag";
 import { melden, verlauf } from "../ereignisse";
 import { euroGenau, kennzeichen as kennzeichenFormat, kennzeichenNorm, telefonVergleich } from "../format";
 import { berechne, einzelpreisAnzeige, rabattText, zeilenbetrag } from "../rechnung/berechnung";
@@ -324,6 +324,8 @@ export type BildschirmAuftrag = {
   steuer: number;
   brutto: number;
   kostengrenze: number | null;
+  /** Stand, den der Kunde sieht; unterschreiben geht nur, solange er gilt (`auftragFassung`) */
+  fassung: string;
 };
 
 const terminText = (beginn: string | null): Record<Sprache, string> => {
@@ -357,6 +359,7 @@ export async function bildschirmAuftrag(terminId: string): Promise<BildschirmAuf
     steuer: s.steuer,
     brutto: s.brutto,
     kostengrenze: freigegebenBis(t),
+    fassung: auftragFassung(t),
   };
 }
 
@@ -390,9 +393,10 @@ export async function heutigeAuftraege(kundeId: string): Promise<BildschirmAuftr
  * Der Kunde unterschreibt am Bildschirm. Erlaubt nur für einen Auftrag, den das Büro geschickt hat, oder für
  * einen Termin des Kunden von heute: Der Schlüssel allein soll nicht jeden beliebigen Auftrag öffnen.
  */
-export async function amBildschirmUnterschreiben(g: Geraet, terminId: string, kundeId: string | null, name: string, bild: string): Promise<void> {
+export async function amBildschirmUnterschreiben(g: Geraet, terminId: string, kundeId: string | null, name: string, bild: string, fassung: string): Promise<void> {
   const a = await bildschirmAuftrag(terminId);
   if (!a) throw new BildschirmFehler("fehlerAuftrag");
+  if (a.fassung !== fassung) throw new BildschirmFehler("fehlerGeaendert");
   const geschickt = g.termin_id === terminId;
   const heute = kundeId && a.kundeId === kundeId && (await heutigeAuftraege(kundeId)).some((x) => x.terminId === terminId);
   if (!geschickt && !heute) throw new BildschirmFehler("fehlerAuftrag");

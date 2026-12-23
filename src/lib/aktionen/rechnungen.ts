@@ -152,11 +152,13 @@ export async function sammelAktion(
   return { status: fehler.length && !ok ? "fehler" : "ok", meldung };
 }
 
-export async function stornoAktion(id: string, basis: Basis): Promise<void> {
-  const b = await benutzerMitRecht("rechnungen");
-  const storno = await stornieren(id, b.id);
-  neuLaden(id);
-  redirect(await amOrt(`${basis}/${storno}`));
+export async function stornoAktion(id: string, basis: Basis, _v: Ergebnis): Promise<Ergebnis> {
+  return sicher(null, async () => {
+    const b = await benutzerMitRecht("rechnungen");
+    const storno = await stornieren(id, b.id);
+    neuLaden(id);
+    redirect(await amOrt(`${basis}/${storno}`));
+  });
 }
 
 /** Beginnt die Korrektur einer gestellten Rechnung und öffnet den Entwurf (Grund ist Pflicht). */

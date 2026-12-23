@@ -129,7 +129,7 @@ export async function bildschirmUnterschreiben(schluessel: string, terminId: str
     if (!name) return fehler("fehlerName");
     if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(bild)) return fehler("fehlerUnterschrift");
     if (!ja(fd, "agb")) return fehler("fehlerAgb");
-    await amBildschirmUnterschreiben(g, terminId, kundeId, name, bild);
+    await amBildschirmUnterschreiben(g, terminId, kundeId, name, bild, text(fd, "fassung", 40));
     revalidatePath("/admin", "layout");
     revalidatePath("/app", "layout");
     return { status: "ok", meldung: tx(sprache, "erteilt"), versuch: Date.now() };

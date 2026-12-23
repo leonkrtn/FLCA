@@ -18,6 +18,79 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-23 · Website: Mit fremder Telefonnummer oder fremdem Kennzeichen ließ sich ein Kundenkonto übernehmen
+
+- **Stand:** behoben
+- **Wo:** `anfrageStellen`, `kvKontakt` (`src/lib/termine.ts`)
+- **Was man sah:** (beim Belastungs- und Angriffstest gefunden, wie die folgenden Einträge) Eine Terminanfrage mit der Telefonnummer
+  eines Kunden überschrieb Name und E-Mail in der Kartei. Wer sich danach mit dieser E-Mail unter `/konto` anmeldete,
+  sah Anschrift, Fahrzeuge und Belege des Kunden. Mit einem fremden Kennzeichen wanderte das Auto samt FIN zum Anfragenden.
+  `%` und `_` in der E-Mail wirkten als Platzhalter und trafen andere Kunden.
+- **Ursache:** Angaben von der Website galten so viel wie Angaben aus dem Büro. Das Konto hängt an der E-Mail der Kartei,
+  also ist sie ein Schlüssel. `ilike` bekam die Eingabe ungeschützt.
+- **Behebung:** `kundeAusAnfrage` (Treffer nur über dieselbe E-Mail, ergänzt nur Leeres) und `fahrzeugAusAnfrage` (Auto bleibt beim
+  Halter, wird nur verknüpft). Was abweicht, steht als Hinweis in der internen Notiz und in der Mail ans Büro. Einen
+  vorhandenen Fahrzeugschein ersetzt nur der angemeldete Halter. `genau()` maskiert `ilike`.
+- **Muster:** Ohne Anmeldung eingegebene Daten ändern einen bestehenden Datensatz, gefunden über etwas, das Fremde kennen
+  (Telefon, Kennzeichen). `ilike` mit Eingabe ohne Maskieren.
+- **Weitere Stellen:** **Offen:** Am Kundenbildschirm kann, wer davorsteht und fremde Nummer oder Kennzeichen eintippt, die E-Mail eines
+  Kunden ohne Konto ändern (`src/lib/kundenbildschirm/daten.ts`). Das geht nur in der Werkstatt, und das Büro bekommt einen
+  Hinweis; wer eine geänderte E-Mail sieht, sollte kurz nachfragen.
+
+### 2026-12-23 · Gleichzeitige Klicks: drei Stornorechnungen, Prämie fünfmal eingelöst
+
+- **Stand:** behoben
+- **Wo:** `stornieren` (`src/lib/rechnung/rechnungen.ts`), `punkteStand` (`src/lib/treue/regeln.ts`), `erstatten`/`einbehalten`
+  (`src/lib/zahlung/daten.ts`)
+- **Was man sah:** Drei Klicks auf „Stornieren“ zur selben Zeit stellten drei Stornorechnungen mit eigenen Nummern, die sich nicht
+  mehr löschen lassen. Fünf gleichzeitige Einlösungen gaben fünf Gutscheine für Punkte, die für einen reichten. Punkte, die nach
+  dem Einlösen zurückgebucht wurden, fehlten nirgends.
+- **Ursache:** Erst lesen und prüfen, dann schreiben. Der Punktestand wurde bei 0 abgeschnitten, deshalb sah die Prüfung nach dem
+  Einlösen keine Überziehung.
+- **Behebung:** Das Storno belegt zuerst das Original (`update … eq("status", …)`), scheitert der Rest, wird es zurückgenommen. Der
+  Punktestand darf unter 0 gehen, spätere Gutschriften gleichen ihn aus. Erstattungen tragen einen festen Schlüssel je Zahlung,
+  damit Stripe nur einmal zahlt (vorsorglich, ein doppelter Betrag trat im Test nicht auf).
+- **Muster:** Prüfen und Schreiben in zwei Schritten, besonders vor etwas Endgültigem (Nummer, Geld, Mail). `Math.max(0, …)` auf einem
+  Stand, den danach jemand auf Überziehung prüft.
+- **Weitere Stellen:** Unter gleichzeitigen Klicks geprüft und in Ordnung: Termin buchen, Rechnung stellen und aus Termin, Kostenvoranschlag
+  annehmen, Zusatzarbeiten entscheiden, Termin absagen, Zahlungs-Webhook, Einstempeln.
+
+### 2026-12-23 · Auftrag erteilt zu einem Preis, den der Kunde nicht gesehen hat
+
+- **Stand:** behoben
+- **Wo:** Terminlink (`auftragOnlineErteilen`), Kundenbildschirm (`amBildschirmUnterschreiben`)
+- **Was man sah:** Änderte das Büro den Auftrag, während der Kunde die Seite offen hatte, erteilte sein Klick den neuen Preis.
+- **Ursache:** Die Aktion bekam nur die Kennung des Auftrags, nicht den gezeigten Stand.
+- **Behebung:** Das Formular schickt `auftragFassung` mit; passt sie nicht mehr, soll der Kunde noch einmal prüfen.
+- **Muster:** Eine Zusage im Browser zu etwas, das andere inzwischen ändern können, ohne Stand im Formular.
+- **Weitere Stellen:** Kostenvoranschlag und Zusatzarbeiten sind beim Kunden eingefroren, in Ordnung.
+
+### 2026-12-23 · „Einstempeln“ stempelt auf einer veralteten Seite aus
+
+- **Stand:** behoben
+- **Wo:** `stempeln`, `pauseUmschalten` (`src/lib/aktionen/team.ts`)
+- **Was man sah:** Wer schon eingestempelt war (zweites Gerät, zweiter Tipp) und auf „Einstempeln“ tippte, war ausgestempelt.
+- **Ursache:** Die Aktion schaltet um, statt zu tun, was auf dem Knopf steht.
+- **Behebung:** Das Formular schickt `will` mit, bei anderem Stand kommt nur ein Hinweis.
+- **Muster:** Umschalten auf dem Server ohne die gewünschte Richtung.
+- **Weitere Stellen:** `punktUmschalten` (Ablaufplan) schickt den gewünschten Stand schon mit, in Ordnung.
+
+### 2026-12-23 · Extreme Eingaben: technische Fehlermeldung statt Hinweis
+
+- **Stand:** behoben, zwei Stellen bewusst gelassen
+- **Wo:** `text()` (`src/lib/forms.ts`), `src/lib/rechnung/eingabe.ts`, `eingangsrechnungen.ts`, `eingangLaden` (`src/lib/services/email.ts`),
+  `db()` (`src/lib/supabase/admin.ts`), `abwesenheitMelden`
+- **Was man sah:** Ein Emoji genau an der Längengrenze, ein Nullzeichen aus einem PDF oder eine riesige Menge ergaben eine
+  Datenbankmeldung. Eine Mail mit Nullzeichen konnte nicht abgelegt werden. Ab der 101. Position fehlten Zeilen ohne Hinweis. Ein fester
+  Rabatt über der Summe ergab eine Rechnung mit negativem Betrag. „Krank bis 9999“ gab alle Termine ab. Ein abgeschnittener Link
+  auf einen Datensatz zeigte die Fehlerseite. Wer als Zweiter „Stellen“ tippte, las `FALSCHER_STATUS`.
+- **Ursache:** `slice` teilt Emojis in der Mitte, Grenzen fehlten, und eine Kennung, die keine ist, galt als Datenbankfehler.
+- **Behebung:** `sauber`/`kuerzen` in `forms.ts`, Obergrenzen mit Meldung, `rabattZuHoch` beim Stellen, höchstens rund drei Jahre
+  Abwesenheit. `db()` behandelt eine kaputte Kennung beim Lesen eines Datensatzes wie „nicht gefunden“.
+- **Muster:** `.slice(0, n)` auf Text, der in die Datenbank geht; `.slice(0, n)` auf Zeilen, die jemand eingegeben hat.
+- **Weitere Stellen:** Alle 206 Seiten in allen Rollen aufgerufen, am Rechner und am Handy. Bewusst gelassen, weil nur von Hand
+  herstellbar: doppelte Suchangabe in der Adresse (`?q=a&q=b`) und ein kaputtes `%` in `/leistungen/…` zeigen die Fehlerseite.
+
 ### 2026-12-23 · Werkstatt-App: Im Kalender (Tag) verschiebt Wischen Termine, statt zu scrollen
 
 - **Stand:** behoben
