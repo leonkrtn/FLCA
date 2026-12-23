@@ -205,17 +205,17 @@ export default async function KalenderSeite({ searchParams }: { searchParams: Pr
         ]}
       />
       <nav aria-label="Nach Mitarbeiter filtern" className="mb-3 flex flex-wrap gap-2 text-sm app:max-md:hidden">
-        <Link href={filterLink()} aria-current={!filter ? "page" : undefined} className={`${!filter ? "bg-tinte text-weiss" : "bg-weiss"} rounded px-3 py-1.5 font-semibold`}>
+        <Link href={filterLink()} aria-current={!filter ? "page" : undefined} className={`${!filter ? "bg-tinte text-weiss" : "bg-weiss"} rounded px-3 py-1.5 font-semibold transition-colors`}>
           Alle
         </Link>
         {imFilter.map((p) => (
-          <Link key={p.id} href={filterLink(p.id)} aria-current={filter === p.id ? "page" : undefined} className={`flex items-center gap-2 rounded px-3 py-1.5 font-semibold ${filter === p.id ? "bg-tinte text-weiss" : "bg-weiss"}`}>
+          <Link key={p.id} href={filterLink(p.id)} aria-current={filter === p.id ? "page" : undefined} className={`flex items-center gap-2 rounded px-3 py-1.5 font-semibold transition-colors ${filter === p.id ? "bg-tinte text-weiss" : "bg-weiss"}`}>
             <span className="inline-block size-3 rounded-sm" style={{ background: farbeVonPerson(p.id) }} />
             {p.name}
           </Link>
         ))}
         {aktiv ? (
-          <Link href={filterLink(OHNE)} aria-current={filter === OHNE ? "page" : undefined} className={`rounded px-3 py-1.5 font-semibold ${filter === OHNE ? "bg-tinte text-weiss" : "bg-weiss"}`}>
+          <Link href={filterLink(OHNE)} aria-current={filter === OHNE ? "page" : undefined} className={`rounded px-3 py-1.5 font-semibold transition-colors ${filter === OHNE ? "bg-tinte text-weiss" : "bg-weiss"}`}>
             Ohne Mitarbeiter
           </Link>
         ) : null}

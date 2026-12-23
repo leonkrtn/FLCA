@@ -49,7 +49,7 @@ export default async function Einlagerung({ searchParams }: { searchParams: Prom
       <Reiter aktiv={`/admin/einlagerung?ansicht=${ansicht}`} eintraege={[{ href: "/admin/einlagerung?ansicht=aktiv", text: "Im Lager" }, { href: "/admin/einlagerung?ansicht=ausgelagert", text: "Ausgelagert" }]} rechts={<Suchfeld wert={q} text="Kennzeichen, Name oder Lagerplatz" versteckt={{ ansicht }} />} />
       {liste.length ? (
         <div className="kasten karte bg-weiss p-4 md:p-5">
-          <Tabelle liste kopf={[{ text: "Platz", vor: "Platz" }, "Kennzeichen", "Kunde", "Räder", "Größe", { text: "min. Profil", zahl: true, vor: "min." }, { text: "Seit", vor: "seit" }]}>
+          <Tabelle liste breiten={[10, 12.5, 19, 19.5, 13.5, 11, 14.5]} kopf={[{ text: "Platz", vor: "Platz" }, "Kennzeichen", "Kunde", "Räder", "Größe", { text: "min. Profil", zahl: true, vor: "min." }, { text: "Seit", vor: "seit" }]}>
             {liste.map((e) => {
               const p = min(e.profil_vl as number, e.profil_vr as number, e.profil_hl as number, e.profil_hr as number);
               return (

@@ -27,7 +27,7 @@ export default async function KostenvoranschlagListe({ searchParams }: { searchP
       <Reiter aktiv={`/admin/kostenvoranschlaege?status=${status}`} eintraege={ANSICHTEN.map(([k, t]) => ({ href: `/admin/kostenvoranschlaege?status=${k}`, text: t }))} rechts={<Suchfeld wert={q} text="Nr., Name, Kennzeichen" versteckt={{ status }} />} />
       {liste.length ? (
         <div className="kasten karte bg-weiss p-4 md:p-5">
-          <Tabelle liste kopf={["Nummer", "Datum", "Empfänger", "Kennzeichen", { text: "Gültig bis", vor: "gültig bis" }, "Status", { text: "Betrag", zahl: true }]}>
+          <Tabelle liste breiten={[17, 12.5, 15, 13, 13, 16, 13.5]} kopf={["Nummer", "Datum", "Empfänger", "Kennzeichen", { text: "Gültig bis", vor: "gültig bis" }, "Status", { text: "Betrag", zahl: true }]}>
             {liste.map((k) => (
               <tr key={k.id} className="hover:bg-papier">
                 <td className="whitespace-nowrap font-semibold tabular-nums">

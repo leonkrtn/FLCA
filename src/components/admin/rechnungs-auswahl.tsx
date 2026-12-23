@@ -92,7 +92,7 @@ export function RechnungsAuswahl({ zeilen, summe }: { zeilen: Zeile[]; summe: nu
     <>
       <div className="kasten karte bg-weiss p-4 md:p-5">
         <div className="tabelle zeilenliste mit-haken -mx-4 quer-scrollen md:-mx-5">
-          <table className="w-full min-w-[720px] border-collapse text-[0.9375rem]">
+          <table className="tabelle-fest w-full min-w-[640px] border-collapse text-[0.9375rem]">
             <thead>
               <tr className="h-12 border-b border-linie text-left text-sm text-grau">
                 <th className="w-10 pl-4 md:pl-5">
@@ -110,15 +110,15 @@ export function RechnungsAuswahl({ zeilen, summe }: { zeilen: Zeile[]; summe: nu
                     className="block size-[18px] cursor-pointer accent-tinte"
                   />
                 </th>
-                {["Nummer", "Datum", "Empfänger", "Kennzeichen", "Status"].map((k) => (
-                  <th key={k} className="px-3 font-medium">
+                {[["Nummer", 17], ["Datum", 13], ["Empfänger", 23], ["Kennzeichen", 12.5], ["Status", 13.5]].map(([k, breite]) => (
+                  <th key={k} style={{ width: `${breite}%` }} className="px-3 font-medium">
                     {k}
                   </th>
                 ))}
                 <th className="pl-3 pr-4 text-right font-medium md:pr-5">Betrag</th>
               </tr>
             </thead>
-            <tbody className="[&_td]:h-13 [&_td]:border-b [&_td]:border-linie [&_td]:px-3 [&_td]:py-1.5 [&_tr:last-child_td]:border-b-0">
+            <tbody className="[&_td]:h-14 [&_td]:border-b [&_td]:border-linie [&_td]:px-3 [&_td]:py-1 [&_tr:last-child_td]:border-b-0">
               {liste.map((z, i) => {
                 const an = gewaehlt.has(z.id);
                 return (

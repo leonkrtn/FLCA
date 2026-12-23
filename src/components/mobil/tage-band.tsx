@@ -1,3 +1,4 @@
+import { Gleiter, WeicherWechsel } from "@/components/bewegung";
 import { Links, Rechts } from "@/components/icons";
 import Link from "@/components/ort-link";
 import { plusTage, wochenbeginn } from "@/lib/zeit";
@@ -18,19 +19,20 @@ export function TageBand({ tag, heute, ziel }: { tag: string; heute: string; zie
       <Link href={ziel(plusTage(tag, -7))} aria-label="Woche zurück" className={pfeil}>
         <Links />
       </Link>
-      <div className="grid min-w-0 flex-1 auto-cols-fr grid-flow-col gap-1">
+      <Gleiter als="div" className="gleiter-rot grid min-w-0 flex-1 auto-cols-fr grid-flow-col gap-1">
         {tage.map((t, i) => (
           <Link
             key={t}
             href={ziel(t)}
             aria-current={t === tag ? "date" : undefined}
-            className={`flex h-12 flex-col items-center justify-center rounded ${t === tag ? "bg-rot text-hell" : t === heute ? "text-tinte" : "text-grau"}`}
+            className={`gleit-teil flex h-12 flex-col items-center justify-center rounded ${t === heute ? "[--marke-ruhe:var(--color-tinte)]" : ""}`}
           >
             <span className="text-xs leading-4">{NAMEN[i]}</span>
             <span className="zahlen font-semibold leading-5">{Number(t.slice(8))}</span>
           </Link>
         ))}
-      </div>
+      </Gleiter>
+      <WeicherWechsel wert={tag} />
       <Link href={ziel(plusTage(tag, 7))} aria-label="Woche vor" className={pfeil}>
         <Rechts />
       </Link>

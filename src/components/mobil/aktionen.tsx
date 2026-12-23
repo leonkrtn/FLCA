@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useAusklang } from "@/components/bewegung";
 import { Mehr } from "@/components/icons";
 import { useOrt } from "@/components/ort-link";
 
@@ -18,6 +19,7 @@ import { useOrt } from "@/components/ort-link";
 export function Aktionen({ children, mehr }: { children?: React.ReactNode; mehr?: React.ReactNode }) {
   const { app } = useOrt();
   const [offen, setOffen] = useState(false);
+  const { da, geht } = useAusklang(offen);
   const id = useId();
   const knopf = useRef<HTMLButtonElement>(null);
   const blatt = useRef<HTMLDivElement>(null);
@@ -52,7 +54,7 @@ export function Aktionen({ children, mehr }: { children?: React.ReactNode; mehr?
   const nachWahl = (e: React.MouseEvent) => {
     if (e.target instanceof Element && e.target.closest("a:not([target='_blank'])")) setOffen(false);
   };
-  const fenster = { ref: blatt, id, role: "dialog", "aria-label": "Weitere Aktionen", tabIndex: -1, onClick: nachWahl } as const;
+  const fenster = { ref: blatt, id, role: "dialog", "aria-label": "Weitere Aktionen", tabIndex: -1, onClick: nachWahl, inert: geht } as const;
   const ausloeser = mehr ? (
     <button
       ref={knopf}
@@ -74,9 +76,9 @@ export function Aktionen({ children, mehr }: { children?: React.ReactNode; mehr?
       <div className="relative flex shrink-0 gap-2">
         {children ? <div className="gleich">{children}</div> : null}
         {ausloeser}
-        {offen ? (
+        {da ? (
           // „hell“ dreht die Farben des schwarzen Kopfs für die weiße Liste zurück
-          <div {...fenster} className="hell hochfahren absolute right-0 top-full z-40 mt-2 w-64 overflow-hidden rounded-lg bg-weiss text-tinte shadow-xl outline-none">
+          <div {...fenster} className={`hell aufklappen ${geht ? "geht" : ""} absolute right-0 top-full z-40 mt-2 w-64 overflow-hidden rounded-lg bg-weiss text-tinte shadow-xl outline-none`}>
             <div className="aktionsblatt">{mehr}</div>
           </div>
         ) : null}
@@ -87,12 +89,12 @@ export function Aktionen({ children, mehr }: { children?: React.ReactNode; mehr?
     <div className={children ? "aktionszeile" : "flex"}>
       {children}
       {ausloeser}
-      {offen ? createPortal(
+      {da ? createPortal(
         // Kein <dialog>: Der PDF-Anzeiger (z-60) muss sich darüberlegen können, über ein natives Fenster käme er nicht.
         // Ganz außen eingehängt, weil „•••“ auch im klebenden schwarzen Kopf stehen kann (eigene Ebene, helle Schrift).
-        <div className="fixed inset-0 z-50">
-          <div aria-hidden className="abdunkeln absolute inset-0 bg-black/45" onClick={() => setOffen(false)} />
-          <div {...fenster} aria-modal className="hochfahren absolute inset-x-0 bottom-0 mx-auto max-h-[85dvh] max-w-xl overflow-y-auto overscroll-contain rounded-t-xl bg-weiss pb-[env(safe-area-inset-bottom)] text-tinte shadow-xl outline-none">
+        <div className={`fixed inset-0 z-50 ${geht ? "geht" : ""}`}>
+          <div aria-hidden className={`abdunkeln ${geht ? "geht" : ""} absolute inset-0 bg-black/45`} onClick={() => setOffen(false)} />
+          <div {...fenster} aria-modal className={`blatt-auf ${geht ? "geht" : ""} absolute inset-x-0 bottom-0 mx-auto max-h-[85dvh] max-w-xl overflow-y-auto overscroll-contain rounded-t-xl bg-weiss pb-[env(safe-area-inset-bottom)] text-tinte shadow-xl outline-none`}>
             <div className="aktionsblatt">{mehr}</div>
             <button type="button" onClick={() => setOffen(false)} className="flex h-14 w-full items-center justify-center bg-boden font-semibold text-grau active:bg-linie">
               Schließen

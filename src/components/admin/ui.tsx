@@ -1,3 +1,4 @@
+import { Gleiter, WeicherWechsel } from "@/components/bewegung";
 import { AuswahlFeld } from "@/components/auswahl-feld";
 import { Rechts } from "@/components/icons";
 import Link from "@/components/ort-link";
@@ -120,9 +121,9 @@ const REITER_AM_HANDY = 3;
 export function Reiter({ eintraege, aktiv, rechts }: { eintraege: { href: string; text: string; anzahl?: number }[]; aktiv: string; rechts?: React.ReactNode }) {
   const viele = eintraege.length > REITER_AM_HANDY;
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-2 md:gap-4">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-2 md:gap-4 lg:min-h-(--knopf-h)">
       <ReiterWahl eintraege={eintraege} aktiv={aktiv} label="Ansicht" className={viele ? "md:hidden" : "hidden"} />
-      <nav className={`gap-1 rounded bg-weiss p-1 max-md:w-full ${viele ? "hidden md:flex" : "grid auto-cols-fr grid-flow-col md:flex"}`} aria-label="Ansicht">
+      <Gleiter className={`gap-1 rounded bg-weiss p-1 max-lg:w-full max-lg:[&>a]:flex-1 ${viele ? "hidden md:flex" : "grid auto-cols-fr grid-flow-col md:flex"}`} aria-label="Ansicht">
         {eintraege.map((e) => {
           const ist = e.href === aktiv;
           return (
@@ -130,15 +131,16 @@ export function Reiter({ eintraege, aktiv, rechts }: { eintraege: { href: string
               key={e.href}
               href={e.href}
               aria-current={ist ? "page" : undefined}
-              className={`flex h-9 min-w-0 items-center justify-center gap-2 whitespace-nowrap rounded-sm px-3 text-sm font-semibold md:px-4 ${ist ? "bg-tinte text-weiss" : "text-grau hover:text-tinte"}`}
+              className="gleit-teil flex h-9 min-w-0 items-center justify-center gap-2 whitespace-nowrap rounded-sm px-3 text-sm font-semibold md:px-4"
             >
               <span className="truncate">{e.text}</span>
               {e.anzahl ? <span className="zahlen font-normal opacity-70">{e.anzahl}</span> : null}
             </Link>
           );
         })}
-      </nav>
-      {rechts ? <div className="min-w-0 max-md:w-full max-md:[&_.knopf]:w-full md:ml-auto">{rechts}</div> : null}
+      </Gleiter>
+      <WeicherWechsel wert={aktiv} />
+      {rechts ? <div className="min-w-0 max-lg:w-full max-md:[&_.knopf]:w-full lg:ml-auto">{rechts}</div> : null}
     </div>
   );
 }
@@ -153,17 +155,18 @@ export function Seitenleiste({ eintraege, aktiv, label }: { eintraege: { href: s
   return (
     <>
       <ReiterWahl eintraege={eintraege} aktiv={eintraege.find((e) => e.schluessel === aktiv)?.href ?? ""} label={label} className="mb-6 xl:hidden" />
-      <nav aria-label={label} className="hidden xl:sticky xl:top-[calc(var(--kopf)+1.5rem)] xl:grid xl:gap-0.5 xl:self-start">
+      <Gleiter aria-label={label} className="gleiter-hell hidden xl:sticky xl:top-[calc(var(--kopf)+1.5rem)] xl:grid xl:gap-0.5 xl:self-start">
         {eintraege.map((e) => {
           const ist = e.schluessel === aktiv;
           return (
-            <Link key={e.schluessel} href={e.href} aria-current={ist ? "page" : undefined} className={`${SEITENLEISTE_ZEILE} ${ist ? "bg-weiss text-tinte" : "text-grau hover:text-tinte"}`}>
+            <Link key={e.schluessel} href={e.href} aria-current={ist ? "page" : undefined} className={`gleit-teil ${SEITENLEISTE_ZEILE}`}>
               {e.text}
               <Zaehler anzahl={e.anzahl} rot />
             </Link>
           );
         })}
-      </nav>
+        <WeicherWechsel wert={aktiv} />
+      </Gleiter>
     </>
   );
 }
@@ -187,7 +190,7 @@ export function GruppenLeiste({
   className?: string;
 }) {
   return (
-    <nav aria-label={label} className={`xl:sticky xl:top-[calc(var(--kopf)+1.5rem)] xl:self-start ${className}`}>
+    <Gleiter aria-label={label} className={`gleiter-hell gleiter-xl xl:sticky xl:top-[calc(var(--kopf)+1.5rem)] xl:self-start ${className}`}>
       {gruppen.map((g) => (
         <div key={g.titel} className="mb-6 xl:mb-4">
           <p className="mb-2 flex h-6 items-center px-1 font-semibold xl:mb-1 xl:px-3 xl:text-sm xl:font-normal xl:text-grau">{g.titel}</p>
@@ -199,7 +202,7 @@ export function GruppenLeiste({
                   <Link
                     href={e.href}
                     aria-current={ist ? "page" : undefined}
-                    className={`flex min-h-14 items-center justify-between gap-2 px-4 py-2 font-semibold xl:h-8 xl:min-h-0 xl:rounded-sm xl:px-3 xl:py-0 xl:text-[0.9375rem] ${ist ? "xl:bg-weiss xl:text-tinte" : "xl:text-grau xl:hover:text-tinte"}`}
+                    className="gleit-teil flex min-h-14 items-center justify-between gap-2 px-4 py-2 font-semibold xl:h-8 xl:min-h-0 xl:rounded-sm xl:px-3 xl:py-0 xl:text-[0.9375rem]"
                   >
                     <span className="min-w-0">
                       <span className="block truncate">{e.text}</span>
@@ -219,7 +222,8 @@ export function GruppenLeiste({
           </ul>
         </div>
       ))}
-    </nav>
+      <WeicherWechsel wert={aktiv} />
+    </Gleiter>
   );
 }
 
@@ -330,24 +334,24 @@ export function Angaben({ zeilen }: { zeilen: ([string, React.ReactNode] | null)
  * (globals.css), der erste Link öffnet die ganze Zeile. Dort fehlt der Tabellenkopf; was ohne ihn unklar wäre, bekommt
  * mit `vor` ein Wort davor.
  */
-export function Tabelle({ kopf, liste, children }: { kopf: (string | { text: string; zahl?: boolean; vor?: string; klasse?: string })[]; liste?: boolean; children: React.ReactNode }) {
+export function Tabelle({ kopf, liste, breiten, children }: { kopf: (string | { text: string; zahl?: boolean; vor?: string; klasse?: string })[]; liste?: boolean; /** Anteil je Spalte: Die Spalten stehen fest, statt je Reiter und Inhalt zu wandern; Zuviel wird gekürzt */ breiten?: number[]; children: React.ReactNode }) {
   const vor = Object.fromEntries(kopf.flatMap((k, i) => (typeof k === "object" && k.vor ? [[`--vor-${i + 1}`, `"${k.vor} "`]] : []))) as React.CSSProperties;
   return (
     <div className={`tabelle -mx-4 quer-scrollen md:-mx-5 ${liste ? "zeilenliste" : ""}`} style={liste ? vor : undefined}>
-      <table className="w-full min-w-[640px] border-collapse text-[0.9375rem]">
+      <table className={`w-full min-w-[640px] border-collapse text-[0.9375rem] ${breiten ? "tabelle-fest" : ""}`}>
         <thead>
-          <tr className="h-12 border-b border-linie text-left text-sm text-grau">
-            {kopf.map((k) => {
+          <tr className="h-12 whitespace-nowrap border-b border-linie text-left text-sm text-grau">
+            {kopf.map((k, i) => {
               const t = typeof k === "string" ? { text: k } : k;
               return (
-                <th key={t.text} className={`px-3 font-medium first:pl-4 last:pr-4 md:first:pl-5 md:last:pr-5 ${t.zahl ? "text-right" : ""} ${t.klasse ?? ""}`}>
+                <th key={t.text} style={breiten ? { width: `${breiten[i]}%` } : undefined} className={`px-3 font-medium first:pl-4 last:pr-4 md:first:pl-5 md:last:pr-5 ${t.zahl ? "text-right" : ""} ${t.klasse ?? ""}`}>
                   {t.text}
                 </th>
               );
             })}
           </tr>
         </thead>
-        <tbody className="[&_td.zahl]:text-right [&_td.zahl]:tabular-nums [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_td]:h-13 [&_td]:border-b [&_td]:border-linie [&_td]:px-3 [&_td]:py-1.5 [&_tr:last-child_td]:border-b-0 md:[&_td:first-child]:pl-5 md:[&_td:last-child]:pr-5">
+        <tbody className="[&_td.zahl]:text-right [&_td.zahl]:tabular-nums [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_td]:h-14 [&_td]:border-b [&_td]:border-linie [&_td]:px-3 [&_td]:py-1 [&_tr:last-child_td]:border-b-0 md:[&_td:first-child]:pl-5 md:[&_td:last-child]:pr-5">
           {children}
         </tbody>
       </table>

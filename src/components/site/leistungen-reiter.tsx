@@ -1,5 +1,6 @@
 "use client";
 
+import { Gleiter } from "@/components/bewegung";
 import { useSyncExternalStore } from "react";
 
 /**
@@ -36,7 +37,7 @@ export function LeistungenReiter({ bereiche }: { bereiche: { schluessel: string;
 
   return (
     <>
-      <div role="tablist" aria-label="Bereiche" className="mt-10 grid auto-cols-fr grid-flow-col gap-1 quer-scrollen rounded-lg bg-flaeche p-1 [scrollbar-width:none] md:w-fit">
+      <Gleiter als="div" role="tablist" aria-label="Bereiche" className="gleiter-rot mt-10 grid auto-cols-fr grid-flow-col gap-1 quer-scrollen rounded-lg bg-flaeche p-1 [scrollbar-width:none] md:w-fit">
         {bereiche.map((b) => (
           <button
             key={b.schluessel}
@@ -46,14 +47,14 @@ export function LeistungenReiter({ bereiche }: { bereiche: { schluessel: string;
             aria-selected={b.schluessel === aktiv}
             aria-controls={`tafel-${b.schluessel}`}
             onClick={() => waehlen(b.schluessel)}
-            className="min-h-11 whitespace-nowrap rounded-md px-2 text-xs font-semibold uppercase tracking-[0.08em] text-grau transition-colors [-webkit-tap-highlight-color:transparent] aria-selected:bg-rot aria-selected:text-auf-rot max-[380px]:px-1 max-[380px]:text-[11px] max-[380px]:tracking-[0.04em] sm:text-[13px] sm:tracking-[0.12em] md:px-6"
+            className="gleit-teil min-h-11 whitespace-nowrap rounded-md px-2 text-xs font-semibold uppercase tracking-[0.08em] [-webkit-tap-highlight-color:transparent] max-[380px]:px-1 max-[380px]:text-[11px] max-[380px]:tracking-[0.04em] sm:text-[13px] sm:tracking-[0.12em] md:px-6"
           >
             {b.kurz}
           </button>
         ))}
-      </div>
+      </Gleiter>
       {bereiche.map((b) => (
-        <div key={b.schluessel} role="tabpanel" id={`tafel-${b.schluessel}`} aria-labelledby={`reiter-${b.schluessel}`} hidden={b.schluessel !== aktiv}>
+        <div key={b.schluessel} role="tabpanel" id={`tafel-${b.schluessel}`} aria-labelledby={`reiter-${b.schluessel}`} hidden={b.schluessel !== aktiv} className="weich-ein">
           {b.inhalt}
         </div>
       ))}

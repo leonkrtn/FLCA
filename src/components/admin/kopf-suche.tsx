@@ -102,8 +102,9 @@ export function KopfSuche({ seiten }: { seiten: SuchSeite[] }) {
   );
 
   return (
-    <div className="relative w-full max-w-md">
-      <Suchen className="pointer-events-none absolute left-3 top-3 size-5 text-grau" />
+    // Neben dem Menüknopf (bis lg) füllt die Suche die Zeile, damit sie rechts mit den Knöpfen und dem Inhalt darunter endet
+    <div className="relative min-w-0 flex-1 lg:max-w-md">
+      <Suchen className="pointer-events-none absolute left-3 top-[calc(50%-0.625rem)] size-5 text-grau" />
       <input
         ref={feld}
         type="search"
@@ -141,10 +142,10 @@ export function KopfSuche({ seiten }: { seiten: SuchSeite[] }) {
         aria-controls={listeId}
         aria-expanded={zeigen}
         aria-activedescendant={zeigen && eintraege.length ? `${listeId}-${gewaehlt}` : undefined}
-        className="h-11 w-full rounded bg-boden pl-11 pr-3 text-[0.9375rem] placeholder:text-grau focus:outline-2 focus:outline-offset-0 focus:outline-grau"
+        className="block h-(--knopf-h) w-full rounded bg-boden pl-11 pr-3 text-[0.9375rem] placeholder:text-grau focus:outline-2 focus:outline-offset-0 focus:outline-grau"
       />
       {zeigen ? (
-        <div className="hell absolute left-0 top-full z-40 mt-2 w-[min(36rem,calc(100vw-2rem))] overflow-hidden rounded-lg bg-weiss shadow-xl">
+        <div className="hell aufklappen absolute inset-x-0 top-full z-40 mt-2 lg:right-auto lg:w-[36rem] overflow-hidden rounded-lg bg-weiss shadow-xl">
           {eintraege.length ? (
             <ul id={listeId} role="listbox" aria-label="Treffer" aria-busy={laedt} className="max-h-[70vh] overflow-y-auto py-1.5">
               {gruppen.map((g, i) => (

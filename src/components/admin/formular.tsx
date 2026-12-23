@@ -296,9 +296,38 @@ export function Senden({
  */
 export function Ausblenden({ children, className = "", als: Tag = "div" }: { children: React.ReactNode; className?: string; als?: "div" | "li" | "tr" }) {
   const [weg, setWeg] = useOptimistic(false);
+  // Erst verblassen und zusammenschieben, dann weg: Die Liste darunter rückt nach, statt zu springen
+  const [fertig, setFertig] = useState(false);
+  if (!weg && fertig) setFertig(false);
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!weg || !el) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const sofort = setTimeout(() => setFertig(true));
+      return () => clearTimeout(sofort);
+    }
+    const abstand = parseFloat(getComputedStyle(el.parentElement ?? el).rowGap) || 0;
+    el.style.overflow = "hidden";
+    const lauf = el.animate(
+      [
+        { height: `${el.offsetHeight}px`, opacity: 1 },
+        { opacity: 0, offset: 0.6 },
+        { height: "0px", minHeight: "0px", paddingBlock: "0px", marginBottom: `${-abstand}px`, opacity: 0 },
+      ],
+      { duration: 300, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" },
+    );
+    lauf.onfinish = () => setFertig(true);
+    return () => {
+      lauf.onfinish = null;
+      lauf.cancel();
+      el.style.overflow = "";
+    };
+  }, [weg]);
+  const versteckt = weg && fertig;
   return (
     <AusblendenKontext value={() => setWeg(true)}>
-      <Tag hidden={weg} className={`${className} ${weg ? "hidden" : ""}`}>
+      <Tag ref={ref as React.RefObject<never>} inert={weg} hidden={versteckt} className={`${className} ${versteckt ? "hidden" : ""}`}>
         {children}
       </Tag>
     </AusblendenKontext>

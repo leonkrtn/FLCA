@@ -38,17 +38,18 @@ export default async function KundenListe({ searchParams }: { searchParams: Prom
       <Suchfeld wert={q} text="Name, Telefon, E-Mail oder Kennzeichen" className="mb-4" />
       {kunden.length ? (
         <div className="kasten karte bg-weiss p-4 md:p-5">
-          <Tabelle liste kopf={["Name", "Fahrzeuge", "Telefon", "Ort", { text: "Seit", vor: "seit" }, { text: "Nr.", zahl: true, vor: "Nr." }]}>
+          <Tabelle liste breiten={[27, 20, 17, 15, 11, 10]} kopf={["Name", "Fahrzeuge", "Telefon", "Ort", { text: "Seit", vor: "seit", klasse: "max-lg:hidden" }, { text: "Nr.", zahl: true, vor: "Nr." }]}>
             {kunden.map((k) => (
               <tr key={k.id} className="hover:bg-papier">
-                <td>
+                {/* Einzeilig, sonst sind die Zeilen je nach Name und Firma verschieden hoch */}
+                <td className="max-w-64 truncate app:max-w-none">
                   <Link href={`/admin/kunden/${k.id}`} className="font-semibold hover:underline">{k.name}</Link>
-                  {k.firma ? <span className="block text-grau">{k.firma}</span> : null}
+                  {k.firma ? <span className="text-grau app:block"><span className="app:hidden"> · </span>{k.firma}</span> : null}
                 </td>
-                <td className="zahlen">{k.fahrzeuge.map((f) => f.kennzeichen).join(", ")}</td>
-                <td>{k.telefon}</td>
-                <td>{k.ort}</td>
-                <td className="zahlen whitespace-nowrap app:hidden">{datum(k.erstellt_am)}</td>
+                <td className="zahlen max-w-48 truncate app:max-w-none">{k.fahrzeuge.map((f) => f.kennzeichen).join(", ")}</td>
+                <td className="whitespace-nowrap">{k.telefon}</td>
+                <td className="max-w-40 truncate app:max-w-none">{k.ort}</td>
+                <td className="zahlen whitespace-nowrap max-lg:hidden app:hidden">{datum(k.erstellt_am)}</td>
                 <td className="zahl">{k.nummer}</td>
               </tr>
             ))}

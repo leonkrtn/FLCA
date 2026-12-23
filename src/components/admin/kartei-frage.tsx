@@ -32,8 +32,8 @@ function KarteiDialog({ name, was, antworten }: { name: string; was: string; ant
     return () => document.removeEventListener("keydown", taste);
   }, [antworten]);
   return (
-    <div className="fixed inset-0 z-50 grid place-items-end bg-tinte/40 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:place-items-center" onClick={() => antworten(null)}>
-      <div role="dialog" aria-modal="true" aria-labelledby="kartei-frage" className="w-full max-w-sm rounded-lg bg-flaeche p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+    <div className="abdunkeln fixed inset-0 z-50 grid place-items-end bg-tinte/40 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:place-items-center" onClick={() => antworten(null)}>
+      <div role="dialog" aria-modal="true" aria-labelledby="kartei-frage" className="hochfahren w-full max-w-sm rounded-lg bg-flaeche p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <h2 id="kartei-frage" className="text-lg font-semibold">Als Kunde übernehmen?</h2>
         <p className="mt-1 text-grau">„{name}“ ist noch nicht aus der Kundenkartei gewählt. Soll die Person als Kunde gespeichert werden?</p>
         <div className="mt-4 grid gap-2">

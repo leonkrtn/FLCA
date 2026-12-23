@@ -1,5 +1,6 @@
 "use client";
 
+import { Gleiter } from "@/components/bewegung";
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
@@ -217,19 +218,19 @@ function Rahmen({
       <header className="kopf-dunkel flex flex-col gap-8 px-8 py-8 lg:sticky lg:top-0 lg:h-dvh lg:px-12 lg:py-12">
         <div className="flex items-center justify-between gap-6 lg:flex-col lg:items-start">
           <Logo className="h-16 w-auto lg:h-20" titel={firma} />
-          <div role="group" aria-label="Sprache / Language" className="grid grid-cols-2 gap-1 rounded bg-boden p-1">
+          <Gleiter als="div" role="group" aria-label="Sprache / Language" className="grid grid-cols-2 gap-1 rounded bg-boden p-1">
             {SPRACHEN.map((s) => (
               <button
                 key={s}
                 type="button"
                 onClick={() => setSprache(s)}
                 aria-pressed={sprache === s}
-                className={`h-11 w-24 rounded-sm text-base font-semibold ${sprache === s ? "bg-tinte text-graphit" : "text-grau hover:text-tinte"}`}
+                className="gleit-teil h-11 w-24 rounded-sm text-base font-semibold"
               >
                 {SPRACH_NAMEN[s]}
               </button>
             ))}
-          </div>
+          </Gleiter>
         </div>
         <div className="lg:mt-auto">
           <h1 className="schmal text-balance break-words text-4xl xl:text-5xl">{titel}</h1>
@@ -650,8 +651,8 @@ function Rechtstext({ titel, html, schliessen, t }: { titel: string; html: strin
     return () => window.removeEventListener("keydown", taste);
   }, []);
   return (
-    <div role="dialog" aria-modal="true" aria-label={titel} className="fixed inset-0 z-50 grid place-items-center bg-black/45 p-6">
-      <div className="flex max-h-[85dvh] w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-flaeche">
+    <div role="dialog" aria-modal="true" aria-label={titel} className="abdunkeln fixed inset-0 z-50 grid place-items-center bg-black/45 p-6">
+      <div className="hochfahren flex max-h-[85dvh] w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-flaeche">
         <div className="flex items-center justify-between gap-4 border-b border-linie px-6 py-4">
           <h2 className="text-xl font-semibold">{titel}</h2>
           <button ref={knopf} type="button" onClick={schliessen} className="knopf knopf-dunkel">

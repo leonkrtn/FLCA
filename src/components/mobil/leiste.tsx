@@ -3,6 +3,7 @@
 import Link from "@/components/ort-link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { useAusklang } from "@/components/bewegung";
 import { Kreuz } from "@/components/icons";
 import { useZielPfad } from "@/lib/hooks/ziel-pfad";
 
@@ -27,12 +28,13 @@ export function TabLeiste({ tabs }: { tabs: Tab[] }) {
   const [offenAuf, setOffenAuf] = useState<string | null>(null);
   const offen = offenAuf === echterPfad;
   const setOffen = (o: boolean) => setOffenAuf(o ? echterPfad : null);
+  const { da, geht } = useAusklang(offen);
   const istAktiv = (t: Tab) => [t.href, ...(t.auch ?? [])].some((h) => h === pfad || (h.split("/").length > 2 && pfad.startsWith(`${h}/`)));
   return (
     <>
-      {offen ? (
+      {da ? (
         // Abdunklung unter der Leiste: Tippen daneben schließt, das „+“ (jetzt ×) bleibt bedienbar.
-        <div aria-hidden className="abdunkeln fixed inset-0 z-30 bg-black/45" onClick={() => setOffen(false)} />
+        <div aria-hidden className={`abdunkeln ${geht ? "geht" : ""} fixed inset-0 z-30 bg-black/45`} onClick={() => setOffen(false)} />
       ) : null}
       <nav
         aria-label="Bereiche"
@@ -53,7 +55,7 @@ export function TabLeiste({ tabs }: { tabs: Tab[] }) {
                 // Ab hier zählt der Weg für „← zurück“ neu (`VerlaufMerken`)
                 data-tab=""
                 aria-current={aktiv ? "page" : undefined}
-                className={`relative flex flex-col items-center justify-center gap-1 text-[11px] font-semibold leading-4 ${aktiv ? "text-rot" : ""}`}
+                className={`relative flex flex-col items-center justify-center gap-1 text-[11px] font-semibold leading-4 transition-colors ${aktiv ? "text-rot" : ""}`}
               >
                 {t.icon}
                 <span className="max-w-full truncate">{t.text}</span>
@@ -84,6 +86,7 @@ function MenueTab({
   onWahl: (href: string, ev: React.MouseEvent) => void;
 }) {
   const id = useId();
+  const { da, geht } = useAusklang(offen);
   const liste = useRef<HTMLUListElement>(null);
   const knopf = useRef<HTMLButtonElement>(null);
 
@@ -104,12 +107,13 @@ function MenueTab({
 
   return (
     <div className="relative flex">
-      {offen ? (
+      {da ? (
         <ul
+          inert={geht}
           id={id}
           ref={liste}
           aria-label={tab.text}
-          className="hochfahren liste absolute bottom-full right-1 mb-3 w-56 text-tinte shadow-xl"
+          className={`hochfahren ${geht ? "geht" : ""} liste absolute bottom-full right-1 mb-3 w-56 text-tinte shadow-xl`}
         >
           {tab.menue!.map((m) => (
             <li key={m.href}>
@@ -136,7 +140,7 @@ function MenueTab({
         aria-label={offen ? "Schließen" : "Neu anlegen"}
         className="relative flex w-full items-center justify-center"
       >
-        <span className={`flex size-12 items-center justify-center rounded-full bg-rot text-hell transition-transform duration-150 ${offen ? "rotate-90" : ""}`}>
+        <span className={`flex size-12 items-center justify-center rounded-full bg-rot text-hell transition-transform duration-(--dauer) ease-(--ease-feder) ${offen ? "rotate-90" : ""}`}>
           {offen ? <Kreuz className="size-5" /> : tab.icon}
         </span>
       </button>

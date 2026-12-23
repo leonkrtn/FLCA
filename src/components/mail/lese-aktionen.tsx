@@ -166,7 +166,7 @@ export function LeseAktionen({
       </IconLink>
       </div>
       {erinnernOffen ? (
-        <div className="absolute left-0 top-full z-20 mt-1 grid w-64 gap-1 rounded bg-flaeche p-2 text-sm shadow-xl ring-1 ring-black/10">
+        <div className="aufklappen absolute left-0 top-full z-20 mt-1 grid w-64 gap-1 rounded bg-flaeche p-2 text-sm shadow-xl ring-1 ring-black/10">
           <button type="button" className="rounded-sm px-2 py-2 text-left hover:bg-boden" onClick={() => erinnern(new Date(Date.now() + 3 * 3600_000))}>In 3 Stunden</button>
           <button type="button" className="rounded-sm px-2 py-2 text-left hover:bg-boden" onClick={() => erinnern(morgen8())}>Morgen, 8 Uhr</button>
           <button type="button" className="rounded-sm px-2 py-2 text-left hover:bg-boden" onClick={() => erinnern(montag8())}>Nächste Woche, Montag 8 Uhr</button>

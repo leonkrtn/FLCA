@@ -109,7 +109,7 @@ export function EinstellungenSuche({ verzeichnis, bereich, feld }: { verzeichnis
         className="feld"
       />
       {zeigen ? (
-        <div className="absolute inset-x-0 top-full z-30 mt-1 rounded-lg border border-linie bg-weiss shadow-lg">
+        <div className="aufklappen absolute inset-x-0 top-full z-30 mt-1 rounded-lg border border-linie bg-weiss shadow-lg">
           {treffer.length ? (
             <ul id={listeId} role="listbox" aria-label="Gefundene Einstellungen" className="max-h-[60vh] divide-y divide-linie overflow-y-auto">
               {treffer.map((t, i) => (

@@ -1,3 +1,4 @@
+import { WeichKlappen } from "@/components/bewegung";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { ENV } from "@/lib/env";
@@ -49,7 +50,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="de" className={`${barlow.variable} ${barlowCondensed.variable}`}>
-      <body className="min-h-dvh">{children}</body>
+      <body className="min-h-dvh">
+        {children}
+        <WeichKlappen />
+      </body>
     </html>
   );
 }

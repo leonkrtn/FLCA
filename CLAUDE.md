@@ -81,12 +81,23 @@ npm run dev | build | lint | typecheck | test
 
 Gewünscht vom Betreiber, gilt für jede neue Seite in `/admin`, `/app`, `/team`, `/konto`, im Kundenbildschirm und Login:
 
-- **Kopf:** schwarz, flach, nur Titel (`Kopf`, `MobilKopf`), nie eine Zeile in dünner Schrift darunter. Es gibt genau zwei Höhen: eine Leiste (`--kopfleiste-h`) oder Leiste plus `band` (`--kopfband-h`). Beim Scrollen bleibt nur die Leiste stehen. Am Rechner steht links das schwarze Menü (bis `lg` als Schublade), der helle Inhalt beginnt mit einer Rundung (`.bogen`). Suche, Titel und Inhalt beginnen immer an derselben Kante (`--inhalt-b`, `--suche-rand`), auch auf sehr breiten Bildschirmen.
+- **Kopf:** schwarz, flach, nur Titel (`Kopf`, `MobilKopf`), nie eine Zeile in dünner Schrift darunter. Es gibt genau zwei Höhen: eine Leiste (`--kopfleiste-h`) oder Leiste plus `band` (`--kopfband-h`). Beim Scrollen bleibt nur die Leiste stehen. Am Rechner steht links das schwarze Menü (bis `lg` als Schublade), der helle Inhalt beginnt mit einer Rundung (`.bogen`). Suche, Titel und Inhalt beginnen immer an derselben Kante (`--inhalt-b`, `--suche-rand`), auch auf sehr breiten Bildschirmen; unter `lg` füllen Suche, Suchfelder und Reiter die Zeile und enden rechts mit dem Inhalt.
 - **Raster:** Maße nur aus den Variablen in globals.css (`--knopf-h`, `--knopf-klein-h`, `--rand` …), nie eigene. Was zu einer Gruppe gehört, ist gleich breit und gleich hoch, auch wenn in einem weniger steht: Zeilen in `.liste`/`.gleich-hoch`, Zahlen in `Kacheln`, Knöpfe in `.knopfreihe`, `.gleich` (Rand einer Zeile, Kopf) oder `.aktionszeile`. Ausnahmen (aufgeklapptes, Formularzeilen) tragen `.ungleich`. In der App haben alle Seiten dieselbe Breite.
 - **Knöpfe nach Aufgabe, überall dieselben:** `knopf-rot` die eine Handlung der Seite, `knopf-dunkel` Speichern in einem Abschnitt (in `.hauptsache` rot), `knopf-rahmen` alles andere, `knopf-gefahr` Löschen und Absagen (nur rote Schrift). `Senden art` kennt dieselben Namen. Neben einer Überschrift steht ein schlichter Link.
 - **Rot** nur für den Hauptknopf, heute, Zähler und Überfälliges. Stände als `Marke` mit `ton`, Hinweise als `Hinweis` (`.hinweis`).
 - **Bausteine statt eigener Klassen:** `Abschnitt`, `Kasten`, `Tabelle`, `Kacheln`, `Angaben`, `Reiter`, `Marke`, `Menge` (`src/components/admin/ui.tsx`), `Suchfeld`, `Kurzliste`, in den Apps `Inhalt`, `Gruppe`, `Zeile`, `Vorgang` (`src/components/mobil/teile.tsx`), `Klappe`, `TageBand`. Pfeil am Zeilenende nur, wenn die Zeile wohin führt.
+- **Listen einer Familie:** Tabellenzeilen sind überall 56 px hoch, mit einer oder zwei Zeilen Text. Listen mit Reitern bekommen `breiten` (`Tabelle`, feste Spalten, Zuviel wird gekürzt): Beim Umschalten wandern weder Höhe noch Spalten.
 - **Inhalt:** Oben steht, was man auf der Seite tut, Seltenes zugeklappt oder hinter „•••“.
+
+### Bewegung
+
+Gewünscht vom Betreiber, gilt überall, auch für neue Seiten und die Website: **Nichts springt, alles gleitet**, mit natürlichem Verlauf, nie linear.
+
+- **Kurven und Dauer** nur aus globals.css: `--ease-ruhig` (Normalfall, läuft weich aus), `--ease-feder` (federt einen Hauch nach: Marken, Knöpfe, Menüs), `--ease-weg` (verschwindet); `--dauer-kurz` Farbe und Schließen, `--dauer` Normalfall, `--dauer-lang` Blätter und Schublade. Nie `linear`, `ease` oder eigene Zahlen.
+- **Umschalter, Reiter, Menüs, Tage:** `Gleiter` (`src/components/bewegung.tsx`), Einträge mit `gleit-teil` und `aria-current`/`aria-checked`/`aria-selected`/`aria-pressed`. Die Marke gleitet schon beim Tippen (Feder in `src/lib/bewegung/feder.ts`, getestet). Nie die Hintergrundfarbe am gewählten Eintrag wechseln.
+- **Inhalt nach dem Umschalten:** `<WeicherWechsel wert>` im Umschalter; beim Öffnen einer Seite blendet alles nach `.kopf-seite` von selbst ein.
+- **Auf und zu:** `<details>` bewegt `WeichKlappen` im Grundlayout; Menüs und Fenster bekommen `hochfahren`, `aufklappen`, `blatt-auf` oder `schublade-auf` und schließen über `useAusklang` mit `geht`; Listeneinträge verschwinden über `Ausblenden`.
+- „Bewegung reduzieren“ im Gerät schaltet alles ab. Bewegt werden nur Lage, Größe und Deckkraft, und nie wartet eine Eingabe auf eine Bewegung.
 
 ### Website
 

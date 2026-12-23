@@ -1,3 +1,4 @@
+import { Gleiter, WeicherWechsel } from "@/components/bewegung";
 import { Rechts } from "@/components/icons";
 import Link from "@/components/ort-link";
 import { euro } from "@/lib/format";
@@ -28,7 +29,7 @@ export function MobilKopf({ titel, zurueck, aktion, band }: { titel: string; zur
         </div>
       </header>
       {/* -mt-px: Auf manchen Displays bliebe sonst zwischen beiden Teilen eine haarfeine helle Linie */}
-      <div className="kopf-dunkel voll-breit relative -mt-px">
+      <div className="kopf-dunkel kopf-seite voll-breit relative -mt-px">
         {band ? <div className="kopfband flex items-start gap-2 empty:hidden">{band}</div> : null}
         {/* Runde Ecken nach unten als schmaler Streifen, damit der Kopf flach bleibt; 1 px überlappend, sonst dieselbe helle Linie */}
         <div aria-hidden className="absolute inset-x-0 top-[calc(100%-1px)] h-[calc(0.75rem+1px)] rounded-b-md bg-graphit" />
@@ -137,18 +138,19 @@ export function Karte({ children, href, className = "" }: { children: React.Reac
 /** Umschalter zwischen verwandten Listen (Rechnungen und Kostenvoranschläge), steht im Band des Kopfs. */
 export function MobilReiter({ eintraege, aktiv }: { eintraege: { href: string; text: string; anzahl?: number }[]; aktiv: string }) {
   return (
-    <nav aria-label="Ansicht" className="grid w-full gap-1 rounded bg-(--still) p-1" style={{ gridTemplateColumns: `repeat(${eintraege.length}, minmax(0, 1fr))` }}>
+    <Gleiter aria-label="Ansicht" className="grid w-full gap-1 rounded bg-(--still) p-1" style={{ gridTemplateColumns: `repeat(${eintraege.length}, minmax(0, 1fr))` }}>
       {eintraege.map((e) => (
         <Link
           key={e.href}
           href={e.href}
           aria-current={e.href === aktiv ? "page" : undefined}
-          className={`flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-sm px-2 text-sm font-semibold max-[22.4rem]:px-0 max-[22.4rem]:text-xs ${e.href === aktiv ? "bg-tinte text-boden" : "text-grau"}`}
+          className="gleit-teil flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-sm px-2 text-sm font-semibold max-[22.4rem]:px-0 max-[22.4rem]:text-xs"
         >
           <span className="truncate">{e.text}</span>
           {e.anzahl ? <span className="zahlen font-normal opacity-70">{e.anzahl}</span> : null}
         </Link>
       ))}
-    </nav>
+      <WeicherWechsel wert={aktiv} />
+    </Gleiter>
   );
 }
