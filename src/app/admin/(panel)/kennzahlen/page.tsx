@@ -1,5 +1,6 @@
+import { Blaettern } from "@/components/admin/blaettern";
 import Link from "@/components/ort-link";
-import { Abschnitt, Kopf, Tabelle } from "@/components/admin/ui";
+import { Abschnitt, Kacheln, Kopf, Tabelle } from "@/components/admin/ui";
 import { benutzerMitRecht } from "@/lib/auth";
 import { einstellungen } from "@/lib/einstellungen";
 import { euro, monatText } from "@/lib/format";
@@ -51,53 +52,45 @@ export default async function KennzahlenSeite({ searchParams }: { searchParams: 
     {
       titel: "Umsatz netto",
       wert: euro(jetzt.umsatz.nettoCent),
-      unter: diff === null ? "Vormonat ohne Umsatz" : `${diff > 0 ? "+" : ""}${diff} % zum Vormonat${monat === aktuell ? " (Monat läuft)" : ""}`,
+      unter: diff === null ? "Vormonat ohne Umsatz" : `${diff > 0 ? "+" : ""}${diff} % zum Vormonat`,
     },
-    { titel: "Rechnungen", wert: String(jetzt.umsatz.anzahl), unter: jetzt.umsatz.anzahl ? `im Schnitt ${euro(jetzt.umsatz.schnittCent)} netto` : "keine gestellt" },
+    { titel: "Rechnungen", wert: String(jetzt.umsatz.anzahl), unter: jetzt.umsatz.anzahl ? `im Schnitt ${euro(jetzt.umsatz.schnittCent)}` : "keine gestellt" },
     {
       titel: "Auslastung",
       wert: prozent(jetzt.auslastung.quote),
       unter: `${Math.round(jetzt.auslastung.belegtMin / 60)} von ${Math.round(jetzt.auslastung.moeglichMin / 60)} Std.${monat === aktuell ? " bis heute" : ""}`,
     },
     { titel: "Anfrage wird Termin", wert: prozent(jetzt.anfragen.quote), unter: `${jetzt.anfragen.angenommen} von ${jetzt.anfragen.gesamt - jetzt.anfragen.offen} Online-Anfragen${jetzt.anfragen.offen ? `, ${jetzt.anfragen.offen} offen` : ""}` },
-    { titel: "Kostenvoranschlag angenommen", wert: prozent(jetzt.kvs.quote), unter: `${jetzt.kvs.angenommen} von ${jetzt.kvs.angenommen + jetzt.kvs.abgelehnt} beantworteten${jetzt.kvs.offen ? `, ${jetzt.kvs.offen} offen` : ""}` },
+    { titel: "KV angenommen", wert: prozent(jetzt.kvs.quote), unter: `${jetzt.kvs.angenommen} von ${jetzt.kvs.angenommen + jetzt.kvs.abgelehnt} beantworteten${jetzt.kvs.offen ? `, ${jetzt.kvs.offen} offen` : ""}` },
     { titel: "Nicht erschienen", wert: prozent(jetzt.termine.ausfallQuote), unter: `${jetzt.termine.nichtErschienen} von ${jetzt.termine.erledigt + jetzt.termine.nichtErschienen} Terminen` },
   ];
   const offenSumme = ALTERSSTUFEN.reduce((s, x) => s + posten[x.schluessel].cent, 0);
 
   return (
     <>
-      <Kopf titel="Kennzahlen" unter={monatText(`${monat}-01`)}>
-        <Link href={`/admin/kennzahlen?monat=${vormonat}`} className="knopf knopf-rahmen">
-          ← {monatText(`${vormonat}-01`)}
-        </Link>
-        {monat < aktuell ? (
-          <Link href={folgemonat === aktuell ? "/admin/kennzahlen" : `/admin/kennzahlen?monat=${folgemonat}`} className="knopf knopf-rahmen">
-            {monatText(`${folgemonat}-01`)} →
-          </Link>
-        ) : null}
-      </Kopf>
+      <Kopf
+        titel={`Kennzahlen ${monatText(`${monat}-01`)}`}
+        band={
+          <Blaettern
+            zurueck={{ href: `/admin/kennzahlen?monat=${vormonat}`, text: monatText(`${vormonat}-01`) }}
+            heute={{ href: "/admin/kennzahlen", text: "Dieser Monat" }}
+            weiter={{ href: monat < aktuell && folgemonat !== aktuell ? `/admin/kennzahlen?monat=${folgemonat}` : "/admin/kennzahlen", text: monat < aktuell ? monatText(`${folgemonat}-01`) : "Dieser Monat" }}
+          />
+        }
+      />
 
-      <div className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {kacheln.map((k) => (
-          <div key={k.titel} className="bg-weiss p-4 md:p-6">
-            <p className="text-sm text-grau">{k.titel}</p>
-            <p className="zahlen mt-1 text-3xl">{k.wert}</p>
-            <p className="mt-1 text-sm text-grau">{k.unter}</p>
-          </div>
-        ))}
-      </div>
+      <Kacheln eintraege={kacheln} />
 
-      <Abschnitt titel="Offene Rechnungen heute" aktion={<Link href="/admin/rechnungen?status=gestellt" className="text-sm underline">ansehen</Link>}>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <Abschnitt titel="Offene Rechnungen heute" aktion={<Link href="/admin/rechnungen?status=gestellt" className="hover:underline">Alle ansehen</Link>}>
+        <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {ALTERSSTUFEN.map((s) => (
             <div key={s.schluessel}>
-              <p className="text-sm text-grau">{s.titel}</p>
-              <p className={`zahlen text-2xl ${s.schluessel === "ueber60" && posten.ueber60.anzahl ? "text-rot" : ""}`}>{euro(posten[s.schluessel].cent)}</p>
-              <p className="text-sm text-grau">{posten[s.schluessel].anzahl === 1 ? "1 Rechnung" : `${posten[s.schluessel].anzahl} Rechnungen`}</p>
+              <dt className="text-sm text-grau">{s.titel}</dt>
+              <dd className={`zahlen text-xl font-semibold leading-8 ${s.schluessel === "ueber60" && posten.ueber60.anzahl ? "text-rot" : ""}`}>{euro(posten[s.schluessel].cent)}</dd>
+              <dd className="text-sm text-grau">{posten[s.schluessel].anzahl === 1 ? "1 Rechnung" : `${posten[s.schluessel].anzahl} Rechnungen`}</dd>
             </div>
           ))}
-        </div>
+        </dl>
         <p className="mt-4 text-sm text-grau">Zusammen {euro(offenSumme)} brutto, nach Abzug von Anzahlungen und Teilzahlungen.</p>
       </Abschnitt>
 
@@ -115,19 +108,19 @@ export default async function KennzahlenSeite({ searchParams }: { searchParams: 
           ]}
         >
           {[...zeilen].reverse().map((z) => (
-            <tr key={z.monat} className={`border-b border-linie ${z.monat === monat ? "font-semibold" : ""}`}>
-              <td className="px-3 py-2.5 first:pl-4 md:first:pl-0">
+            <tr key={z.monat} className={z.monat === monat ? "font-semibold" : undefined}>
+              <td>
                 <Link href={z.monat === aktuell ? "/admin/kennzahlen" : `/admin/kennzahlen?monat=${z.monat}`} className="hover:underline">
                   {monatText(`${z.monat}-01`)}
                 </Link>
               </td>
-              <td className="zahlen px-3 py-2.5 text-right">{euro(z.umsatz.nettoCent)}</td>
-              <td className="zahlen px-3 py-2.5 text-right">{z.umsatz.anzahl}</td>
-              <td className="zahlen px-3 py-2.5 text-right">{z.umsatz.anzahl ? euro(z.umsatz.schnittCent) : "–"}</td>
-              <td className="zahlen px-3 py-2.5 text-right">{prozent(z.auslastung.quote)}</td>
-              <td className="zahlen px-3 py-2.5 text-right">{prozent(z.anfragen.quote)}</td>
-              <td className="zahlen px-3 py-2.5 text-right">{prozent(z.kvs.quote)}</td>
-              <td className="zahlen px-3 py-2.5 text-right last:pr-4 md:last:pr-0">{prozent(z.termine.ausfallQuote)}</td>
+              <td className="zahl">{euro(z.umsatz.nettoCent)}</td>
+              <td className="zahl">{z.umsatz.anzahl}</td>
+              <td className="zahl">{z.umsatz.anzahl ? euro(z.umsatz.schnittCent) : "–"}</td>
+              <td className="zahl">{prozent(z.auslastung.quote)}</td>
+              <td className="zahl">{prozent(z.anfragen.quote)}</td>
+              <td className="zahl">{prozent(z.kvs.quote)}</td>
+              <td className="zahl">{prozent(z.termine.ausfallQuote)}</td>
             </tr>
           ))}
         </Tabelle>

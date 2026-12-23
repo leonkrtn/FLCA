@@ -1,8 +1,9 @@
 import Link from "@/components/ort-link";
-import { Marke } from "@/components/admin/ui";
-import { AppSuche } from "@/components/mobil/app-suche";
+import { Hinweis, type Kachel, Kacheln, Leer, Marke, Menge } from "@/components/admin/ui";
+import { Unten } from "@/components/icons";
 import { PushHinweis } from "@/components/mobil/push-abgleich";
-import { Karte, MobilKopf } from "@/components/mobil/teile";
+import { TageBand } from "@/components/mobil/tage-band";
+import { Gruppe, Inhalt, Karte, MobilKopf, SuchKnopf, Zeile, ZeilenPfeil } from "@/components/mobil/teile";
 import { benutzerMitRecht } from "@/lib/auth";
 import { einstellungen } from "@/lib/einstellungen";
 import { weich } from "@/lib/fehler";
@@ -24,7 +25,7 @@ export const metadata = { title: "Heute" };
 const AUFGABEN_OFFEN = 4;
 
 /**
- * Startseite der Werkstatt-App. Heute: Suche, die Zahlen des Tages, was zu erledigen ist, dann die Termine mit dem
+ * Startseite der Werkstatt-App. Im Kopf die Woche zum Antippen. Heute: die Zahlen des Tages, was zu erledigen ist, dann die Termine mit dem
  * Stand aus der Werkstatt. An anderen Tagen nur die Termine. Gezählt wird wie auf der Übersicht der Verwaltung.
  */
 export default async function Heute({ searchParams }: { searchParams: Promise<{ tag?: string }> }) {
@@ -54,8 +55,9 @@ export default async function Heute({ searchParams }: { searchParams: Promise<{ 
   const arbeitet = (id: string) => laufend.filter((z) => z.termin_id === id).map((z) => z.profil?.name?.split(" ")[0]).filter(Boolean).join(", ");
   const eigene = termine.filter((x) => x.zugewiesen_an === b.id && x.status !== "angefragt").length;
   const zuTun = u ? aufgaben({ ...u.stand, ...team }, "app") : [];
-  const name = istHeute ? "Heute" : tag === plusTage(heute, 1) ? "Morgen" : datumLangText(tag);
-  const zahlen = u
+  // Der volle Tag steht darunter: „Mittwoch“ passt am Handy neben die Lupe, „Mittwoch, 23. Dezember“ nicht
+  const name = istHeute ? "Heute" : tag === plusTage(heute, 1) ? "Morgen" : datumLangText(tag).split(",")[0];
+  const zahlen: Kachel[] = u
     ? [
         ...(u.geld
           ? [
@@ -67,118 +69,98 @@ export default async function Heute({ searchParams }: { searchParams: Promise<{ 
         { titel: "Auslastung", wert: u.tag.quote === null ? "geschlossen" : `${u.tag.quote} %`, unter: u.tag.quote === null ? "keine Öffnungszeit" : `${Math.round(u.tag.belegtMin / 60)} von ${Math.round(u.tag.moeglichMin / 60)} Std.${u.inArbeit ? `, ${u.inArbeit} in Arbeit` : ""}` },
       ]
     : [];
+  const meine = [
+    stempelt ? (eintrag ? `${eintrag.pause_seit ? "Pause" : "eingestempelt"} seit ${zeit(eintrag.pause_seit ?? eintrag.beginn)} Uhr` : "nicht eingestempelt") : "",
+    eigene ? `${eigene} ${eigene === 1 ? "Auftrag" : "Aufträge"} heute` : "",
+  ].filter(Boolean);
   return (
     <>
-      <MobilKopf
-        titel={name}
-        unter={istHeute || tag === plusTage(heute, 1) ? datumLangText(tag) : `${termine.length} ${termine.length === 1 ? "Termin" : "Termine"}`}
-        aktion={
-          <div className="flex gap-1">
-            <Link href={`/app?tag=${plusTage(tag, -1)}`} className="knopf knopf-rahmen knopf-klein w-10 px-0" aria-label="Tag zurück">←</Link>
-            <Link href={`/app?tag=${plusTage(tag, 1)}`} className="knopf knopf-rahmen knopf-klein w-10 px-0" aria-label="Tag vor">→</Link>
+      <MobilKopf titel={name} aktion={<SuchKnopf />} band={<TageBand tag={tag} heute={heute} ziel={(d) => (d === heute ? "/app" : `/app?tag=${d}`)} />} />
+      <Inhalt>
+        {istHeute ? (
+          <div className="grid gap-2 empty:hidden">
+            <PushHinweis />
+            {erinnerungen ? <Hinweis href="/app/notizen?ansicht=erinnerungen">{erinnerungen === 1 ? "1 Erinnerung fällig" : `${erinnerungen} Erinnerungen fällig`}</Hinweis> : null}
+            <Kacheln eintraege={zahlen} />
+            {meine.length ? (
+              <ul className="liste">
+                <Zeile href="/app/ich" titel="Meine Arbeit" unter={meine.join(" · ")} pfeil />
+              </ul>
+            ) : null}
           </div>
-        }
-      />
-      <AppSuche>
-        <PushHinweis />
-        {erinnerungen ? (
-          <Link href="/app/notizen?ansicht=erinnerungen" className="flex items-center justify-between gap-3 border-b border-linie bg-kreide px-4 py-3 font-semibold text-tinte">
-            {erinnerungen === 1 ? "1 Erinnerung fällig" : `${erinnerungen} Erinnerungen fällig`}
-            <span aria-hidden>→</span>
-          </Link>
-        ) : null}
-        {istHeute && (stempelt || eigene) ? (
-          <Link href="/app/ich" className="flex min-h-12 items-center justify-between gap-3 border-b border-linie bg-weiss px-4 py-2 active:bg-papier">
-            <span className="min-w-0">
-              <span className="block font-semibold">Meine Arbeit</span>
-              <span className="zahlen block truncate text-sm text-grau">
-                {[stempelt ? (eintrag ? `${eintrag.pause_seit ? "Pause" : "eingestempelt"} seit ${zeit(eintrag.pause_seit ?? eintrag.beginn)} Uhr` : "nicht eingestempelt") : "", eigene ? `${eigene} ${eigene === 1 ? "Auftrag" : "Aufträge"} heute` : ""].filter(Boolean).join(" · ")}
-              </span>
-            </span>
-            <span aria-hidden className="shrink-0">→</span>
-          </Link>
-        ) : null}
-        {zahlen.length ? (
-          <dl className="grid grid-cols-2 gap-px border-b border-linie bg-linie">
-            {zahlen.map((z) => (
-              <div key={z.titel} className="relative bg-weiss px-4 py-2.5 last:odd:col-span-2">
-                <dt className="truncate text-sm text-grau">{z.href ? <Link href={z.href} className="after:absolute after:inset-0">{z.titel}</Link> : z.titel}</dt>
-                <dd className="zahlen truncate text-xl font-semibold">{z.wert}</dd>
-                <dd className="zahlen truncate text-sm text-grau">{z.unter}</dd>
-              </div>
-            ))}
-          </dl>
         ) : null}
         {zuTun.length ? (
-          <section>
-            <h2 className="bg-boden px-4 pb-2 pt-4 text-sm font-semibold text-grau">Zu erledigen</h2>
-            <AufgabenListe liste={zuTun.slice(0, AUFGABEN_OFFEN)} />
-            {zuTun.length > AUFGABEN_OFFEN ? (
-              <details className="group border-t border-linie bg-weiss">
-                <summary className="cursor-pointer px-4 py-3 text-sm text-grau underline group-open:hidden">{zuTun.length - AUFGABEN_OFFEN} weitere</summary>
-                <AufgabenListe liste={zuTun.slice(AUFGABEN_OFFEN)} />
-              </details>
-            ) : null}
-          </section>
-        ) : null}
-        {istHeute ? (
-          <div className="flex items-baseline justify-between gap-3 bg-boden px-4 pt-2">
-            <h2 className="text-sm font-semibold text-grau">Termine{termine.length ? ` (${termine.length})` : ""}</h2>
-            <Link href="/app/kalender" className="flex min-h-9 items-center text-sm underline">Kalender</Link>
-          </div>
-        ) : null}
-        <div className="grid grid-cols-1 gap-px bg-linie">
-          {termine.map((x) => {
-            const stand = x.status === "bestaetigt" ? standHeute(x) : { text: STATUS_TEXT[x.status], ton: TERMIN_TON[x.status] };
-            const daran = arbeitet(x.id);
-            return (
-              <Karte key={x.id} href={`/app/termine/${x.id}`}>
-                <div className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-3">
-                  <span className="zahlen text-lg">{zeit(x.beginn)}</span>
-                  <span className="min-w-0">
-                    <span className="block truncate font-semibold">{x.leistung_name}</span>
-                    <span className="block truncate text-sm text-grau">{[x.fahrzeug?.kennzeichen, x.kunde?.name].filter(Boolean).join(" · ")}</span>
-                    {daran || x.mitarbeiter ? <span className="block truncate text-sm text-grau">{daran ? `${daran} arbeitet daran` : x.mitarbeiter?.name}</span> : null}
-                  </span>
-                  <Marke ton={stand.ton}>{stand.text}</Marke>
-                </div>
-              </Karte>
-            );
-          })}
-        </div>
-        {!termine.length ? <p className="px-4 py-10 text-center text-grau">Keine Termine.</p> : null}
-        {u?.fertig.length ? (
-          <section>
-            <h2 id="abholbereit" className="scroll-mt-20 bg-boden px-4 pb-2 pt-4 text-sm font-semibold text-grau">Abholbereit ({u.fertig.length})</h2>
-            <div className="grid grid-cols-1 gap-px bg-linie">
-              {u.fertig.map((x) => (
-                <Karte key={x.id} href={`/app/termine/${x.id}`}>
-                  <span className="block truncate font-semibold">{[x.fahrzeug?.kennzeichen, x.kunde?.name].filter(Boolean).join(" · ") || x.leistung_name}</span>
-                  <span className={`block text-sm ${x.abholung_am ? "zahlen text-grau" : "text-rot"}`}>{x.abholung_am ? `Abholung ab ${datumZeit(x.abholung_am)}` : "Kunde hat noch keine Abholzeit"}</span>
-                </Karte>
-              ))}
+          <Gruppe titel="Zu erledigen">
+            <div className="karte overflow-hidden bg-weiss">
+              <AufgabenListe liste={zuTun.slice(0, AUFGABEN_OFFEN)} />
+              {zuTun.length > AUFGABEN_OFFEN ? (
+                <details className="group">
+                  <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 shadow-[inset_0_1px_0_var(--color-linie)] group-open:hidden [&::-webkit-details-marker]:hidden">
+                    <Menge anzahl={zuTun.length - AUFGABEN_OFFEN} />
+                    <span className="flex-1 text-grau">weitere anzeigen</span>
+                    <Unten className="size-5 text-grau-hell" />
+                  </summary>
+                  <div className="shadow-[inset_0_1px_0_var(--color-linie)]">
+                    <AufgabenListe liste={zuTun.slice(AUFGABEN_OFFEN)} />
+                  </div>
+                </details>
+              ) : null}
             </div>
-          </section>
+          </Gruppe>
         ) : null}
-        {!istHeute ? (
-          <p className="px-4 pt-4">
-            <Link href="/app" className="text-sm underline">zu heute</Link>
-          </p>
+        <Gruppe titel="Termine" anzahl={termine.length} rechts={<Link href={`/app/kalender?tag=${tag}`}>Kalender</Link>}>
+          {termine.length ? (
+            <ul className="liste">
+              {termine.map((x) => {
+                const stand = x.status === "bestaetigt" ? standHeute(x) : { text: STATUS_TEXT[x.status], ton: TERMIN_TON[x.status] };
+                const daran = arbeitet(x.id) || x.mitarbeiter?.name?.split(" ")[0];
+                return (
+                  <Zeile
+                    key={x.id}
+                    href={`/app/termine/${x.id}`}
+                    links={zeit(x.beginn)}
+                    titel={x.leistung_name}
+                    unter={[x.fahrzeug?.kennzeichen, x.kunde?.name, daran].filter(Boolean).join(" · ")}
+                    rechts={<Marke ton={stand.ton}>{stand.text}</Marke>}
+                  />
+                );
+              })}
+            </ul>
+          ) : (
+            <Karte>
+              <Leer>Keine Termine.</Leer>
+            </Karte>
+          )}
+        </Gruppe>
+        {u?.fertig.length ? (
+          <Gruppe titel="Abholbereit" anzahl={u.fertig.length} id="abholbereit">
+            <ul className="liste">
+              {u.fertig.map((x) => (
+                <Zeile
+                  key={x.id}
+                  href={`/app/termine/${x.id}`}
+                  titel={[x.fahrzeug?.kennzeichen, x.kunde?.name].filter(Boolean).join(" · ") || x.leistung_name}
+                  unter={x.abholung_am ? `Abholung ab ${datumZeit(x.abholung_am)}` : <span className="text-rot">Kunde hat noch keine Abholzeit</span>}
+                  pfeil
+                />
+              ))}
+            </ul>
+          </Gruppe>
         ) : null}
-      </AppSuche>
+      </Inhalt>
     </>
   );
 }
 
 function AufgabenListe({ liste }: { liste: Aufgabe[] }) {
   return (
-    <ul className="divide-y divide-linie bg-weiss">
+    <ul className="liste">
       {liste.map((a) => (
         <li key={a.schluessel}>
-          <Link href={a.href} className="grid min-h-12 grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-2 px-4 py-2 active:bg-papier">
-            <span className={`zahlen text-lg font-semibold ${a.dringend ? "text-rot" : ""}`}>{a.anzahl}</span>
-            <span>{a.text}</span>
-            {a.dringend ? <Marke ton="rot">dringend</Marke> : null}
+          <Link href={a.href} className="flex min-h-14 items-center gap-3 px-4 py-2 active:bg-papier">
+            <Menge anzahl={a.anzahl} rot={a.dringend} />
+            <span className="min-w-0 flex-1 truncate font-semibold">{a.text}</span>
+            <ZeilenPfeil />
           </Link>
         </li>
       ))}

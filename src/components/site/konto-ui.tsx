@@ -1,41 +1,31 @@
-import Link from "next/link";
+import { ZeilenPfeil } from "@/components/mobil/teile";
+import { Marke } from "@/components/admin/ui";
+import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { datumTeile } from "@/lib/format";
 import { berlinDatum } from "@/lib/zeit";
 
 /**
- * Bausteine des Kundenkontos im Stil der Website: Flächen statt Rahmen, große Barlow-Zahlen, keine Symbole.
+ * Bausteine, die es nur im Kundenkonto gibt. Alles andere (Überschriften, Listen, Knöpfe, Stände) sind dieselben wie in
+ * den Apps (`Gruppe`, `Zeile`, `Angaben`, `Marke`); dunkel werden sie über die Farbwerte von `.konto-app`.
  * Ohne "use client", damit Seiten sie direkt nutzen können.
  */
 
-export function Karte({ titel, mehr, className = "", children }: { titel?: string; mehr?: { href: string; text: string }; className?: string; children: React.ReactNode }) {
-  return (
-    <section className={`rounded-lg bg-flaeche p-5 md:p-6 ${className}`}>
-      {titel ? (
-        <div className="mb-4 flex items-baseline justify-between gap-4">
-          <h2 className="schmal text-2xl md:text-3xl">{titel}</h2>
-          {mehr ? (
-            <Link href={mehr.href} className="shrink-0 text-sm font-semibold text-grau hover:text-tinte">
-              {mehr.text}
-            </Link>
-          ) : null}
-        </div>
-      ) : null}
-      {children}
-    </section>
-  );
+/** Karte auf dem dunklen Grund. `voll`: so hoch wie die Karte daneben. */
+export function KontoKarte({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return <div className={`karte bg-weiss p-4 ${className}`}>{children}</div>;
 }
 
-/** Kleiner Stand-Hinweis („Bestätigt“, „offen“). `hell` hebt ihn hervor (etwas wartet auf den Kunden). */
-export function Marke({ children, hell = false }: { children: React.ReactNode; hell?: boolean }) {
-  return <span className={`inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-xs font-semibold ${hell ? "bg-tinte text-boden" : "bg-boden text-tinte/80"}`}>{children}</span>;
+/** Stand eines Termins in der passenden Farbe: grün zugesagt, gelb wartet noch, sonst ruhig. */
+export function TerminMarke({ stand }: { stand: string }) {
+  return <Marke ton={stand === "Bestätigt" || stand === "In Arbeit" ? "ok" : stand === "Angefragt" || stand === "Termin folgt" ? "warnung" : "hell"}>{stand}</Marke>;
 }
 
-/** Datum als Kachel: Wochentag, große Tageszahl, Monat (Jahr nur, wenn es nicht das laufende ist). */
-export function DatumKachel({ wert, gross = false }: { wert: string | null; gross?: boolean }) {
-  const breite = gross ? "w-20 py-3" : "w-16 py-2";
+/** Datum als helle Kachel: Wochentag, große Tageszahl, Monat (Jahr nur, wenn es nicht das laufende ist). Immer gleich groß. */
+export function DatumKachel({ wert }: { wert: string | null }) {
+  const kachel = "grid h-24 w-[4.5rem] shrink-0 place-content-center justify-items-center rounded text-center leading-none";
   if (!wert) {
     return (
-      <div className={`grid shrink-0 place-items-center rounded-md bg-boden text-center text-xs font-semibold leading-tight text-grau ${breite} ${gross ? "h-[6.5rem]" : "h-[5.25rem]"}`}>
+      <div className={`${kachel} bg-boden text-sm font-semibold leading-tight text-grau`}>
         Termin
         <br />
         folgt
@@ -45,10 +35,10 @@ export function DatumKachel({ wert, gross = false }: { wert: string | null; gros
   const t = datumTeile(wert);
   const anderesJahr = t.jahr !== berlinDatum().slice(0, 4);
   return (
-    <div className={`grid shrink-0 justify-items-center rounded-md bg-boden text-center leading-none ${breite}`}>
-      <span className="text-xs font-semibold uppercase tracking-wider text-grau">{t.wochentag.replace(".", "")}</span>
-      <span className={`zahlen schmal ${gross ? "my-1 text-5xl" : "my-0.5 text-4xl"}`}>{t.tag}</span>
-      <span className="text-xs font-semibold uppercase tracking-wider text-grau">
+    <div className={`${kachel} bg-tinte text-boden`}>
+      <span className="text-sm">{t.wochentag.replace(".", "")}</span>
+      <span className="zahlen schmal my-1 text-4xl">{t.tag}</span>
+      <span className="text-sm">
         {t.monat.replace(".", "")}
         {anderesJahr ? ` ${t.jahr.slice(2)}` : ""}
       </span>
@@ -56,19 +46,22 @@ export function DatumKachel({ wert, gross = false }: { wert: string | null; gros
   );
 }
 
-/** Zeile einer Liste, die als Ganzes antippbar ist; rechts ein kurzer Hinweis, was der Tipp tut. */
-export function ListenLink({ href, titel, unter, rechts }: { href: string; titel: React.ReactNode; unter?: React.ReactNode; rechts?: React.ReactNode }) {
+/** Zeile einer Liste, die eine Datei öffnet (Rechnung); sieht aus wie `Zeile`. */
+export function DateiZeile({ href, titel, unter, rechts }: { href: string; titel: React.ReactNode; unter?: React.ReactNode; rechts?: React.ReactNode }) {
   return (
-    <Link href={href} className="flex min-h-14 items-center justify-between gap-4 rounded-md bg-boden px-4 py-3 transition-colors hover:bg-boden/60">
-      <span className="min-w-0">
-        <span className="block font-semibold">{titel}</span>
-        {unter ? <span className="block text-sm text-grau">{unter}</span> : null}
-      </span>
-      {rechts ? <span className="shrink-0 text-sm font-semibold text-grau">{rechts}</span> : null}
-    </Link>
+    <li>
+      <DateiKnopf art="datei" href={href} className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left hover:bg-papier active:bg-papier">
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-semibold">{titel}</span>
+          {unter ? <span className="zahlen block truncate text-sm text-grau">{unter}</span> : null}
+        </span>
+        {rechts ? <span className="flex shrink-0 items-center gap-2">{rechts}</span> : null}
+        <ZeilenPfeil />
+      </DateiKnopf>
+    </li>
   );
 }
 
-export function Leer({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-lg bg-flaeche px-5 py-8 text-center text-grau">{children}</p>;
+export function KontoLeer({ children }: { children: React.ReactNode }) {
+  return <p className="karte bg-weiss px-4 py-8 text-center text-grau">{children}</p>;
 }

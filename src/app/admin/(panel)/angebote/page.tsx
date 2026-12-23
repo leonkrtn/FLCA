@@ -1,6 +1,6 @@
 import Link from "@/components/ort-link";
 import { Formular, Senden } from "@/components/admin/formular";
-import { Kopf, Leer, Marke } from "@/components/admin/ui";
+import { Abschnitt, Kopf, Leer, Marke } from "@/components/admin/ui";
 import { angebotSchalten } from "@/lib/aktionen/angebote";
 import { alleAngebote } from "@/lib/angebote/daten";
 import { type Angebot, countdownText, laeuft, laufzeitText, rabattText } from "@/lib/angebote/preise";
@@ -31,32 +31,26 @@ export default async function AngeboteSeite() {
 
   return (
     <>
-      <Kopf titel="Angebote" unter="Zeitlich begrenzte Preise, z. B. Reifensaison −20 %. Die Preisliste bleibt unverändert, der Angebotspreis gilt nur in der Laufzeit.">
-        <Link href="/admin/angebote/neu" className="knopf knopf-dunkel">
+      <Kopf titel="Angebote">
+        <Link href="/admin/angebote/neu" className="knopf knopf-rot">
           Neues Angebot
         </Link>
       </Kopf>
 
       {unmigriert ? (
-        <p className="mb-6 border-l-2 border-rot bg-weiss px-4 py-3">
+        <p className="mb-6 hinweis hinweis-rot">
           Die Datenbank ist noch nicht auf dem neuen Stand. Bitte im Supabase SQL-Editor <span className="font-semibold">supabase/migrations/20261122120000_angebote.sql</span> ausführen.
         </p>
       ) : null}
 
       {gruppen.length ? (
         gruppen.map((g) => (
-          <section key={g.titel} className="mb-8 bg-weiss">
-            <div className="flex h-12 items-center justify-between gap-4 border-b border-linie px-4 md:px-6">
-              <h2 className="truncate font-semibold">
-                {g.titel} <span className="font-normal tabular-nums text-grau">{g.eintraege.length}</span>
-              </h2>
-              <span className="hidden truncate text-sm text-grau sm:block">{g.hinweis}</span>
-            </div>
-            <ul className="divide-y divide-linie">
+          <Abschnitt key={g.titel} titel={g.titel} anzahl={g.eintraege.length} aktion={<span className="hidden text-grau sm:block">{g.hinweis}</span>} flach>
+            <ul className="liste">
               {g.eintraege.map((a) => {
                 const rest = laeuft(a, heute) ? countdownText(a.bis, heute) : null;
                 return (
-                  <li key={a.id} className="flex min-h-16 items-center gap-4 px-4 py-3 md:px-6">
+                  <li key={a.id} className="flex min-h-16 items-center gap-4 px-4 py-2">
                     <Link href={`/admin/angebote/${a.id}`} className={`min-w-0 flex-1 hover:underline ${a.aktiv ? "" : "text-grau"}`}>
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="truncate font-semibold">{a.titel}</span>
@@ -70,7 +64,7 @@ export default async function AngeboteSeite() {
                         {rest ? <span className="tabular-nums"> · {rest}</span> : null} · {geltung(a)}
                       </span>
                     </Link>
-                    <Formular aktion={angebotSchalten.bind(null, a.id, !a.aktiv)} className="shrink-0 text-right">
+                    <Formular aktion={angebotSchalten.bind(null, a.id, !a.aktiv)} className="w-32 shrink-0 [&_.knopf]:w-full">
                       <Senden art="rahmen" klein vorab={a.aktiv ? "Aus" : "An"}>
                         {a.aktiv ? "Ausschalten" : "Einschalten"}
                       </Senden>
@@ -79,10 +73,10 @@ export default async function AngeboteSeite() {
                 );
               })}
             </ul>
-          </section>
+          </Abschnitt>
         ))
       ) : (
-        <div className="bg-weiss">
+        <div className="kasten karte bg-weiss p-4 md:p-5">
           <Leer>Noch keine Angebote. Legen Sie das erste an, z. B. Reifensaison −20 % auf alles unter Reifen.</Leer>
         </div>
       )}

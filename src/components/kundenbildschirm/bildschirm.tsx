@@ -97,16 +97,31 @@ function Ablauf({ schluessel, firma, datenschutz, agb, sprache, setSprache, neu 
 
   if (!gueltig) {
     return (
-      <Rahmen firma={firma} sprache={sprache} setSprache={setSprache} neu={neu}>
-        <p className="text-xl font-semibold text-fehler">{t("fehlerGeraet")}</p>
+      <Rahmen firma={firma} sprache={sprache} setSprache={setSprache} titel={firma}>
+        <p role="alert" className="hinweis hinweis-rot text-lg font-semibold">{t("fehlerGeraet")}</p>
       </Rahmen>
     );
   }
 
+  const ansage: [string, string?] =
+    schritt === "suche"
+      ? [t("bekannt"), t("bekanntUnter")]
+      : schritt === "auswahl"
+        ? [t("bekannt"), t("mehrereGefunden")]
+        : schritt === "daten"
+          ? kunde
+            ? [`${t("willkommen")}, ${kunde.maske?.name ?? kunde.name}`, kunde.maske ? t("verdecktHinweis") : undefined]
+            : [t("neuUnter"), t("einleitung")]
+          : schritt === "auftrag" && auftraege[0]
+            ? [`${t("auftragTitel")} ${auftraege[0].nummer}`, t("auftragEinleitung")]
+            : schritt === "fertig"
+              ? [t("fertigTitel"), t("fertigText")]
+              : [t("willkommen"), t("einleitung")];
+
   return (
-    <Rahmen firma={firma} sprache={sprache} setSprache={setSprache} neu={schritt === "start" ? undefined : neu}>
+    <Rahmen firma={firma} sprache={sprache} setSprache={setSprache} neu={schritt === "start" || schritt === "fertig" ? undefined : neu} titel={ansage[0]} text={ansage[1]}>
       {vomBuero && !ruhig && !geschicktOffen ? (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-tinte bg-flaeche p-4">
+        <div className="hinweis mb-6 flex flex-wrap items-center justify-between gap-3 text-lg">
           <p className="font-semibold">{t("vomBuero")}</p>
           <button type="button" onClick={() => geschicktOeffnen(vomBuero)} className="knopf knopf-dunkel">
             {t("oeffnen")}
@@ -152,7 +167,7 @@ function Ablauf({ schluessel, firma, datenschutz, agb, sprache, setSprache, neu 
         />
       ) : schritt === "auftrag" && auftraege[0] ? (
         <>
-          {meldung ? <p role="status" className="mb-4 font-semibold text-ok">{meldung}</p> : null}
+          {meldung ? <p role="status" className="hinweis hinweis-ok mb-6 text-lg font-semibold">{meldung}</p> : null}
           <AuftragUnterschreiben
             key={auftraege[0].terminId}
             schluessel={schluessel}
@@ -174,75 +189,99 @@ function Ablauf({ schluessel, firma, datenschutz, agb, sprache, setSprache, neu 
   );
 }
 
-function Rahmen({ firma, sprache, setSprache, neu, children }: { firma: string; sprache: Sprache; setSprache: (s: Sprache) => void; neu?: () => void; children: React.ReactNode }) {
+/**
+ * Links die schwarze Tafel mit Logo, Sprache und der Ansage, worum es gerade geht, rechts die helle Fläche, auf der man
+ * tippt. Die Tafel bleibt beim Scrollen stehen, so weiß der Kunde auch am Ende eines langen Formulars, wo er ist. Auf
+ * schmalen Bildschirmen (Tablet hochkant) liegt sie oben.
+ */
+function Rahmen({
+  firma,
+  sprache,
+  setSprache,
+  neu,
+  titel,
+  text,
+  children,
+}: {
+  firma: string;
+  sprache: Sprache;
+  setSprache: (s: Sprache) => void;
+  neu?: () => void;
+  titel: string;
+  text?: string;
+  children: React.ReactNode;
+}) {
   const t = (s: TextSchluessel) => tx(sprache, s);
   return (
-    <div className="flex min-h-dvh flex-col bg-boden text-lg text-tinte">
-      <header className="flex items-center justify-between gap-4 border-b border-linie bg-flaeche px-6 py-4 md:px-10">
-        <Logo className="h-12 w-auto" titel={firma} />
-        <div className="flex items-center gap-3">
-          {neu ? (
-            <button type="button" onClick={neu} className="knopf knopf-rahmen">
-              {t("neuBeginnen")}
-            </button>
-          ) : null}
-          <div role="group" aria-label="Sprache / Language" className="flex overflow-hidden rounded-md border border-linie">
+    <div className="grid min-h-dvh grid-rows-[auto_minmax(0,1fr)] bg-graphit text-lg text-tinte [--knopf-h:3.5rem] lg:grid-cols-[minmax(20rem,38%)_minmax(0,1fr)] lg:grid-rows-1">
+      <header className="kopf-dunkel flex flex-col gap-8 px-8 py-8 lg:sticky lg:top-0 lg:h-dvh lg:px-12 lg:py-12">
+        <div className="flex items-center justify-between gap-6 lg:flex-col lg:items-start">
+          <Logo className="h-16 w-auto lg:h-20" titel={firma} />
+          <div role="group" aria-label="Sprache / Language" className="grid grid-cols-2 gap-1 rounded bg-boden p-1">
             {SPRACHEN.map((s) => (
               <button
                 key={s}
                 type="button"
                 onClick={() => setSprache(s)}
                 aria-pressed={sprache === s}
-                className={`px-3 py-2 text-base font-semibold uppercase ${sprache === s ? "bg-tinte text-boden" : "bg-flaeche text-grau hover:text-tinte"}`}
+                className={`h-11 w-24 rounded-sm text-base font-semibold ${sprache === s ? "bg-tinte text-graphit" : "text-grau hover:text-tinte"}`}
               >
-                {s}
+                {SPRACH_NAMEN[s]}
               </button>
             ))}
           </div>
         </div>
+        <div className="lg:mt-auto">
+          <h1 className="schmal text-balance break-words text-4xl xl:text-5xl">{titel}</h1>
+          {text ? <p className="mt-3 max-w-md text-grau">{text}</p> : null}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          {/* Immer da, auch wenn es nichts neu zu beginnen gibt: sonst springt die Ansage darüber nach unten */}
+          <button type="button" onClick={neu} disabled={!neu} className={`knopf knopf-rahmen ${neu ? "" : "max-lg:hidden lg:invisible"}`}>
+            {t("neuBeginnen")}
+          </button>
+          <div className="ml-auto flex gap-4 text-sm text-grau-hell">
+            <button
+              type="button"
+              onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => undefined)}
+              className="py-2 hover:text-tinte"
+            >
+              {t("vollbild")}
+            </button>
+            <Link href="/admin/kundenbildschirm" className="py-2 hover:text-tinte">
+              {t("beenden")}
+            </Link>
+          </div>
+        </div>
       </header>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-10">{children}</main>
-      <footer className="flex justify-end gap-4 px-6 pb-3 text-xs text-grau-hell">
-        <button
-          type="button"
-          onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => undefined)}
-          className="hover:text-grau"
-        >
-          {t("vollbild")}
-        </button>
-        <Link href="/admin/kundenbildschirm" className="hover:text-grau">
-          {t("beenden")}
-        </Link>
-      </footer>
+      <main className="grid min-w-0 items-center rounded-t-[2rem] bg-boden px-6 py-10 md:px-10 lg:rounded-l-[2rem] lg:rounded-tr-none">
+        <div className="mx-auto w-full max-w-2xl">{children}</div>
+      </main>
     </div>
   );
 }
+
+const SPRACH_NAMEN: Record<Sprache, string> = { de: "Deutsch", en: "English" };
 
 function Start({ t, weiter }: { t: (s: TextSchluessel) => string; weiter: (s: Schritt) => void }) {
   return (
-    <div className="grid gap-8">
-      <div>
-        <h1 className="schmal text-5xl uppercase md:text-6xl">{t("willkommen")}</h1>
-        <p className="mt-2 text-grau">{t("einleitung")}</p>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Wahl titel={t("neu")} unter={t("neuUnter")} onClick={() => weiter("daten")} autoFocus />
-        <Wahl titel={t("bekannt")} unter={t("bekanntUnter")} onClick={() => weiter("suche")} />
-      </div>
+    <div className="grid auto-rows-fr gap-4">
+      <Wahl titel={t("neu")} unter={t("neuUnter")} onClick={() => weiter("daten")} autoFocus haupt />
+      <Wahl titel={t("bekannt")} unter={t("bekanntUnter")} onClick={() => weiter("suche")} />
     </div>
   );
 }
 
-function Wahl({ titel, unter, onClick, autoFocus }: { titel: string; unter: string; onClick: () => void; autoFocus?: boolean }) {
+function Wahl({ titel, unter, onClick, autoFocus, haupt = false }: { titel: string; unter: string; onClick: () => void; autoFocus?: boolean; haupt?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
       autoFocus={autoFocus}
-      className="grid min-h-40 content-end gap-1 rounded-lg border border-linie bg-flaeche p-6 text-left transition-colors hover:border-tinte focus-visible:border-tinte"
+      className={`grid min-h-56 content-end gap-1 rounded-xl p-8 text-left transition-colors ${haupt ? "bg-rot text-hell hover:bg-rot-dunkel" : "bg-flaeche hover:bg-papier"}`}
     >
-      <span className="schmal text-3xl uppercase">{titel}</span>
-      <span className="text-base text-grau">{unter}</span>
+      <span className="schmal text-3xl">{titel}</span>
+      <span className={haupt ? "" : "text-grau"}>{unter}</span>
     </button>
   );
 }
@@ -270,10 +309,9 @@ function Suche({
 
   if (treffer.length) {
     return (
-      <div className="grid gap-4">
-        <p className="font-semibold">{t("mehrereGefunden")}</p>
+      <div className="grid auto-rows-fr gap-2">
         {treffer.map((k, i) => (
-          <button key={k.id} type="button" autoFocus={i === 0} onClick={() => gewaehlt(k)} className="rounded-lg border border-linie bg-flaeche p-4 text-left hover:border-tinte focus-visible:border-tinte">
+          <button key={k.id} type="button" autoFocus={i === 0} onClick={() => gewaehlt(k)} className="rounded-lg bg-flaeche px-6 py-4 text-left hover:bg-papier">
             <span className="block font-semibold">{k.maske?.name ?? k.name}</span>
             <span className="block text-base text-grau">{[k.maske?.firma ?? k.firma, k.ort, k.fahrzeuge.map((f) => f.kennzeichen).join(", ")].filter(Boolean).join(" · ")}</span>
           </button>
@@ -286,11 +324,11 @@ function Suche({
     <form action={aktion} className="grid gap-4">
       <input type="hidden" name="sprache" value={sprache} />
       <label className="block">
-        <span className="schmal mb-2 block text-3xl uppercase">{t("suchFeld")}</span>
-        <input name="q" required autoFocus autoComplete="off" spellCheck={false} placeholder={t("suchBeispiel")} className="feld h-16 text-2xl" defaultValue={zustand.werte?.q} />
+        <span className="label">{t("suchFeld")}</span>
+        <input name="q" required autoFocus autoComplete="off" spellCheck={false} placeholder={t("suchBeispiel")} className="feld h-16 text-xl" defaultValue={zustand.werte?.q} />
       </label>
       <Knopf text={t("suchen")} laeuft={t("suchen")} />
-      {zustand.status === "fehler" ? <p role="alert" className="font-semibold text-fehler">{zustand.meldung}</p> : null}
+      {zustand.status === "fehler" ? <p role="alert" className="hinweis hinweis-rot text-lg font-semibold">{zustand.meldung}</p> : null}
     </form>
   );
 }
@@ -299,7 +337,7 @@ function Suche({
 function Knopf({ text, laeuft }: { text: string; laeuft: string }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className={`knopf knopf-dunkel h-14 text-lg ${pending ? "cursor-progress" : ""}`}>
+    <button type="submit" disabled={pending} className={`knopf knopf-rot ${pending ? "cursor-progress" : ""}`}>
       {pending ? laeuft : text}
     </button>
   );
@@ -338,9 +376,6 @@ function Daten({
   return (
     <form action={aktion} className="grid gap-8" key={zustand.versuch}>
       <input type="hidden" name="sprache" value={sprache} />
-      {kunde ? <h1 className="schmal text-4xl uppercase">{t("willkommen")}, {kunde.maske?.name ?? kunde.name}</h1> : null}
-      {kunde?.maske ? <p className="text-lg text-grau">{t("verdecktHinweis")}</p> : null}
-
       <Gruppe titel={t("abschnittKontakt")}>
         <Eingabe label={t("name")} name="name" wert={w("name", kunde?.name)} maske={kunde?.maske?.name} pflicht={kunde ? undefined : t("pflicht")} autoFocus autoComplete="name" />
         <div className="grid gap-4 sm:grid-cols-2">
@@ -359,7 +394,7 @@ function Daten({
 
       <Gruppe titel={kunde?.fahrzeuge.length ? t("abschnittFahrzeuge") : t("abschnittFahrzeug")}>
         {kunde?.fahrzeuge.map((f) => (
-          <div key={f.id} className="grid gap-4 rounded-lg border border-linie bg-flaeche p-4 sm:grid-cols-3">
+          <div key={f.id} className="grid gap-4 sm:grid-cols-3">
             <input type="hidden" name="fz_ids" value={f.id} />
             <p className="zahlen text-xl font-semibold sm:col-span-3">{f.kennzeichen}</p>
             <Eingabe label={t("marke")} name={`fz_${f.id}_marke`} wert={w(`fz_${f.id}_marke`, f.marke)} />
@@ -368,7 +403,7 @@ function Daten({
           </div>
         ))}
         {Array.from({ length: neueFahrzeuge }, (_, i) => (
-          <div key={i} className="grid gap-4 rounded-lg border border-linie bg-flaeche p-4 sm:grid-cols-2">
+          <div key={i} className="grid gap-4 sm:grid-cols-2">
             <Eingabe label={t("kennzeichen")} name={`neu_${i}_kennzeichen`} wert={w(`neu_${i}_kennzeichen`)} grossbuchstaben />
             <Eingabe label={t("km")} name={`neu_${i}_km`} wert={w(`neu_${i}_km`)} inputMode="numeric" />
             <Eingabe label={t("marke")} name={`neu_${i}_marke`} wert={w(`neu_${i}_marke`)} />
@@ -377,12 +412,12 @@ function Daten({
         ))}
         <div className="flex flex-wrap gap-4 text-base">
           {neueFahrzeuge < 3 ? (
-            <button type="button" onClick={() => setNeueFahrzeuge((n) => n + 1)} className="font-semibold underline">
+            <button type="button" onClick={() => setNeueFahrzeuge((n) => n + 1)} className="py-2 font-semibold underline">
               {t("weiteresFahrzeug")}
             </button>
           ) : null}
           {neueFahrzeuge > (kunde?.fahrzeuge.length ? 0 : 1) ? (
-            <button type="button" onClick={() => setNeueFahrzeuge((n) => n - 1)} className="text-grau underline">
+            <button type="button" onClick={() => setNeueFahrzeuge((n) => n - 1)} className="py-2 text-grau underline">
               {t("fahrzeugEntfernen")}
             </button>
           ) : null}
@@ -406,11 +441,11 @@ function Daten({
         <Haken name="whatsapp" an={haken("whatsapp", Boolean(kunde?.whatsapp))}>{t("whatsapp")}</Haken>
         <Haken name="erinnerung" an={haken("erinnerung", Boolean(kunde?.erinnerung))}>{t("erinnerung")}</Haken>
         {/* Art. 7 Abs. 3 DSGVO: vor der Einwilligung auf das Widerrufsrecht hinweisen */}
-        <p className="text-lg text-grau">{t("einwilligungHinweis")}</p>
+        <p className="text-base text-grau">{t("einwilligungHinweis")}</p>
       </Gruppe>
 
       {zustand.status === "fehler" ? (
-        <p ref={fehlerRef} role="alert" className="font-semibold text-fehler">
+        <p ref={fehlerRef} role="alert" className="hinweis hinweis-rot text-lg font-semibold">
           {zustand.meldung}
         </p>
       ) : null}
@@ -422,9 +457,9 @@ function Daten({
 /** Abschnitt mit Überschrift. Bewusst kein fieldset mit legend (Trennstrich lief sonst durch die Schrift, siehe Fehlerbuch). */
 function Gruppe({ titel, children }: { titel: string; children: React.ReactNode }) {
   return (
-    <section className="grid gap-4">
-      <h2 className="schmal text-2xl uppercase">{titel}</h2>
-      {children}
+    <section className="grid gap-2">
+      <h2 className="px-1 text-xl font-semibold">{titel}</h2>
+      <div className="karte grid gap-4 bg-flaeche p-6">{children}</div>
     </section>
   );
 }
@@ -469,7 +504,7 @@ function Eingabe({
         autoComplete={autoComplete}
         inputMode={inputMode}
         spellCheck={false}
-        className={`feld h-12 text-lg ${grossbuchstaben ? "uppercase" : ""}`}
+        className={`feld text-lg ${grossbuchstaben ? "uppercase" : ""}`}
       />
     </label>
   );
@@ -478,7 +513,7 @@ function Eingabe({
 function Haken({ name, an, pflicht, children }: { name: string; an: boolean; pflicht?: boolean; children: React.ReactNode }) {
   return (
     <label className="flex items-start gap-3">
-      <input type="checkbox" name={name} defaultChecked={an} required={pflicht} className="mt-1 size-6 shrink-0 accent-tinte" />
+      <input type="checkbox" name={name} defaultChecked={an} required={pflicht} className="mt-0.5 size-6 shrink-0" />
       <span>{children}</span>
     </label>
   );
@@ -509,9 +544,9 @@ function AuftragUnterschreiben({
   if (zustand.status === "ok") {
     return (
       <div className="grid gap-6">
-        <p role="status" className="text-xl font-semibold text-ok">{zustand.meldung}</p>
+        <p role="status" className="hinweis hinweis-ok text-lg font-semibold">{zustand.meldung}</p>
         {weitere ? <p>{t("naechsterAuftrag")}</p> : null}
-        <button type="button" autoFocus onClick={() => fertig(true)} className="knopf knopf-dunkel h-14 text-lg">
+        <button type="button" autoFocus onClick={() => fertig(true)} className="knopf knopf-rot">
           {t("speichern")}
         </button>
       </div>
@@ -522,34 +557,16 @@ function AuftragUnterschreiben({
     <form action={aktion} className="grid gap-6">
       <input type="hidden" name="sprache" value={sprache} />
       <input type="hidden" name="bild" value={bild} />
-      <div>
-        <h1 className="schmal text-4xl uppercase">
-          {t("auftragTitel")} <span className="zahlen">{a.nummer}</span>
-        </h1>
-        <p className="mt-1 text-grau">{t("auftragEinleitung")}</p>
-      </div>
-      <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-[auto_minmax(0,1fr)]">
-        <dt className="text-grau">{t("termin")}</dt>
-        <dd>{a.termin[sprache]}</dd>
-        {a.fahrzeug ? (
-          <>
-            <dt className="text-grau">{t("fahrzeug")}</dt>
-            <dd className="zahlen">{a.fahrzeug}</dd>
-          </>
-        ) : null}
-        {a.beschreibung ? (
-          <>
-            <dt className="text-grau">{t("beschreibung")}</dt>
-            <dd className="whitespace-pre-line">{a.beschreibung}</dd>
-          </>
-        ) : null}
+      <dl className="liste">
+        <Angabe name={t("termin")} wert={a.termin[sprache]} />
+        {a.fahrzeug ? <Angabe name={t("fahrzeug")} wert={a.fahrzeug} /> : null}
+        {a.beschreibung ? <Angabe name={t("beschreibung")} wert={a.beschreibung} /> : null}
       </dl>
 
-      <div className="rounded-lg border border-linie bg-flaeche p-5">
-        <h2 className="schmal mb-2 text-2xl uppercase">{t("positionen")}</h2>
+      <Gruppe titel={t("positionen")}>
         <ul className="divide-y divide-linie">
           {a.zeilen.map((z, i) => (
-            <li key={i} className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 py-2">
+            <li key={i} className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 py-3 first:pt-0">
               <span className="min-w-0 break-words">
                 {z.text}
                 {z.detail ? <span className="block text-base text-grau">{z.detail}</span> : null}
@@ -558,24 +575,26 @@ function AuftragUnterschreiben({
             </li>
           ))}
         </ul>
-        <dl className="zahlen mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 border-t-2 border-tinte pt-2 text-right">
-          <dt className="font-sans text-grau">{t("netto")}</dt>
-          <dd>{euro(a.netto)}</dd>
-          <dt className="font-sans text-grau">{t("mwst")}</dt>
-          <dd>{euro(a.steuer)}</dd>
-          <dt className="font-sans font-semibold">{t("gesamt")}</dt>
-          <dd className="text-2xl">{euro(a.brutto)}</dd>
+        <dl className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 gap-y-1 border-t border-linie pt-4">
+          <dt className="text-grau">{t("netto")}</dt>
+          <dd className="zahlen text-right">{euro(a.netto)}</dd>
+          <dt className="text-grau">{t("mwst")}</dt>
+          <dd className="zahlen text-right">{euro(a.steuer)}</dd>
+          <dt className="font-semibold">{t("gesamt")}</dt>
+          <dd className="zahlen text-right text-xl font-semibold">{euro(a.brutto)}</dd>
+          {a.kostengrenze != null ? (
+            <>
+              <dt className="text-grau">{t("kostengrenze")}</dt>
+              <dd className="zahlen text-right">{euro(a.kostengrenze)}</dd>
+            </>
+          ) : null}
         </dl>
-        {a.kostengrenze != null ? (
-          <p className="mt-3 text-base text-grau">
-            {t("kostengrenze")} <span className="zahlen font-semibold text-tinte">{euro(a.kostengrenze)}</span>
-          </p>
-        ) : null}
-      </div>
+      </Gruppe>
 
-      <label className="block">
+      <div className="karte grid gap-4 bg-flaeche p-6">
+        <label className="block">
         <span className="label">{t("unterzeichner")}</span>
-        <input name="name" defaultValue={zustand.werte?.name ?? a.kundeName} required autoComplete="off" spellCheck={false} className="feld h-12 text-lg" />
+        <input name="name" defaultValue={zustand.werte?.name ?? a.kundeName} required autoComplete="off" spellCheck={false} className="feld text-lg" />
       </label>
       <UnterschriftFeld onBild={setBild} label={t("unterschrift")} hilfe={t("unterschriftHilfe")} neuText={t("unterschriftNeu")} hoch />
       <Haken name="agb" an={zustand.werte?.agb === "on"} pflicht>
@@ -584,11 +603,12 @@ function AuftragUnterschreiben({
           {t("agbLesen")}
         </button>
       </Haken>
+      </div>
 
-      {zustand.status === "fehler" ? <p role="alert" className="font-semibold text-fehler">{zustand.meldung}</p> : null}
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+      {zustand.status === "fehler" ? <p role="alert" className="hinweis hinweis-rot text-lg font-semibold">{zustand.meldung}</p> : null}
+      <div className="grid gap-2 sm:grid-cols-2">
         <Knopf text={t("erteilen")} laeuft={t("speichert")} />
-        <button type="button" onClick={() => fertig(false)} className="knopf knopf-rahmen h-14 text-lg">
+        <button type="button" onClick={() => fertig(false)} className="knopf knopf-rahmen">
           {t("spaeter")}
         </button>
       </div>
@@ -596,15 +616,22 @@ function AuftragUnterschreiben({
   );
 }
 
+/** Zeile einer Liste: links die Bezeichnung, rechts der Wert (wie <Angaben> in der Verwaltung). */
+function Angabe({ name, wert }: { name: string; wert: string }) {
+  return (
+    <div className="flex min-h-14 items-center justify-between gap-6 px-6 py-3">
+      <dt className="shrink-0 text-grau">{name}</dt>
+      <dd className="zahlen min-w-0 whitespace-pre-line text-right font-semibold [overflow-wrap:anywhere]">{wert}</dd>
+    </div>
+  );
+}
+
+/** Die Ansage steht schon links; hier bleibt nur der Weg zum nächsten Kunden. */
 function Fertig({ t, neu }: { t: (s: TextSchluessel) => string; neu: () => void }) {
   return (
-    <div className="grid gap-6">
-      <h1 className="schmal text-5xl uppercase md:text-6xl">{t("fertigTitel")}</h1>
-      <p className="text-xl">{t("fertigText")}</p>
-      <button type="button" onClick={neu} className="knopf knopf-rahmen h-14 text-lg sm:justify-self-start">
-        {t("neuBeginnen")}
-      </button>
-    </div>
+    <button type="button" onClick={neu} className="knopf knopf-rahmen w-full">
+      {t("neuBeginnen")}
+    </button>
   );
 }
 
@@ -623,10 +650,10 @@ function Rechtstext({ titel, html, schliessen, t }: { titel: string; html: strin
     return () => window.removeEventListener("keydown", taste);
   }, []);
   return (
-    <div role="dialog" aria-modal="true" aria-label={titel} className="fixed inset-0 z-50 grid place-items-center bg-tinte/40 p-6">
-      <div className="flex max-h-[85dvh] w-full max-w-3xl flex-col rounded-lg bg-flaeche">
+    <div role="dialog" aria-modal="true" aria-label={titel} className="fixed inset-0 z-50 grid place-items-center bg-black/45 p-6">
+      <div className="flex max-h-[85dvh] w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-flaeche">
         <div className="flex items-center justify-between gap-4 border-b border-linie px-6 py-4">
-          <h2 className="schmal text-2xl uppercase">{titel}</h2>
+          <h2 className="text-xl font-semibold">{titel}</h2>
           <button ref={knopf} type="button" onClick={schliessen} className="knopf knopf-dunkel">
             {t("schliessen")}
           </button>

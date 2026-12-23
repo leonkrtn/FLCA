@@ -1,8 +1,9 @@
 import Link from "@/components/ort-link";
-import { Marke } from "@/components/admin/ui";
-import { Karte, MobilKopf, MobilReiter } from "@/components/mobil/teile";
+import { Hinweis, Leer, Marke } from "@/components/admin/ui";
+import { Aktionen } from "@/components/mobil/aktionen";
+import { Betrag, Gruppe, Inhalt, Karte, MobilKopf, MobilReiter, SuchKnopf, Zeile } from "@/components/mobil/teile";
 import { benutzerMitRecht } from "@/lib/auth";
-import { datum, euro } from "@/lib/format";
+import { datum } from "@/lib/format";
 import { kvStatusText, kvTon, type Kostenvoranschlag } from "@/lib/rechnung/kostenvoranschlaege";
 import { db } from "@/lib/supabase/admin";
 
@@ -23,30 +24,40 @@ export default async function AppKostenvoranschlaege() {
   const angenommen = liste.filter((k) => k.status === "angenommen").length;
   return (
     <>
-      <MobilKopf titel="Kostenvoranschläge" unter={angenommen ? `${angenommen} angenommen, noch ohne Rechnung` : `${liste.length} offen`} />
-      <MobilReiter aktiv="/app/kostenvoranschlaege" eintraege={[{ href: "/app/rechnungen", text: "Rechnungen" }, { href: "/app/kostenvoranschlaege", text: "Kostenvoranschläge", anzahl: angenommen }]} />
-      <div className="grid grid-cols-1 gap-px bg-linie">
-        {liste.map((k) => (
-          <Karte key={k.id} href={`/app/kostenvoranschlaege/${k.id}`}>
-            <div className="flex items-center justify-between gap-3">
-              <span className="min-w-0">
-                <span className="block truncate font-semibold">{k.empfaenger?.firma || k.empfaenger?.name || "ohne Empfänger"}</span>
-                <span className="zahlen block truncate text-sm text-grau">
-                  {[k.nummer ?? "Entwurf", k.fahrzeug?.kennzeichen, k.gueltig_bis && k.status === "offen" ? `bis ${datum(k.gueltig_bis)}` : ""].filter(Boolean).join(" · ")}
-                </span>
-              </span>
-              <span className="shrink-0 text-right">
-                <span className="zahlen block">{euro(k.summe_brutto_cent)}</span>
-                <Marke ton={kvTon(k)}>{kvStatusText(k)}</Marke>
-              </span>
-            </div>
-          </Karte>
-        ))}
-      </div>
-      {!liste.length ? <p className="px-4 py-10 text-center text-grau">Keine offenen Kostenvoranschläge.</p> : null}
-      <div className="p-4">
-        <Link href="/app/kostenvoranschlaege/alle?status=alle" className="knopf knopf-rahmen w-full">Alle Kostenvoranschläge</Link>
-      </div>
+      <MobilKopf
+        titel="Kostenvoranschläge"
+        aktion={<SuchKnopf />}
+        band={<MobilReiter aktiv="/app/kostenvoranschlaege" eintraege={[{ href: "/app/rechnungen", text: "Rechnungen" }, { href: "/app/kostenvoranschlaege", text: "Kostenvoranschläge", anzahl: angenommen }]} />}
+      />
+      <Inhalt>
+        <Aktionen mehr={<Link href="/app/kostenvoranschlaege/alle?status=alle" className="knopf">Alle Kostenvoranschläge</Link>}>
+          <Link href="/app/kostenvoranschlaege/neu" className="knopf knopf-rot">Neuer Kostenvoranschlag</Link>
+        </Aktionen>
+        {angenommen ? <Hinweis href="/app/kostenvoranschlaege/alle?status=angenommen">{angenommen === 1 ? "1 angenommen, noch ohne Rechnung" : `${angenommen} angenommen, noch ohne Rechnung`}</Hinweis> : null}
+        <Gruppe titel="Offen" anzahl={liste.length} rechts={<Link href="/app/kostenvoranschlaege/alle?status=alle">alle</Link>}>
+          {liste.length ? (
+            <ul className="liste">
+              {liste.map((k) => (
+                <Zeile
+                  key={k.id}
+                  href={`/app/kostenvoranschlaege/${k.id}`}
+                  titel={k.empfaenger?.firma || k.empfaenger?.name || "ohne Empfänger"}
+                  unter={[k.nummer ?? "Entwurf", k.gueltig_bis && k.status === "offen" ? `bis ${datum(k.gueltig_bis)}` : k.fahrzeug?.kennzeichen].filter(Boolean).join(" · ")}
+                  rechts={
+                    <Betrag betrag={k.summe_brutto_cent}>
+                      <Marke ton={kvTon(k)}>{kvStatusText(k)}</Marke>
+                    </Betrag>
+                  }
+                />
+              ))}
+            </ul>
+          ) : (
+            <Karte>
+              <Leer>Keine offenen Kostenvoranschläge.</Leer>
+            </Karte>
+          )}
+        </Gruppe>
+      </Inhalt>
     </>
   );
 }

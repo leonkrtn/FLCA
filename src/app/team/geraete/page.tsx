@@ -1,8 +1,9 @@
-import Link from "@/components/ort-link";
+import { Hinweis, Leer } from "@/components/admin/ui";
+import { Suchfeld } from "@/components/admin/suchfeld";
 import { notFound } from "next/navigation";
-import { GeraetKarte, PflegeKarte } from "@/components/geraete/mobil";
+import { GeraetZeile, PflegeKarte } from "@/components/geraete/mobil";
 import { Scanner } from "@/components/geraete/scanner";
-import { Karte, MobilKopf } from "@/components/mobil/teile";
+import { Gruppe, Inhalt, Karte, MobilKopf, Zeile } from "@/components/mobil/teile";
 import { benutzerMitRecht } from "@/lib/auth";
 import { einstellungen } from "@/lib/einstellungen";
 import { weich } from "@/lib/fehler";
@@ -31,39 +32,58 @@ export default async function TeamGeraete({ searchParams }: { searchParams: Prom
   const ort = (id: string | null) => standorte.find((s) => s.id === id)?.name ?? "";
   return (
     <>
-      <MobilKopf titel="Geräte" unter="Scannen, melden, pflegen" zurueck="/team/mehr" />
-      <div className="grid gap-2 p-2">
-        {sp.nicht ? <p className="bg-kreide px-4 py-3 font-semibold">Zur Nummer „{sp.nicht}“ gibt es kein Gerät.</p> : null}
-        <Karte>
-          <Scanner />
-        </Karte>
-        {pflege.length ? <h2 className="px-2 pt-4 font-semibold">Pflege heute</h2> : null}
-        {pflege.map((a) => (
-          <PflegeKarte key={a.id} a={a} geraet={a.geraet} basis="/team/geraete" />
-        ))}
-        {unterweisung.length ? <h2 className="px-2 pt-4 font-semibold">Unterweisung nötig</h2> : null}
-        {unterweisung.map((u) => (
-          <Karte key={u.geraet.id} href={`/team/geraete/${u.geraet.id}#unterweisung`} className="border-l-4 border-kreide">
-            <span className="block font-semibold">{u.geraet.name}</span>
-            <span className="block text-sm text-grau">{u.gueltigBis ? `abgelaufen am ${datum(u.gueltigBis)}` : "Betriebsanweisung lesen und bestätigen"}</span>
+      <MobilKopf titel="Geräte" zurueck="/team/mehr" />
+      <Inhalt>
+        <div className="grid gap-2">
+          {sp.nicht ? <Hinweis>Zur Nummer „{sp.nicht}“ gibt es kein Gerät.</Hinweis> : null}
+          <Karte>
+            <Scanner />
           </Karte>
-        ))}
-        {meine.length ? <h2 className="px-2 pt-4 font-semibold">Bei dir</h2> : null}
-        {meine.map((g) => (
-          <GeraetKarte key={g.id} g={g} href={`/team/geraete/${g.id}`} unter={ort(g.standort_id)} />
-        ))}
-        <h2 className="px-2 pt-4 font-semibold">Alle Geräte</h2>
-        <form>
-          <input name="q" defaultValue={sp.q ?? ""} placeholder="Name oder Nummer" className="feld" aria-label="Suche" type="search" />
-        </form>
-        {liste.map((g) => (
-          <GeraetKarte key={g.id} g={g} href={`/team/geraete/${g.id}`} unter={[ort(g.standort_id), g.bei ? `bei ${g.bei}` : ""].filter(Boolean).join(" · ")} />
-        ))}
-        {!liste.length ? <p className="px-2 py-6 text-center text-grau">{q ? "Nichts gefunden." : "Noch keine Geräte."}</p> : null}
-        <Link href="/team/mehr" className="knopf knopf-rahmen mt-2 w-full">
-          Zurück zu Mehr
-        </Link>
-      </div>
+        </div>
+        {pflege.length ? (
+          <Gruppe titel="Pflege heute" anzahl={pflege.length}>
+            <div className="gleich-hoch gap-2">
+              {pflege.map((a) => (
+                <PflegeKarte key={a.id} a={a} geraet={a.geraet} basis="/team/geraete" />
+              ))}
+            </div>
+          </Gruppe>
+        ) : null}
+        {unterweisung.length ? (
+          <Gruppe titel="Unterweisung nötig" anzahl={unterweisung.length}>
+            <ul className="liste">
+              {unterweisung.map((u) => (
+                <Zeile key={u.geraet.id} href={`/team/geraete/${u.geraet.id}#unterweisung`} titel={u.geraet.name} unter={u.gueltigBis ? `abgelaufen am ${datum(u.gueltigBis)}` : "Betriebsanweisung lesen und bestätigen"} pfeil />
+              ))}
+            </ul>
+          </Gruppe>
+        ) : null}
+        {meine.length ? (
+          <Gruppe titel="Bei dir" anzahl={meine.length}>
+            <ul className="liste">
+              {meine.map((g) => (
+                <GeraetZeile key={g.id} g={g} href={`/team/geraete/${g.id}`} unter={ort(g.standort_id)} />
+              ))}
+            </ul>
+          </Gruppe>
+        ) : null}
+        <Gruppe titel="Alle Geräte" anzahl={liste.length}>
+          <div className="grid gap-2">
+            <Suchfeld wert={sp.q} text="Name oder Nummer" />
+            {liste.length ? (
+              <ul className="liste">
+                {liste.map((g) => (
+                  <GeraetZeile key={g.id} g={g} href={`/team/geraete/${g.id}`} unter={[ort(g.standort_id), g.bei ? `bei ${g.bei}` : ""].filter(Boolean).join(" · ")} />
+                ))}
+              </ul>
+            ) : (
+              <Karte>
+                <Leer>{q ? "Nichts gefunden." : "Noch keine Geräte."}</Leer>
+              </Karte>
+            )}
+          </div>
+        </Gruppe>
+      </Inhalt>
     </>
   );
 }

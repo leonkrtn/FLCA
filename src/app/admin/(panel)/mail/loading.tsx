@@ -3,7 +3,7 @@ import { Laedt, S } from "@/components/skelett";
 /** Drei Spalten wie das Postfach: Ordner, Liste, Lesebereich. */
 export default function Laden() {
   return (
-    <Laedt className="vollbreite -mx-4 -my-6 grid md:-mx-8 lg:-mx-10 lg:-my-10 lg:h-[calc(100dvh-var(--kopf))] lg:grid-cols-[13.5rem_minmax(19rem,24rem)_minmax(0,1fr)]">
+    <Laedt className="vollbreite -mx-(--rand) -mb-10 grid lg:h-[calc(100dvh-var(--kopf))] lg:grid-cols-[13.5rem_minmax(19rem,24rem)_minmax(0,1fr)]">
       <div className="hidden border-r border-linie bg-boden p-4 lg:block">
         <S className="h-11 w-full" />
         {Array.from({ length: 8 }, (_, i) => <S key={i} className="mt-3 h-4 w-3/4" />)}

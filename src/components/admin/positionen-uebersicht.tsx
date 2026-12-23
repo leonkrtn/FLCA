@@ -5,10 +5,10 @@ import { berechne, einzelpreisAnzeige, type Position, rabattText, zeilenbetrag }
 export function PositionenUebersicht({ positionen }: { positionen: Position[] }) {
   const s = berechne(positionen);
   return (
-    <div className="bg-papier p-4">
+    <div>
       <ul className="divide-y divide-linie">
         {positionen.map((p, i) => (
-          <li key={i} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2">
+          <li key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2">
             <span className="min-w-0 break-words">
               {p.rabatt ? rabattText(p) : p.text}
               {p.rabatt ? null : (
@@ -23,13 +23,13 @@ export function PositionenUebersicht({ positionen }: { positionen: Position[] })
           </li>
         ))}
       </ul>
-      <dl className="zahlen mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 border-t-2 border-tinte pt-2 text-right">
+      <dl className="zahlen mt-3 grid items-center grid-cols-[minmax(0,1fr)_auto] gap-x-6 border-t-2 border-tinte pt-2 text-right">
         <dt className="font-sans text-grau">Netto</dt>
         <dd>{euro(s.netto)}</dd>
         <dt className="font-sans text-grau">MwSt.</dt>
         <dd>{euro(s.steuer)}</dd>
         <dt className="font-sans font-semibold">Gesamt</dt>
-        <dd className="text-lg">{euro(s.brutto)}</dd>
+        <dd className="text-lg font-semibold leading-6">{euro(s.brutto)}</dd>
       </dl>
     </div>
   );

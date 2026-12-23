@@ -10,7 +10,7 @@ import { MailEinstellungen } from "@/components/admin/mail-einstellungen";
 import { NummernkreisFormular } from "@/components/admin/nummernkreis";
 import { NutzungBereich } from "@/components/admin/nutzung";
 import { SystemcheckBereich } from "@/components/admin/systemcheck";
-import { Abschnitt, Auswahl, Feld, GruppenLeiste, Kopf, Leer, Marke, Schalter, Tabelle, Textfeld } from "@/components/admin/ui";
+import { Abschnitt, Auswahl, Feld, GruppenLeiste, Kopf, Leer, Reiter, Schalter, Tabelle, Textfeld } from "@/components/admin/ui";
 import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import {
   apiSchluesselAnlegen,
@@ -200,11 +200,11 @@ export default async function EinstellungenSeite({ searchParams }: { searchParam
               {[0, 1, 2].map((i) => {
                 const st = e.treue.stufen[i];
                 return (
-                  <div key={i} className="grid items-end gap-3 sm:grid-cols-[7rem_minmax(0,1fr)_8rem_auto]">
+                  <div key={i} className="grid grid-cols-2 items-end gap-3 max-sm:border-t max-sm:border-linie max-sm:pt-3 max-sm:[&>:nth-child(2)]:order-first max-sm:[&>:nth-child(2)]:col-span-2 max-sm:[&>:nth-child(4)]:col-span-2 sm:grid-cols-[7rem_minmax(0,1fr)_7rem_12rem]">
                     <Feld label="ab Besuchen" name={`stufe_ab_${i}`} wert={st?.ab ?? ""} inputMode="numeric" />
                     <Feld label="Name" name={`stufe_name_${i}`} wert={st?.name ?? ""} />
                     <Feld label="Rabatt (%)" name={`stufe_rabatt_${i}`} wert={st?.rabattProzent ?? ""} inputMode="numeric" />
-                    <Schalter label="ohne Anzahlung" name={`stufe_ohne_${i}`} an={st?.ohneAnzahlung ?? true} />
+                    <Schalter label="ohne Anzahlung" name={`stufe_ohne_${i}`} an={st?.ohneAnzahlung ?? true} zeile />
                   </div>
                 );
               })}
@@ -423,22 +423,22 @@ async function RechnungBereich() {
  */
 async function FehlerBereich({ erledigte, code }: { erledigte: boolean; code?: string }) {
   const { eintraege, unmigriert } = await protokollLaden(erledigte);
-  const ansicht = (a: string, t: string, an: boolean) => (
-    <Link href={`/admin/einstellungen?bereich=fehler${a ? `&ansicht=${a}` : ""}`} className={`text-sm ${an ? "font-semibold" : "text-grau underline"}`}>{t}</Link>
-  );
+  const basis = "/admin/einstellungen?bereich=fehler";
   return (
-    <Abschnitt
-      titel={erledigte ? "Erledigte Fehler" : "Offene Fehler"}
-      aktion={
-        <>
-          {ansicht("", "Offen", !erledigte)}
-          {ansicht("erledigt", "Erledigt", erledigte)}
-          {!erledigte && eintraege.length > 1 ? (
-            <Formular aktion={fehlerErledigt.bind(null, null)} bestaetigen="Alle offenen Fehler als erledigt markieren?"><Senden art="rahmen" klein vorab="Erledigt">Alle erledigt</Senden></Formular>
-          ) : null}
-        </>
+    <>
+    <Reiter
+      aktiv={erledigte ? `${basis}&ansicht=erledigt` : basis}
+      eintraege={[
+        { href: basis, text: "Offen" },
+        { href: `${basis}&ansicht=erledigt`, text: "Erledigt" },
+      ]}
+      rechts={
+        !erledigte && eintraege.length > 1 ? (
+          <Formular aktion={fehlerErledigt.bind(null, null)} bestaetigen="Alle offenen Fehler als erledigt markieren?"><Senden art="rahmen" klein vorab="Erledigt">Alle erledigt</Senden></Formular>
+        ) : null
       }
-    >
+    />
+    <Abschnitt titel={erledigte ? "Erledigte Fehler" : "Offene Fehler"} anzahl={eintraege.length || undefined}>
       {unmigriert ? (
         <p className="max-w-2xl text-sm">
           Das Fehlerprotokoll ist noch nicht eingerichtet. Bitte die Migration <span className="zahlen">20261124100000_fehlerprotokoll.sql</span> im SQL-Editor von Supabase ausführen. Bis dahin stehen Fehler nur im Server-Log (Vercel → Logs).
@@ -450,14 +450,12 @@ async function FehlerBereich({ erledigte, code }: { erledigte: boolean; code?: s
           </p>
           <ul className="divide-y divide-linie">
             {eintraege.map((f) => (
-              <Ausblenden als="li" key={f.id} className={`grid gap-2 py-4 ${code && f.digest === code ? "-mx-2 rounded-lg bg-flaeche px-2" : ""}`}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="min-w-0 font-semibold">{f.ort}</span>
-                  <span className="flex items-center gap-2">
-                    {f.code ? <Marke>{f.code}</Marke> : null}
-                    <span className="zahlen text-sm text-grau">{f.anzahl === 1 ? "einmal" : `${f.anzahl}-mal`}</span>
-                    {!erledigte ? <Formular aktion={fehlerErledigt.bind(null, f.id)} ausblenden><Senden art="rahmen" klein>Erledigt</Senden></Formular> : null}
+              <Ausblenden als="li" key={f.id} className={`ungleich grid gap-2 py-4 ${code && f.digest === code ? "-mx-2 rounded-lg bg-flaeche px-2" : ""}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <span className="min-w-0 flex-1 break-words font-semibold">
+                    {f.ort} <span className="zahlen whitespace-nowrap text-sm font-normal text-grau">{[f.anzahl === 1 ? "einmal" : `${f.anzahl}-mal`, f.code].filter(Boolean).join(" · ")}</span>
                   </span>
+                  {!erledigte ? <Formular aktion={fehlerErledigt.bind(null, f.id)} ausblenden className="shrink-0"><Senden art="rahmen" klein>Erledigt</Senden></Formular> : null}
                 </div>
                 <p className="whitespace-pre-wrap break-words text-sm">{f.meldung}</p>
                 <p className="zahlen text-xs text-grau">
@@ -473,6 +471,7 @@ async function FehlerBereich({ erledigte, code }: { erledigte: boolean; code?: s
         <Leer>{erledigte ? "Keine erledigten Fehler." : "Keine offenen Fehler."}</Leer>
       )}
     </Abschnitt>
+    </>
   );
 }
 

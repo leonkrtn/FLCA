@@ -32,15 +32,13 @@ export function LeistungenWahl({
         <legend className="label">
           Leistungen <span className="font-normal text-grau">(eine oder mehrere)</span>
         </legend>
-        <div className={`grid gap-1.5 ${kompakt ? "" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
+        <div className={`grid gap-2 ${kompakt ? "" : "sm:grid-cols-2 2xl:grid-cols-3"}`}>
           {leistungen.map((l) => {
             const an = gewaehlt.includes(l.id);
             return (
               <label
                 key={l.id}
-                className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-md border px-3 py-2 text-sm transition-colors ${
-                  an ? "border-tinte bg-papier" : "border-linie bg-flaeche hover:border-grau-hell"
-                }`}
+                className="wahl-feld"
               >
                 <input
                   type="checkbox"
@@ -48,10 +46,10 @@ export function LeistungenWahl({
                   value={l.id}
                   checked={an}
                   onChange={(e) => setGewaehlt((alt) => (e.target.checked ? [...alt, l.id] : alt.filter((x) => x !== l.id)))}
-                  className="size-4 shrink-0 accent-tinte"
+                  className="size-5 shrink-0"
                 />
                 <span className="min-w-0 flex-1">{l.name}</span>
-                <span className="zahlen shrink-0 text-grau">{dauerText(l.dauer_min)}</span>
+                <span className="zahlen shrink-0 font-normal text-grau">{dauerText(l.dauer_min)}</span>
               </label>
             );
           })}

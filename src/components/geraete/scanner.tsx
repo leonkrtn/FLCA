@@ -105,7 +105,7 @@ export function Scanner() {
       )}
       {meldung ? <p className="text-sm text-fehler">{meldung}</p> : null}
       <form
-        className="flex gap-2"
+        className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           const nr = inventarAusText(eingabe);
@@ -114,7 +114,7 @@ export function Scanner() {
         }}
       >
         <input value={eingabe} onChange={(e) => setEingabe(e.target.value)} placeholder="z. B. INV-0007" className="feld min-w-0 flex-1" aria-label="Inventarnummer" autoCapitalize="characters" />
-        <button type="submit" className="knopf knopf-rahmen shrink-0">
+        <button type="submit" className="knopf knopf-rahmen !w-auto">
           Öffnen
         </button>
       </form>

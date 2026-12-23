@@ -1,3 +1,4 @@
+import { Suchfeld } from "@/components/admin/suchfeld";
 import Link from "@/components/ort-link";
 import { Kopf, Leer, Marke, Reiter, Tabelle } from "@/components/admin/ui";
 import { personName, planNummer, plaeneListe } from "@/lib/ablauf/daten";
@@ -20,20 +21,16 @@ export default async function AblaufListe({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <Kopf titel="Ablaufpläne" unter="Was in der Werkstatt zu tun ist, zum Abhaken in der Team-App oder auf Papier.">
-        <Link href="/admin/ablaufplaene/neu" className="knopf knopf-dunkel">Neuer Ablaufplan</Link>
+      <Kopf titel="Ablaufpläne">
+        <Link href="/admin/ablaufplaene/neu" className="knopf knopf-rot">Neuer Ablaufplan</Link>
       </Kopf>
       {unmigriert ? (
         <Leer>Für Ablaufpläne fehlt noch die Migration „ablaufplaene“ (Supabase, SQL-Editor).</Leer>
       ) : (
         <>
-          <Reiter aktiv={`/admin/ablaufplaene?ansicht=${ansicht}`} eintraege={Object.entries(ANSICHTEN).map(([k, t]) => ({ href: `/admin/ablaufplaene?ansicht=${k}`, text: t }))} />
-          <form className="mb-4 max-w-sm">
-            <input type="hidden" name="ansicht" value={ansicht} />
-            <input name="q" defaultValue={q} placeholder="Suche: Nr., Titel, Kennzeichen, Name" className="feld" aria-label="Suche" />
-          </form>
+          <Reiter aktiv={`/admin/ablaufplaene?ansicht=${ansicht}`} eintraege={Object.entries(ANSICHTEN).map(([k, t]) => ({ href: `/admin/ablaufplaene?ansicht=${k}`, text: t }))} rechts={<Suchfeld wert={q} text="Nr., Titel, Kennzeichen, Name" versteckt={{ ansicht }} />} />
           {liste.length ? (
-            <div className="bg-weiss p-4 md:p-6">
+            <div className="kasten karte bg-weiss p-4 md:p-5">
               <Tabelle liste kopf={["Nr.", "Titel", "Termin", "Mitarbeiter", { text: "Erledigt", zahl: true, vor: "erledigt" }, "Stand"]}>
                 {liste.map((p) => (
                   <tr key={p.id} className="hover:bg-papier">

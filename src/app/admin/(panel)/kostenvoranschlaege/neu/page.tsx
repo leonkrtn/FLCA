@@ -10,7 +10,7 @@ export default async function NeuerKostenvoranschlag() {
   const zuletzt = await kundenSuchen("", 8);
   return (
     <>
-      <Kopf titel="Neuer Kostenvoranschlag" unter="Kunden wählen, Empfänger und Fahrzeug werden übernommen." zurueck={{ href: "/admin/kostenvoranschlaege", text: "Kostenvoranschläge" }} />
+      <Kopf titel="Neuer Kostenvoranschlag" zurueck={{ href: "/admin/kostenvoranschlaege", text: "Kostenvoranschläge" }} />
       <Abschnitt className="max-w-2xl">
         <BelegStart art="kostenvoranschlag" ort="admin" zuletzt={zuletzt} />
       </Abschnitt>

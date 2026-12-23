@@ -1,9 +1,9 @@
-import Link from "@/components/ort-link";
+import { Klappe } from "@/components/mobil/klappe";
 import { notFound } from "next/navigation";
-import { Marke } from "@/components/admin/ui";
+import { Angaben, Hinweis, Marke } from "@/components/admin/ui";
 import { FormulareBereich } from "@/components/admin/formulare-bereich";
 import { AuftragKnoepfe, FotoKnopf, MeldungFormular, Uebernehmen } from "@/components/mobil/auftrag";
-import { Karte, MobilKopf } from "@/components/mobil/teile";
+import { Gruppe, Inhalt, Karte, MobilKopf, Zeile } from "@/components/mobil/teile";
 import { arbeitsMinuten, grenzeText } from "@/lib/auftrag-regeln";
 import { benutzerMitRecht } from "@/lib/auth";
 import { weich } from "@/lib/fehler";
@@ -16,7 +16,7 @@ import { istGeplant, leistungIdsVon, TERMIN_FELDER, type Termin } from "@/lib/te
 import { FahrzeugHinweis } from "@/components/admin/fahrzeug-hinweis";
 import { GETRIEBE, KRAFTSTOFFE } from "@/lib/fahrzeug-daten";
 import { auftragZeiten, fahrzeugAkte, MELDUNG_STATUS, MELDUNG_TEXT, meldungenZumTermin } from "@/lib/werkstatt";
-import { planNummer, planZumTermin } from "@/lib/ablauf/daten";
+import { planZumTermin } from "@/lib/ablauf/daten";
 import { stunden } from "@/lib/zeiterfassung";
 import { zusatzZumTermin } from "@/lib/zusatz/daten";
 import { ZUSATZ_TON } from "@/lib/zusatz/regeln";
@@ -57,173 +57,95 @@ export default async function TeamAuftrag({ params }: { params: Promise<{ id: st
   const zusatzarbeiten = (zusatzRoh ?? []).filter((z) => ["offen", "genehmigt", "abgelehnt"].includes(z.status));
   const laufend = meine.find((z) => !z.ende);
   const f = akte.fahrzeug;
+  const bilder = (zusatz?.fotos ?? []).filter((x) => x.art !== "vorschaden");
+  const kundeSagt = t.auftrag_beschreibung || t.notiz_kunde;
   const positionen = (t.auftrag_positionen ?? []).filter((p) => !p.rabatt);
 
   return (
     <>
-      <MobilKopf titel={t.leistung_name} unter={`${datumKurzText(t.beginn)}, ${zeit(t.beginn)}–${zeit(t.ende)} Uhr`} zurueck="/team" />
-      <div className="grid gap-2 p-2">
+      <MobilKopf titel={t.fahrzeug?.kennzeichen ?? "Auftrag"} zurueck="/team" aktion={t.auftrag_nummer && !t.auftrag_erteilt_am ? <Marke ton="warnung">nicht erteilt</Marke> : undefined} />
+      <Inhalt>
         <Karte>
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="zahlen text-xl font-semibold">{t.fahrzeug?.kennzeichen ?? "ohne Kennzeichen"}</p>
-              <p>{f?.marke_modell || t.fahrzeug?.marke_modell}</p>
-            </div>
-            {t.auftrag_nummer ? <Marke ton={t.auftrag_erteilt_am ? "ok" : "warnung"}>{t.auftrag_erteilt_am ? "erteilt" : "nicht erteilt"}</Marke> : null}
-          </div>
-          {f ? (
-            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-              {f.fin ? (
-                <>
-                  <dt className="text-grau">FIN</dt>
-                  <dd className="zahlen break-all">{f.fin}</dd>
-                </>
-              ) : null}
-              <dt className="text-grau">km-Stand</dt>
-              <dd className="zahlen">{(t.km_stand ?? f.km_stand)?.toLocaleString("de-DE") ?? "–"}</dd>
-              {f.erstzulassung ? (
-                <>
-                  <dt className="text-grau">Erstzulassung</dt>
-                  <dd className="zahlen">{f.erstzulassung}</dd>
-                </>
-              ) : null}
-              {/* Für Teilebestellung und Öl: was die Werkstatt am Fahrzeug am häufigsten nachschlägt */}
-              {f.hsn || f.tsn ? (
-                <>
-                  <dt className="text-grau">HSN/TSN</dt>
-                  <dd className="zahlen">{[f.hsn, f.tsn].filter(Boolean).join(" / ")}</dd>
-                </>
-              ) : null}
-              {f.motorcode ? (
-                <>
-                  <dt className="text-grau">Motor</dt>
-                  <dd className="zahlen">{[f.motorcode, f.leistung_kw ? `${f.leistung_kw} kW` : "", KRAFTSTOFF_TEXT[f.kraftstoff ?? ""] ?? ""].filter(Boolean).join(", ")}</dd>
-                </>
-              ) : null}
-              {f.getriebe ? (
-                <>
-                  <dt className="text-grau">Getriebe</dt>
-                  <dd>{GETRIEBE_TEXT[f.getriebe] ?? f.getriebe}</dd>
-                </>
-              ) : null}
-              {f.oel_spezifikation ? (
-                <>
-                  <dt className="text-grau">Öl</dt>
-                  <dd>{f.oel_spezifikation}</dd>
-                </>
-              ) : null}
-              {f.reifengroesse ? (
-                <>
-                  <dt className="text-grau">Reifen</dt>
-                  <dd className="zahlen">{f.reifengroesse}</dd>
-                </>
-              ) : null}
-            </dl>
-          ) : null}
-          <FahrzeugHinweis fahrzeugId={t.fahrzeug?.id} className="mt-3" />
+          <p className="zahlen text-sm text-grau">
+            {datumKurzText(t.beginn)}, {zeit(t.beginn)}–{zeit(t.ende)} Uhr
+          </p>
+          <p className="text-lg font-semibold">{t.leistung_name}</p>
+          <p>{f?.marke_modell || t.fahrzeug?.marke_modell || "ohne Fahrzeug"}</p>
+          {grenzeText(t) ? <p className="mt-2 text-sm font-semibold text-rot">{grenzeText(t)}</p> : null}
           {frei && !eigen ? <Uebernehmen id={t.id} /> : null}
           {eigen && t.status === "bestaetigt" ? <AuftragKnoepfe id={t.id} status={t.auftrag_status} seit={laufend?.beginn ?? null} bisher={arbeitsMinuten(meine.filter((z) => z.ende))} foto={false} /> : null}
         </Karte>
 
-        <Karte>
-          <h2 className="font-semibold">Zu tun</h2>
-          {positionen.length ? (
-            <ul className="mt-2 space-y-1">
-              {positionen.map((p, i) => (
-                <li key={i} className="flex gap-3">
-                  <span className="zahlen w-20 shrink-0 text-grau">{String(p.menge).replace(".", ",")} {p.einheit}</span>
-                  <span className="min-w-0">{p.text}</span>
+        <Gruppe titel="Zu tun">
+          <div className="grid gap-2">
+            <ul className="liste">
+              {(positionen.length ? positionen.map((p) => [p.text, `${String(p.menge).replace(".", ",")} ${p.einheit}`]) : [[t.leistung_name, ""]]).map(([text, menge], i) => (
+                <li key={i} className="flex min-h-12 items-center justify-between gap-4 px-4 py-2">
+                  <span className="min-w-0 font-semibold">{text}</span>
+                  <span className="zahlen shrink-0 text-grau">{menge}</span>
                 </li>
               ))}
+              {ablauf ? <Zeile href={`/team/ablauf/${ablauf.id}`} titel="Ablaufplan" unter={ablauf.erledigt_am ? "abgeschlossen" : `${ablauf.gesamt - ablauf.offen} von ${ablauf.gesamt} erledigt`} pfeil /> : null}
             </ul>
-          ) : (
-            <p className="mt-1">{t.leistung_name}</p>
-          )}
-          {t.auftrag_beschreibung || t.notiz_kunde ? <p className="mt-2 text-sm text-grau">Kunde: „{t.auftrag_beschreibung || t.notiz_kunde}“</p> : null}
-          {t.notiz_intern ? <p className="mt-1 text-sm">Hinweis: {t.notiz_intern}</p> : null}
-          {grenzeText(t) ? <p className="mt-2 text-sm font-semibold text-rot">{grenzeText(t)}</p> : null}
-        </Karte>
-
-        {ablauf ? (
-          <Karte href={`/team/ablauf/${ablauf.id}`}>
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <h2 className="font-semibold">Ablaufplan</h2>
-                <p className="zahlen text-sm text-grau">
-                  {planNummer(ablauf)} · {ablauf.erledigt_am ? "abgeschlossen" : `${ablauf.gesamt - ablauf.offen} von ${ablauf.gesamt} erledigt`}
-                </p>
-              </div>
-              <span aria-hidden>→</span>
-            </div>
-          </Karte>
-        ) : null}
-
-        {anleitungen.length ? (
-          <Karte>
-            <h2 className="font-semibold">{anleitungen.length === 1 ? "Anleitung" : "Anleitungen"}</h2>
-            <ul className="mt-1 divide-y divide-linie">
-              {anleitungen.map((a) => (
-                <li key={a.id}>
-                  <Link href={`/team/schulung/${a.id}?von=${encodeURIComponent(`/team/auftrag/${t.id}`)}`} className="flex min-h-11 items-center justify-between gap-3 py-1.5 active:bg-papier">
-                    <span className="min-w-0 truncate">{a.titel}</span>
-                    <span className="zahlen shrink-0 text-sm text-grau">{[a.video_url ? "Video" : "", dauerText(a.dauer_min)].filter(Boolean).join(" · ")}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </Karte>
-        ) : null}
-
-        {t.kunde ? (
-          <Karte>
-            <h2 className="font-semibold">Kunde</h2>
-            <p className="mt-1">{t.kunde.firma ? `${t.kunde.name} · ${t.kunde.firma}` : t.kunde.name}</p>
-            {t.kunde.telefon ? (
-              <a href={telHref(t.kunde.telefon)} className="knopf knopf-rahmen mt-2 w-full">
-                Anrufen: {t.kunde.telefon}
-              </a>
+            {kundeSagt || t.notiz_intern ? (
+              <Hinweis ton="neutral">
+                {kundeSagt ? <p>Kunde: „{kundeSagt}“</p> : null}
+                {t.notiz_intern ? <p>Hinweis: {t.notiz_intern}</p> : null}
+              </Hinweis>
             ) : null}
-          </Karte>
-        ) : null}
+          </div>
+        </Gruppe>
+
+        <Gruppe titel="Auto und Kunde">
+          <div className="grid gap-2">
+            <FahrzeugHinweis fahrzeugId={t.fahrzeug?.id} />
+            <div className="liste">
+              {f ? (
+                // Für Teilebestellung und Öl: was die Werkstatt am Fahrzeug am häufigsten nachschlägt
+                <Klappe id="fahrzeugdaten" titel="Fahrzeugdaten" stand={f.oel_spezifikation ? `Öl ${f.oel_spezifikation}` : undefined}>
+                  <Angaben
+                    zeilen={[
+                      ["FIN", f.fin],
+                      ["km-Stand", (t.km_stand ?? f.km_stand)?.toLocaleString("de-DE") ?? "–"],
+                      ["Erstzulassung", f.erstzulassung],
+                      ["HSN/TSN", [f.hsn, f.tsn].filter(Boolean).join(" / ")],
+                      ["Motor", f.motorcode ? [f.motorcode, f.leistung_kw ? `${f.leistung_kw} kW` : "", KRAFTSTOFF_TEXT[f.kraftstoff ?? ""] ?? ""].filter(Boolean).join(", ") : ""],
+                      ["Getriebe", f.getriebe ? (GETRIEBE_TEXT[f.getriebe] ?? f.getriebe) : ""],
+                      ["Öl", f.oel_spezifikation],
+                      ["Reifen", f.reifengroesse],
+                    ]}
+                  />
+                </Klappe>
+              ) : null}
+              {akte.frueher.length ? (
+                <Klappe id="frueher" titel="Frühere Arbeiten" stand={`${akte.frueher.length}`}>
+                  <Angaben zeilen={akte.frueher.map((x) => [datum(x.beginn), <span key={x.id}>{x.leistung_name}{x.km_stand ? <span className="block text-sm font-normal text-grau">{x.km_stand.toLocaleString("de-DE")} km</span> : null}</span>])} />
+                </Klappe>
+              ) : null}
+            </div>
+            <ul className="liste">
+              {eigen && t.fahrzeug ? <Zeile href={`/team/auftrag/${t.id}/akte`} titel="Fahrzeugakte" unter="Reparaturen, Teile, Fotos, km-Stände" pfeil /> : null}
+              {t.kunde ? (
+                <Zeile
+                  titel={t.kunde.firma ? `${t.kunde.name} · ${t.kunde.firma}` : t.kunde.name}
+                  unter={t.kunde.telefon || "keine Telefonnummer"}
+                  rechts={t.kunde.telefon ? <a href={telHref(t.kunde.telefon)} className="knopf knopf-rahmen knopf-klein">Anrufen</a> : null}
+                />
+              ) : null}
+              {anleitungen.map((a) => (
+                <Zeile key={a.id} href={`/team/schulung/${a.id}?von=${encodeURIComponent(`/team/auftrag/${t.id}`)}`} titel={a.titel} unter={["Anleitung", a.video_url ? "Video" : "", dauerText(a.dauer_min)].filter(Boolean).join(" · ")} pfeil />
+              ))}
+            </ul>
+          </div>
+        </Gruppe>
 
         {eigen ? (
-          <>
-            <h2 className="px-2 pt-4 font-semibold">Befund oder Teil ans Büro</h2>
-            <Karte>
-              <MeldungFormular id={t.id} />
-            </Karte>
-            {zusatzarbeiten.length ? (
-              <Karte>
-                <h3 className="font-semibold">Zusatzarbeiten beim Kunden</h3>
-                <ul className="mt-1 divide-y divide-linie">
-                  {zusatzarbeiten.map((z) => (
-                    <li key={z.id} className="flex items-start justify-between gap-3 py-2">
-                      <span className="min-w-0">{z.titel}</span>
-                      <Marke ton={ZUSATZ_TON[z.status]}>{z.status === "genehmigt" ? "machen" : z.status === "abgelehnt" ? "nicht machen" : "wartet auf Kunden"}</Marke>
-                    </li>
-                  ))}
-                </ul>
-              </Karte>
-            ) : null}
-            {meldungen.map((m) => (
-              <Karte key={m.id}>
-                <div className="flex items-start justify-between gap-3">
-                  <p className="min-w-0">
-                    <span className="font-semibold">{MELDUNG_TEXT[m.art]}{m.art === "teil" ? ` · ${String(m.menge).replace(".", ",")} ×` : ""}</span> {m.text}
-                  </p>
-                  <Marke ton={m.status === "erledigt" ? "ok" : m.status === "bestellt" ? "hell" : "warnung"}>{MELDUNG_STATUS[m.status]}</Marke>
-                </div>
-                <p className="text-xs text-grau">{m.profil?.name ?? "?"} · {datumZeit(m.erstellt_am)}{m.dringend ? " · dringend" : ""}</p>
-              </Karte>
-            ))}
-
-            <h2 className="px-2 pt-4 font-semibold">Formulare</h2>
-            <Karte>
-              <FormulareBereich terminId={t.id} />
-            </Karte>
-
-            <h2 className="px-2 pt-4 font-semibold">Fotos</h2>
-            <Karte>
+          <Gruppe titel="Festhalten">
+            <div className="grid gap-2">
+              <Klappe id="meldung" titel="Befund oder Teil ans Büro">
+                <MeldungFormular id={t.id} />
+              </Klappe>
+              <Klappe id="fotos" titel="Fotos" stand={bilder.length ? `${bilder.length}` : undefined}>
               <div className="knopfreihe">
                 <FotoKnopf id={t.id} art="vorher" text="Vorher" />
                 <FotoKnopf id={t.id} art="nachher" text="Nachher" />
@@ -231,9 +153,9 @@ export default async function TeamAuftrag({ params }: { params: Promise<{ id: st
               <div className="mt-2 grid">
                 <FotoKnopf id={t.id} text="Anderes Foto" />
               </div>
-              {zusatz?.fotos.filter((x) => x.art !== "vorschaden").length ? (
+              {bilder.length ? (
                 <div className="mt-3 grid grid-cols-3 gap-1">
-                  {zusatz.fotos.filter((x) => x.art !== "vorschaden").map((x) => (
+                  {bilder.map((x) => (
                     <a key={x.id} href={x.url} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden bg-boden">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={x.url} alt={x.notiz || "Foto vom Fahrzeug"} className="size-full object-cover" loading="lazy" />
@@ -241,56 +163,43 @@ export default async function TeamAuftrag({ params }: { params: Promise<{ id: st
                   ))}
                 </div>
               ) : null}
-            </Karte>
-
-            {zeiten.length ? (
-              <>
-                <h2 className="px-2 pt-4 font-semibold">Arbeitszeit: {stunden(arbeitsMinuten(zeiten))}</h2>
-                <Karte>
-                  <ul className="space-y-1 text-sm">
-                    {zeiten.map((z) => (
-                      <li key={z.id} className="flex justify-between gap-3">
-                        <span>{z.profil?.name ?? "?"}</span>
-                        <span className="zahlen text-grau">
-                          {zeit(z.beginn)}–{z.ende ? zeit(z.ende) : "läuft"} · {stunden(arbeitsMinuten([z]))}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </Karte>
-              </>
-            ) : null}
-          </>
-        ) : null}
-
-        {akte.frueher.length ? (
-          <>
-            <h2 className="px-2 pt-4 font-semibold">Frühere Arbeiten an diesem Fahrzeug</h2>
-            <Karte>
-              <ul className="space-y-1 text-sm">
-                {akte.frueher.map((x) => (
-                  <li key={x.id} className="flex gap-3">
-                    <span className="zahlen w-20 shrink-0 text-grau">{datum(x.beginn)}</span>
-                    <span className="min-w-0 flex-1">{x.leistung_name}</span>
-                    {x.km_stand ? <span className="zahlen shrink-0 text-grau">{x.km_stand.toLocaleString("de-DE")} km</span> : null}
-                  </li>
-                ))}
-              </ul>
-            </Karte>
-          </>
-        ) : null}
-        {eigen && t.fahrzeug ? (
-          <Karte href={`/team/auftrag/${t.id}/akte`}>
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <h2 className="font-semibold">Fahrzeugakte</h2>
-                <p className="text-sm text-grau">Frühere Arbeiten, Teile, Fotos, km-Stände</p>
-              </div>
-              <span aria-hidden>→</span>
+              </Klappe>
+              <Klappe id="formulare" titel="Formulare">
+                <FormulareBereich terminId={t.id} />
+              </Klappe>
+              {zeiten.length ? (
+                <Klappe id="arbeitszeit" titel="Arbeitszeit" stand={stunden(arbeitsMinuten(zeiten))}>
+                  <Angaben zeilen={zeiten.map((z) => [`${zeit(z.beginn)}–${z.ende ? zeit(z.ende) : "läuft"}`, <span key={z.id}>{z.profil?.name ?? "?"} · {stunden(arbeitsMinuten([z]))}</span>])} />
+                </Klappe>
+              ) : null}
             </div>
-          </Karte>
+          </Gruppe>
         ) : null}
-      </div>
+
+        {zusatzarbeiten.length || meldungen.length ? (
+          <Gruppe titel="Gemeldet" anzahl={zusatzarbeiten.length + meldungen.length}>
+            <ul className="liste">
+              {zusatzarbeiten.map((z) => (
+                <Zeile key={z.id} titel={z.titel} unter="Zusatzarbeit beim Kunden" rechts={<Marke ton={ZUSATZ_TON[z.status]}>{z.status === "genehmigt" ? "machen" : z.status === "abgelehnt" ? "nicht machen" : "wartet"}</Marke>} />
+              ))}
+              {eigen
+                ? meldungen.map((m) => (
+                    <li key={m.id} className="flex min-h-14 items-center justify-between gap-3 px-4 py-2">
+                      <span className="min-w-0">
+                        {/* Nicht gekürzt: Der Befund ist das, was der Nächste am Auto wissen muss */}
+                        <span className="block font-semibold">{m.text}</span>
+                        <span className="zahlen block text-sm text-grau">
+                          {[`${MELDUNG_TEXT[m.art]}${m.art === "teil" ? ` ${String(m.menge).replace(".", ",")} ×` : ""}`, m.dringend ? "dringend" : "", m.profil?.name, datumZeit(m.erstellt_am)].filter(Boolean).join(" · ")}
+                        </span>
+                      </span>
+                      <Marke ton={m.status === "erledigt" ? "ok" : m.status === "bestellt" ? "hell" : "warnung"}>{MELDUNG_STATUS[m.status]}</Marke>
+                    </li>
+                  ))
+                : null}
+            </ul>
+          </Gruppe>
+        ) : null}
+      </Inhalt>
     </>
   );
 }

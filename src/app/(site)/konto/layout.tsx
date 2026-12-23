@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { themeColor: "#0b0b0c", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#262423", viewportFit: "cover" };
 
 /**
  * Kundenkonto: Teil der dunklen Website (Kopf, Fuß und Leiste kommen aus dem Layout von (site)), lässt sich

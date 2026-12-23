@@ -11,10 +11,13 @@ export function EinlagerungFelder({ e }: { e?: EinlagerungZeile }) {
     <>
       <Feld label="Lagerplatz" name="lagerplatz" wert={w("lagerplatz")} placeholder="z. B. R2-04" />
       <Auswahl label="Eingelagert sind" name="saison" wert={(w("saison") as string) ?? "sommer"} optionen={[["sommer", "Sommerräder"], ["winter", "Winterräder"], ["ganzjahr", "Ganzjahresräder"]]} />
-      <Feld label="Reifenmarke" name="reifen_marke" wert={w("reifen_marke")} />
-      <Feld label="Reifengröße" name="reifengroesse" wert={w("reifengroesse")} placeholder="205/55 R16 91V" />
-      <Feld label="DOT" name="dot" wert={w("dot")} placeholder="z. B. 2322" />
-      <Feld label="Anzahl" name="anzahl" wert={w("anzahl") ?? 4} inputMode="numeric" />
+      {/* Kurze Angaben stehen auch am Handy zu zweit, sonst wird das Formular doppelt so lang */}
+      <div className="grid grid-cols-2 gap-3 sm:col-span-2 sm:gap-4">
+        <Feld label="Reifenmarke" name="reifen_marke" wert={w("reifen_marke")} />
+        <Feld label="Reifengröße" name="reifengroesse" wert={w("reifengroesse")} placeholder="205/55 R16" />
+        <Feld label="DOT" name="dot" wert={w("dot")} placeholder="z. B. 2322" />
+        <Feld label="Anzahl" name="anzahl" wert={w("anzahl") ?? 4} inputMode="numeric" />
+      </div>
       <fieldset className="sm:col-span-2">
         <legend className="label">Profiltiefe in mm</legend>
         <div className="grid grid-cols-4 gap-2">
@@ -27,7 +30,7 @@ export function EinlagerungFelder({ e }: { e?: EinlagerungZeile }) {
         <legend className="label">Reifendrucksensoren (RDKS)</legend>
         <div className="grid gap-3 sm:grid-cols-2">
           <Auswahl label="Sensoren vorhanden" name="rdks_vorhanden" wert={vorhanden} leer="bitte wählen" optionen={[["ja", "ja"], ["nein", "nein"]]} />
-          <Feld label="Typ / Hersteller" name="rdks_typ" wert={(e?.rdks_typ as string) ?? ""} placeholder="z. B. Original VDO, 433 MHz" />
+          <Feld label="Typ / Hersteller" name="rdks_typ" wert={(e?.rdks_typ as string) ?? ""} placeholder="z. B. VDO, 433 MHz" />
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
           {RAEDER.map(([r, name]) => (

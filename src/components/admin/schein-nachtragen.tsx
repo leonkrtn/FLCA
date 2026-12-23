@@ -25,7 +25,7 @@ export function ScheinNachtragen({ fahrzeugId, titel, offen = false, children }:
 
   return (
     <>
-      <button type="button" onClick={oeffnen} className="knopf knopf-dunkel knopf-klein">Ansehen und nachtragen</button>
+      <button type="button" onClick={oeffnen} className="knopf knopf-dunkel">Ansehen und nachtragen</button>
       <dialog
         ref={dialog}
         aria-label="Fahrzeugschein nachtragen"
@@ -33,7 +33,7 @@ export function ScheinNachtragen({ fahrzeugId, titel, offen = false, children }:
       >
         {geoeffnet ? (
           <div className="flex size-full flex-col">
-            <header className="flex shrink-0 items-center justify-between gap-4 border-b border-linie px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] md:px-6">
+            <header className="flex shrink-0 items-center justify-between gap-4 border-b border-linie px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] md:px-5">
               <h2 className="min-w-0 truncate text-lg font-semibold">
                 Fahrzeugschein <span className="zahlen">{titel}</span>
               </h2>

@@ -1,5 +1,5 @@
 import { ListeSkelett } from "@/components/skelett";
 
 export default function Laden() {
-  return <ListeSkelett spalten={3} />;
+  return <ListeSkelett suche={false} spalten={3} />;
 }

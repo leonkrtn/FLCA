@@ -35,7 +35,6 @@ export default async function KundenbildschirmVerwaltung() {
     <>
       <Kopf
         titel="Kundenbildschirm"
-        unter="Ein Rechner im Büro, zum Kunden gedreht: Kunden tragen ihre Daten selbst ein und unterschreiben den Werkstattauftrag."
       />
 
       <Abschnitt titel="Geräte">
@@ -50,7 +49,7 @@ export default async function KundenbildschirmVerwaltung() {
                       {g.name}
                       <Marke ton={laeuft(g.zuletzt_gesehen) ? "ok" : "hell"}>{laeuft(g.zuletzt_gesehen) ? "Läuft" : g.zuletzt_gesehen ? `Zuletzt ${datumZeit(g.zuletzt_gesehen)}` : "Noch nie geöffnet"}</Marke>
                     </span>
-                    <Link href={`/kundenbildschirm/${g.schluessel}`} className="knopf knopf-dunkel">
+                    <Link href={`/kundenbildschirm/${g.schluessel}`} className="knopf knopf-rot max-md:w-full">
                       Kundenmodus hier starten
                     </Link>
                   </div>
@@ -107,7 +106,7 @@ export default async function KundenbildschirmVerwaltung() {
         aktion={
           offen ? (
             <Formular aktion={eingabenGesehenAktion}>
-              <Senden art="rahmen" klein vorab="Erledigt">Alle als gesehen markieren</Senden>
+              <Senden art="rahmen" klein vorab="Erledigt">Alle gesehen</Senden>
             </Formular>
           ) : null
         }

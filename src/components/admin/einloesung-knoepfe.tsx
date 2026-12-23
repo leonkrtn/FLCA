@@ -6,7 +6,7 @@ import type { Einloesung } from "@/lib/treue/daten";
 /** Offene Prämie eines Kunden mit „Ausgegeben“ und „Stornieren“ (Kundenakte, Termin, Prämienliste). */
 export function OffenePraemie({ e, kunde }: { e: Einloesung; kunde?: React.ReactNode }) {
   return (
-    <Ausblenden als="li" className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 md:px-6">
+    <Ausblenden als="li" className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
       <div className="min-w-0 flex-1">
         <p className="font-semibold">
           {e.name} <span className="ml-2 font-normal tabular-nums text-grau">Code {e.code}</span>

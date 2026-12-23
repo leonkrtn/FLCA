@@ -1,11 +1,12 @@
+import { Klappe } from "@/components/mobil/klappe";
 import { notFound } from "next/navigation";
 import { Formular, Senden } from "@/components/admin/formular";
-import { Marke } from "@/components/admin/ui";
-import { MobilBereich, PflegeKarte } from "@/components/geraete/mobil";
+import { Hinweis, Marke } from "@/components/admin/ui";
+import { PflegeKarte } from "@/components/geraete/mobil";
 import { StoerungKarte, StoerungMelden } from "@/components/geraete/stoerung";
 import { Daten, StatusMarke } from "@/components/geraete/teile";
 import { DateiKnopf } from "@/components/mobil/datei-knopf";
-import { Karte, MobilKopf } from "@/components/mobil/teile";
+import { Inhalt, Karte, MobilKopf } from "@/components/mobil/teile";
 import { ausgeben, unterweisungBestaetigen, zurueckgeben } from "@/lib/aktionen/geraete";
 import { benutzerMitRecht } from "@/lib/auth";
 import { einstellungen } from "@/lib/einstellungen";
@@ -40,15 +41,16 @@ export default async function TeamGeraet({ params }: { params: Promise<{ id: str
   const naechstePruefung = akte.aufgaben.filter((a) => a.aktiv && a.art !== "pflege").sort((x, y) => x.naechste_am.localeCompare(y.naechste_am))[0];
   return (
     <>
-      <MobilKopf titel={g.name} unter={`${g.inventarnummer}${akte.standort ? ` · ${akte.standort.name}` : ""}`} zurueck="/team/geraete" />
-      <div className="grid gap-2 p-2">
-        <div className="flex flex-wrap items-center gap-2 px-2 pt-1">
+      <MobilKopf titel={g.name} zurueck="/team/geraete" />
+      <Inhalt>
+        <div className="grid gap-2">
+        <div className="flex h-7 items-center gap-2 px-1">
           <StatusMarke status={akte.status} pruefgerecht={pg} />
         </div>
-        {akte.status === "defekt" ? <p className="bg-rot px-4 py-3 font-semibold text-weiss">Außer Betrieb. Bitte nicht benutzen.</p> : null}
-        {!pg && akte.status !== "defekt" ? <p className="bg-kreide px-4 py-3 font-semibold">Die Prüfung ist überfällig. Im Büro Bescheid geben.</p> : null}
+        {akte.status === "defekt" ? <Hinweis ton="rot"><span className="font-semibold">Außer Betrieb. Bitte nicht benutzen.</span></Hinweis> : null}
+        {!pg && akte.status !== "defekt" ? <Hinweis>Die Prüfung ist überfällig. Im Büro Bescheid geben.</Hinweis> : null}
         {brauche ? (
-          <Karte className="border-l-4 border-kreide">
+          <Karte>
             <p id="unterweisung" className="font-semibold">
               Unterweisung {letzte ? "erneuern" : "nötig"}
             </p>
@@ -61,10 +63,10 @@ export default async function TeamGeraet({ params }: { params: Promise<{ id: str
             {!anweisung.length ? <p className="mt-2 text-sm">Noch keine Betriebsanweisung hinterlegt. Lass dich vom Büro oder Meister einweisen.</p> : null}
             <Formular aktion={unterweisungBestaetigen.bind(null, g.id)} className="mt-3 grid gap-3">
               <label className="flex cursor-pointer items-start gap-3">
-                <input type="checkbox" name="gelesen" required className="mt-0.5 size-5 shrink-0 accent-tinte" />
+                <input type="checkbox" name="gelesen" required className="mt-0.5" />
                 <span className="text-sm">Ich habe die Betriebsanweisung gelesen und wurde am Gerät eingewiesen.</span>
               </label>
-              <Senden className="w-full" vorab="Bestätigt">
+              <Senden art="rot" className="w-full" vorab="Bestätigt">
                 Bestätigen
               </Senden>
             </Formular>
@@ -109,11 +111,13 @@ export default async function TeamGeraet({ params }: { params: Promise<{ id: str
             </Formular>
           )}
         </Karte>
-        <div className="grid gap-px overflow-hidden rounded-lg bg-linie">
-          <MobilBereich titel="Störung melden" offen={!offen.length}>
+        </div>
+
+        <div className="liste">
+          <Klappe id="stoerung" titel="Störung melden" offen={!offen.length}>
             <StoerungMelden geraetId={g.id} du breit />
-          </MobilBereich>
-          <MobilBereich titel="Anleitungen" zusatz={`${dokumente.length}`}>
+          </Klappe>
+          <Klappe id="anleitungen" titel="Anleitungen" stand={`${dokumente.length}`}>
             {dokumente.length ? (
               <ul className="grid gap-2">
                 {dokumente.map((d) => (
@@ -128,11 +132,13 @@ export default async function TeamGeraet({ params }: { params: Promise<{ id: str
             ) : (
               <p className="text-grau">Noch keine Anleitung hinterlegt.</p>
             )}
-          </MobilBereich>
-          <MobilBereich titel="Angaben">
+          </Klappe>
+          <Klappe id="angaben" titel="Angaben">
             <Daten
               eintraege={[
                 ["Hersteller und Modell", [g.hersteller, g.modell].filter(Boolean).join(" ")],
+                ["Inventarnummer", g.inventarnummer],
+                ["Standort", akte.standort?.name],
                 ["Seriennummer", g.seriennummer],
                 ["Software", g.software_version],
                 ["Zuständig", g.zustaendig_id ? akte.namen.get(g.zustaendig_id) : "Büro"],
@@ -141,9 +147,9 @@ export default async function TeamGeraet({ params }: { params: Promise<{ id: str
               ]}
             />
             {g.beschreibung ? <p className="mt-3 whitespace-pre-line text-sm">{g.beschreibung}</p> : null}
-          </MobilBereich>
+          </Klappe>
         </div>
-      </div>
+      </Inhalt>
     </>
   );
 }

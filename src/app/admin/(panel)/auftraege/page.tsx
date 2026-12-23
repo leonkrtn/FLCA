@@ -1,3 +1,4 @@
+import { Suchfeld } from "@/components/admin/suchfeld";
 import Link from "@/components/ort-link";
 import { Kopf, Leer, Marke, Reiter, Tabelle } from "@/components/admin/ui";
 import { AUFTRAG_STAND_TEXT, AUFTRAG_STAND_TON, auftragStand } from "@/lib/auftrag-regeln";
@@ -45,8 +46,8 @@ export default async function AuftragListe({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <Kopf titel="Werkstattaufträge" unter="Ein Klick öffnet den Auftrag mit Termin, Positionen, Unterschrift und Rechnung.">
-        <Link href="/admin/auftraege/neu" className="knopf knopf-dunkel">Neuer Werkstattauftrag</Link>
+      <Kopf titel="Werkstattaufträge">
+        <Link href="/admin/auftraege/neu" className="knopf knopf-rot">Neuer Werkstattauftrag</Link>
       </Kopf>
       <Reiter
         aktiv={`/admin/auftraege?ansicht=${ansicht}`}
@@ -55,28 +56,25 @@ export default async function AuftragListe({ searchParams }: { searchParams: Pro
           text: t,
           anzahl: k === "meldungen" ? meldungen.filter((m) => m.status === "offen").length : k === "ohne" ? auftragOhne.length : undefined,
         }))}
+        rechts={ansicht === "meldungen" ? null : <Suchfeld wert={q} text="Nr., Name, Kennzeichen, Telefon" versteckt={{ ansicht }} />}
       />
       {ansicht === "meldungen" ? (
         meldungen.length ? (
-          <div className="bg-weiss p-4 md:p-6">
-            <p className="mb-2 text-sm text-grau">Befunde und angeforderte Teile aus der Team-App, dringende zuerst. Wer ein Teil angefordert hat, bekommt Bescheid, wenn es bestellt oder da ist.</p>
-            <ul className="divide-y divide-linie">
+          <>
+            <p className="mb-3 px-1 text-sm text-grau">Dringende zuerst. Wer ein Teil angefordert hat, bekommt Bescheid, wenn es bestellt oder da ist.</p>
+            <ul className="liste">
               {meldungen.map((m) => (
                 <MeldungZeile key={m.id} m={m} mitTermin />
               ))}
             </ul>
-          </div>
+          </>
         ) : (
           <Leer>Nichts offen. Befunde und Teile aus der Team-App erscheinen hier.</Leer>
         )
       ) : (
         <>
-      <form className="mb-4 max-w-sm">
-        <input type="hidden" name="ansicht" value={ansicht} />
-        <input name="q" defaultValue={q} placeholder="Suche: Nr., Name, Kennzeichen, Telefon" className="feld" aria-label="Suche" />
-      </form>
       {auftraege.length ? (
-        <div className="bg-weiss p-4 md:p-6">
+        <div className="kasten karte bg-weiss p-4 md:p-5">
           <Tabelle liste kopf={["Auftrag", "Termin", "Kunde", "Kennzeichen", "Leistung", "Stand", "Termin-Status", { text: "Summe", zahl: true }]}>
             {auftraege.map((t) => {
               const stand = auftragStand(t);

@@ -44,7 +44,7 @@ async function grundlagen(ort: Ort, sp: Such) {
 
 function Hinweis() {
   if (KONFIGURIERT.mailEingang) return null;
-  return <p className="bg-kreide px-4 py-2 text-sm">Der Empfang ist noch nicht eingerichtet (Einstellungen → E-Mail → Einrichtung).</p>;
+  return <p className="hinweis mx-4 mt-4 md:mx-0 md:mt-0">Der Empfang ist noch nicht eingerichtet (Einstellungen → E-Mail → Einrichtung).</p>;
 }
 
 /** Suche und Umschalter Unterhaltung/Einzeln über der Liste. */
@@ -91,7 +91,7 @@ export async function PostfachSeite({ ort, sp, neu }: { ort: Ort; sp: Such; neu?
     return (
       <>
         {auto}
-        <MobilKopf titel="Mail" unter={titel} zurueck={ort === "app" ? "/app/mehr" : undefined} aktion={neuKnopf("knopf knopf-dunkel knopf-klein")} />
+        <MobilKopf titel="Mail" zurueck={ort === "app" ? "/app/mehr" : undefined} aktion={neuKnopf("knopf knopf-rot knopf-klein")} />
         <Hinweis />
         <div className="grid gap-2 bg-boden px-4 py-2">
           <OrdnerMenue ansicht={ansicht} basis={basis} firma={z.firma} zahlenFirma={zahlenFirma} zahlenIch={zahlenIch} kategorien={g.kategorien} />
@@ -113,12 +113,12 @@ export async function PostfachSeite({ ort, sp, neu }: { ort: Ort; sp: Such; neu?
   // Wo die Ordnerspalte fehlt, steht die Ordnerauswahl über der Liste.
   const ohneOrdnerspalte = offen ? "2xl:hidden" : "lg:hidden";
   return (
-    <div className="vollbreite -mx-4 -my-6 md:-mx-8 lg:-mx-10 lg:-my-10">
+    <div className="vollbreite -mx-(--rand) -mb-10">
       {auto}
       <Hinweis />
       <div className={`grid lg:h-[calc(100dvh-var(--kopf))] ${spalten}`}>
         <aside className={`hidden min-h-0 overflow-y-auto border-r border-linie bg-boden px-2 pt-4 ${offen ? "2xl:block" : "lg:block"}`}>
-          <div className="px-1">{neuKnopf("knopf knopf-dunkel w-full")}</div>
+          <div className="px-1">{neuKnopf("knopf knopf-rot w-full")}</div>
           <OrdnerLeiste
             ansicht={ansicht}
             basis={basis}
@@ -135,13 +135,13 @@ export async function PostfachSeite({ ort, sp, neu }: { ort: Ort; sp: Such; neu?
           {/* Neben offener Mail ist die Liste schmal: Titel eine Stufe kleiner, „Neue Mail“ neben der Ordnerauswahl. */}
           <div className="flex items-center justify-between gap-2 px-3 pb-1 pt-4 lg:pt-4">
             <h1 className={`schmal truncate leading-none ${offen ? "text-xl" : "text-2xl"}`}>{titel}</h1>
-            <span className="shrink-0 lg:hidden">{neuKnopf("knopf knopf-dunkel knopf-klein")}</span>
+            <span className="shrink-0 lg:hidden">{neuKnopf("knopf knopf-rot knopf-klein")}</span>
           </div>
           <div className={`flex items-center gap-2 px-3 pb-2 ${ohneOrdnerspalte}`}>
             <div className="min-w-0 flex-1">
               <OrdnerMenue ansicht={ansicht} basis={basis} firma={z.firma} zahlenFirma={zahlenFirma} zahlenIch={zahlenIch} kategorien={g.kategorien} />
             </div>
-            {offen ? <span className="hidden shrink-0 lg:block">{neuKnopf("knopf knopf-dunkel knopf-klein")}</span> : null}
+            {offen ? <span className="hidden shrink-0 lg:block">{neuKnopf("knopf knopf-rot knopf-klein")}</span> : null}
           </div>
           <ListenKopf ansicht={ansicht} basis={basis} mobil={false} />
           {listeEl}
@@ -173,7 +173,7 @@ export async function MailLesenSeite({ ort, id, sp }: { ort: Exclude<Ort, "admin
   const { data: kopf } = await db().from("mails").select("betreff").eq(ansicht.e ? "id" : "gespraech", ansicht.g || "00000000-0000-0000-0000-000000000000").order("erstellt_am", { ascending: false }).limit(1);
   return (
     <>
-      <MobilKopf titel={(kopf?.[0]?.betreff as string) || "(ohne Betreff)"} unter={ORDNER_TEXT[ansicht.o]} zurueck={ansichtHref(basis, { ...ansicht, g: "" })} />
+      <MobilKopf titel={(kopf?.[0]?.betreff as string) || "(ohne Betreff)"} zurueck={ansichtHref(basis, { ...ansicht, g: "" })} />
       <Lesebereich z={z} ansicht={ansicht} basis={basis} ort={ort} kategorien={g.kategorien} personen={g.personen} />
     </>
   );

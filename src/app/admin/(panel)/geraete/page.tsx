@@ -1,6 +1,9 @@
+import { Klappe } from "@/components/mobil/klappe";
+import { Suchfeld } from "@/components/admin/suchfeld";
+import { AuswahlFeld } from "@/components/auswahl-feld";
 import Link from "@/components/ort-link";
 import { Absenden, Formular, Senden } from "@/components/admin/formular";
-import { Abschnitt, Auswahl, Feld, Kopf, Leer, Marke, Reiter, Schalter, Tabelle } from "@/components/admin/ui";
+import { Abschnitt, Auswahl, Feld, Kacheln, Kasten, Kopf, Leer, Marke, Reiter, Schalter, Tabelle } from "@/components/admin/ui";
 import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { FaelligListe, StatusMarke } from "@/components/geraete/teile";
 import {
@@ -47,15 +50,15 @@ export default async function Geraete({ searchParams }: { searchParams: Promise<
   const r = (a: Ansicht) => `/admin/geraete?ansicht=${a}`;
   return (
     <>
-      <Kopf titel="Geräte" unter={`${geraete.filter((g) => !g.abgang_am).length} im Bestand`}>
+      <Kopf titel="Geräte">
         <Link href="/admin/geraete/etiketten" className="knopf knopf-rahmen">
           QR-Etiketten
         </Link>
-        <Link href="/admin/geraete?neu=1" className="knopf knopf-dunkel">
+        <Link href="/admin/geraete?neu=1" className="knopf knopf-rot">
           Gerät anlegen
         </Link>
       </Kopf>
-      {sp.nicht ? <p className="mb-4 bg-kreide px-4 py-3 font-semibold">Zur Nummer „{sp.nicht}“ gibt es kein Gerät.</p> : null}
+      {sp.nicht ? <p className="mb-4 hinweis">Zur Nummer „{sp.nicht}“ gibt es kein Gerät.</p> : null}
       {sp.neu ? <Neu geraete={geraete} /> : null}
       <Reiter
         aktiv={r(ansicht)}
@@ -77,7 +80,7 @@ export default async function Geraete({ searchParams }: { searchParams: Promise<
 async function Neu({ geraete }: { geraete: ListenGeraet[] }) {
   const [{ kategorien, standorte }, leute, partner] = await Promise.all([einrichtung(), personen(), partnerAuswahl()]);
   return (
-    <Abschnitt titel="Gerät anlegen" aktion={<Link href="/admin/geraete" className="text-sm text-grau underline">abbrechen</Link>}>
+    <Abschnitt titel="Gerät anlegen" aktion={<Link href="/admin/geraete" className="hover:underline">Abbrechen</Link>}>
       <Formular aktion={geraetAnlegen} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Feld label="Name" name="name" required placeholder="z. B. Hebebühne 2" className="sm:col-span-2" />
         <Auswahl label="Kategorie" name="kategorie_id" leer="ohne Kategorie" optionen={kategorien.map((k) => [k.id, k.name])} />
@@ -93,7 +96,7 @@ async function Neu({ geraete }: { geraete: ListenGeraet[] }) {
         <Auswahl label="Gehört zu (Zubehör)" name="parent_id" leer="eigenständiges Gerät" optionen={geraete.filter((g) => !g.abgang_am).map((g) => [g.id, `${g.name} (${g.inventarnummer})`])} className="sm:col-span-2" />
         <p className="text-sm text-grau sm:col-span-2 lg:col-span-4">Die Inventarnummer wird automatisch vergeben. Prüfungen und Pflege aus den Vorlagen der Kategorie kommen von selbst dazu.</p>
         <div className="sm:col-span-2 lg:col-span-4">
-          <Senden vorab="Angelegt">Anlegen</Senden>
+          <Senden art="rot" vorab="Angelegt">Anlegen</Senden>
         </div>
       </Formular>
     </Abschnitt>
@@ -116,60 +119,36 @@ async function Bestand({ geraete, sp }: { geraete: ListenGeraet[]; sp: Record<st
   const heute = berlinDatum();
   return (
     <>
-      <form className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_auto]">
-        <input name="q" defaultValue={sp.q ?? ""} placeholder="Name, Nummer, Seriennummer, Person" className="feld" aria-label="Suche" />
-        <select name="kategorie" defaultValue={sp.kategorie ?? ""} className="feld" aria-label="Kategorie">
+      <Suchfeld wert={sp.q} text="Name, Nummer, Seriennummer, Person" className="mb-4">
+        <AuswahlFeld name="kategorie" defaultValue={sp.kategorie ?? ""} className="feld md:w-44" aria-label="Kategorie">
           <option value="">Alle Kategorien</option>
           {kategorien.map((k) => (
             <option key={k.id} value={k.id}>
               {k.name}
             </option>
           ))}
-        </select>
-        <select name="standort" defaultValue={sp.standort ?? ""} className="feld" aria-label="Standort">
+        </AuswahlFeld>
+        <AuswahlFeld name="standort" defaultValue={sp.standort ?? ""} className="feld md:w-44" aria-label="Standort">
           <option value="">Alle Standorte</option>
           {standorte.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
             </option>
           ))}
-        </select>
-        <select name="status" defaultValue={status} className="feld" aria-label="Status">
+        </AuswahlFeld>
+        <AuswahlFeld name="status" defaultValue={status} className="feld md:w-44" aria-label="Status">
           <option value="aktiv">Im Bestand</option>
           <option value="defekt">Mit Schaden oder Defekt</option>
           <option value="pruefung">Prüfung überfällig</option>
           <option value="ausgemustert">Ausgemustert</option>
           <option value="alle">Alle</option>
-        </select>
-        <button type="submit" className="knopf knopf-rahmen">
-          Filtern
-        </button>
-      </form>
+        </AuswahlFeld>
+      </Suchfeld>
       {!liste.length ? (
-        <Leer>{geraete.length ? "Keine Geräte zu diesem Filter." : "Noch keine Geräte. Oben rechts „Gerät anlegen“."}</Leer>
+        <Kasten><Leer>{geraete.length ? "Keine Geräte zu diesem Filter." : "Noch keine Geräte. Oben „Gerät anlegen“."}</Leer></Kasten>
       ) : (
-        <>
-          {/* Handy: Karten */}
-          <ul className="grid gap-2 md:hidden">
-            {liste.map((g) => (
-              <li key={g.id}>
-                <Link href={`/admin/geraete/${g.id}`} className="block rounded-lg bg-weiss px-4 py-3 active:bg-papier">
-                  <span className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 truncate font-semibold">{g.name}</span>
-                    <span className="zahlen shrink-0 text-sm text-grau">{g.inventarnummer}</span>
-                  </span>
-                  <span className="mt-1 block truncate text-sm text-grau">{[katName(g.kategorie_id), ortName(g.standort_id), g.bei ? `bei ${g.bei}` : ""].filter(Boolean).join(" · ")}</span>
-                  <span className="mt-2 flex flex-wrap items-center gap-2">
-                    <StatusMarke status={g.status} pruefgerecht={g.pruefgerecht} />
-                    {g.naechste ? <span className={`text-xs ${g.naechste.datum < heute ? "font-semibold text-rot" : "text-grau"}`}>{g.naechste.titel} {datum(g.naechste.datum)}</span> : null}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          {/* Rechner: Tabelle */}
-          <div className="hidden bg-weiss p-4 md:block md:p-6">
-            <Tabelle kopf={["Nummer", "Gerät", "Kategorie", "Standort", "Status", "Bei", "Nächste Prüfung"]}>
+          <div className="kasten karte bg-weiss p-4 md:p-5">
+            <Tabelle liste kopf={["Nummer", "Gerät", "Kategorie", "Standort", "Status", { text: "Bei", vor: "bei" }, "Nächste Prüfung"]}>
               {liste.map((g) => (
                 <tr key={g.id} className="hover:bg-papier">
                   <td className="zahlen whitespace-nowrap font-semibold">
@@ -206,7 +185,6 @@ async function Bestand({ geraete, sp }: { geraete: ListenGeraet[]; sp: Record<st
               ))}
             </Tabelle>
           </div>
-        </>
       )}
     </>
   );
@@ -220,21 +198,18 @@ async function Faellig({ f }: { f: Awaited<ReturnType<typeof faelligLaden>> }) {
   ];
   const spaeter = f.liste.filter((x) => x.stufe === "spaeter");
   return (
-    <div className="grid gap-x-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
+    <div className="spalten">
       <div>
         {gruppen.map((g) => (
-          <Abschnitt key={g.titel} titel={`${g.titel}${g.liste.length ? ` (${g.liste.length})` : ""}`}>
+          <Abschnitt key={g.titel} titel={g.titel} anzahl={g.liste.length || undefined}>
             <FaelligListe liste={g.liste} basis="/admin/geraete" leer={g.titel === "Überfällig" ? "Nichts überfällig." : "In nächster Zeit steht nichts an."} />
           </Abschnitt>
         ))}
-        <Abschnitt titel={`Später (${spaeter.length})`}>
-          <details>
-            <summary className="cursor-pointer text-sm font-semibold text-grau">Anzeigen</summary>
-            <div className="mt-2">
-              <FaelligListe liste={spaeter} basis="/admin/geraete" />
-            </div>
-          </details>
-        </Abschnitt>
+        {spaeter.length ? (
+          <Klappe id="spaeter" titel="Später" stand={String(spaeter.length)}>
+            <FaelligListe liste={spaeter} basis="/admin/geraete" />
+          </Klappe>
+        ) : null}
       </div>
       <div>
         <Abschnitt titel="Offene Störungen">
@@ -292,42 +267,34 @@ async function Anlagen({ jahr, geraete }: { jahr: number; geraete: ListenGeraet[
   const z = s.summe;
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <form className="flex items-end gap-2">
-          <input type="hidden" name="ansicht" value="anlagen" />
-          <label className="block">
-            <span className="label">Jahr</span>
-            <select name="jahr" defaultValue={jahr} className="feld w-32">
-              {jahre.map((j) => (
-                <option key={j} value={j}>
-                  {j}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button type="submit" className="knopf knopf-rahmen">
-            Anzeigen
-          </button>
-        </form>
-        <div className="knopfreihe knopfreihe-frei">
+      <div className="mb-4 grid gap-2 md:grid-cols-4">
+        <Suchfeld versteckt={{ ansicht: "anlagen" }}>
+          <AuswahlFeld name="jahr" defaultValue={String(jahr)} className="feld" aria-label="Jahr">
+            {jahre.map((j) => (
+              <option key={j} value={j}>
+                {j}
+              </option>
+            ))}
+          </AuswahlFeld>
+        </Suchfeld>
+
           <DateiKnopf art="datei" href={`/admin/geraete/anlagen/export?jahr=${jahr}&format=pdf`} className="knopf knopf-rahmen">
             Anlagenspiegel PDF
           </DateiKnopf>
           <DateiKnopf art="datei" href={`/admin/geraete/anlagen/export?jahr=${jahr}&format=csv`} className="knopf knopf-rahmen">
-            CSV (Excel)
+            CSV für Excel
           </DateiKnopf>
           <DateiKnopf art="datei" href={`/admin/geraete/anlagen/export?jahr=${jahr}&format=datev`} className="knopf knopf-rahmen">
-            DATEV: AfA-Buchungen
+            AfA für DATEV
           </DateiKnopf>
-        </div>
       </div>
       {gemischt.includes(jahr) ? (
-        <p className="mb-4 bg-kreide px-4 py-3 text-sm">
+        <p className="mb-4 hinweis">
           <span className="font-semibold">Sammelposten {jahr} gemischt:</span> Das Wahlrecht gilt für alle Güter von 250 bis 1.000 € eines Jahres einheitlich. Bitte entweder alle in den Sammelposten oder keines.
         </p>
       ) : null}
       {ohneEk.length ? (
-        <p className="mb-4 bg-weiss px-4 py-3 text-sm">
+        <p className="hinweis mb-4">
           <span className="font-semibold">Ohne Kaufpreis oder Datum ({ohneEk.length}):</span>{" "}
           {ohneEk.slice(0, 8).map((g, i) => (
             <span key={g.id}>
@@ -340,21 +307,16 @@ async function Anlagen({ jahr, geraete }: { jahr: number; geraete: ListenGeraet[
           {ohneEk.length > 8 ? " …" : ""}. Sie fehlen im Anlagenspiegel.
         </p>
       ) : null}
-      <div className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg bg-linie lg:grid-cols-4">
-        {[
-          ["Buchwert 01.01.", z.buchwertAnfang],
-          ["Zugänge", z.zugang],
-          [`AfA ${jahr}`, z.afaJahr],
-          ["Buchwert 31.12.", z.buchwertEnde],
-        ].map(([t, w]) => (
-          <div key={t as string} className="bg-weiss px-4 py-3">
-            <span className="zahlen block text-2xl">{euro(w as number)}</span>
-            <span className="text-xs text-grau">{t}</span>
-          </div>
-        ))}
-      </div>
+      <Kacheln
+        eintraege={[
+          { titel: "Buchwert 01.01.", wert: euro(z.buchwertAnfang) },
+          { titel: "Zugänge", wert: euro(z.zugang) },
+          { titel: `AfA ${jahr}`, wert: euro(z.afaJahr) },
+          { titel: "Buchwert 31.12.", wert: euro(z.buchwertEnde) },
+        ]}
+      />
       {s.eintraege.length ? (
-        <div className="bg-weiss p-4 md:p-6">
+        <div className="kasten karte bg-weiss p-4 md:p-5">
           <Tabelle kopf={["Nummer", "Gerät", "Anschaffung", "Art", { text: "AK", zahl: true }, { text: `AfA ${jahr}`, zahl: true }, { text: "AfA kum.", zahl: true }, { text: "Buchwert 31.12.", zahl: true }]}>
             {s.jeKategorie.map((k) => (
               <KategorieZeilen key={k.name} name={k.name} summe={k.summe} eintraege={s.eintraege.filter((x) => (x.kategorie?.name ?? "Ohne Kategorie") === k.name)} />
@@ -377,7 +339,7 @@ async function Anlagen({ jahr, geraete }: { jahr: number; geraete: ListenGeraet[
           ) : null}
         </div>
       ) : (
-        <Leer>Für {jahr} steht nichts im Anlagenverzeichnis.</Leer>
+        <Kasten><Leer>Für {jahr} steht nichts im Anlagenverzeichnis.</Leer></Kasten>
       )}
       {sofort.length ? <p className="mt-3 text-sm text-grau">Sofort als Aufwand gebucht ({jahr}, bis 250 €): {sofort.map((g) => g.name).join(", ")}.</p> : null}
       <p className="mt-3 text-sm text-grau">Konten und Nutzungsdauern sind Vorschläge nach SKR03 und AfA-Tabelle (Einrichtung). Vor dem ersten Export mit dem Steuerberater abgleichen.</p>
@@ -390,7 +352,7 @@ function KategorieZeilen({ name, summe, eintraege }: { name: string; summe: Awai
   return (
     <>
       <tr>
-        <td colSpan={8} className="!border-b-0 !pt-5 text-xs font-semibold uppercase tracking-[0.08em] text-grau">
+        <td colSpan={8} className="!border-b-0 !pt-5 text-sm font-semibold text-grau">
           {name}
         </td>
       </tr>
@@ -459,7 +421,7 @@ async function Einrichtung() {
     <>
       {/* Kategorien über die volle Breite: ihre Zeilen haben fünf Spalten und brauchen den Platz. Die übrigen
           Abschnitte stehen paarweise direkt im Raster und werden so gleich hoch. */}
-      <div className="grid gap-x-8 xl:grid-cols-2">
+      <div className="grid gap-x-6 xl:grid-cols-2">
         <Abschnitt titel="Erinnerungen und Unterweisung">
           <Formular aktion={geraeteEinstellungenSpeichern} className="grid gap-4">
             <Feld label="Erinnern so viele Tage vorher" name="vorlaufTage" wert={e.geraete.vorlaufTage} inputMode="numeric" hilfe="Für Prüfungen, Wartung, Kündigungsfristen, Garantie- und Vertragsende. Push an die zuständige Person und das Büro, ohne Zuständigen an Inhaber und Büro." />
@@ -531,34 +493,26 @@ async function Einrichtung() {
             </Formular>
           </div>
         </Abschnitt>
-      <div className="grid gap-x-8 xl:grid-cols-2">
+      <div className="grid gap-x-6 xl:grid-cols-2">
         <Abschnitt titel="Vorlagen für Prüfung, Wartung und Pflege">
           <p className="mb-4 text-sm text-grau">Neue Geräte einer Kategorie bekommen diese Aufgaben von selbst. Übliche Intervalle; die Gefährdungsbeurteilung kann kürzere verlangen.</p>
-          <ul className="grid gap-2">
+          <div className="liste -mx-4 md:-mx-5">
             {vorlagen.map((v) => (
-              <li key={v.id} className="rounded-lg border border-linie">
-                <details>
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 [&::-webkit-details-marker]:hidden">
-                    <span className="min-w-0">
-                      <span className="block truncate font-semibold">{v.name}</span>
-                      <span className="block truncate text-sm text-grau">
-                        {AUFGABEN_ARTEN[v.art]} · {intervallText(v.intervall_wert, v.intervall_einheit)} · {v.kategorie_ids.map((id) => kategorien.find((k) => k.id === id)?.name).filter(Boolean).join(", ") || "keine Kategorie"}
-                      </span>
-                    </span>
-                    <span className="text-sm text-grau">ändern</span>
-                  </summary>
-                  <div className="border-t border-linie p-3">
-                    <VorlageFormular v={v} kategorien={kategorien} />
-                    <Formular aktion={vorlageLoeschen.bind(null, v.id)} bestaetigen={`Vorlage „${v.name}“ löschen?`}>
-                      <Absenden className="mt-2 text-sm text-grau underline">Vorlage löschen</Absenden>
-                    </Formular>
-                  </div>
-                </details>
-              </li>
+              <Klappe
+                key={v.id}
+                id={`vorlage-${v.id}`}
+                titel={v.name}
+                text={`${AUFGABEN_ARTEN[v.art]} · ${intervallText(v.intervall_wert, v.intervall_einheit)} · ${v.kategorie_ids.map((id) => kategorien.find((k) => k.id === id)?.name).filter(Boolean).join(", ") || "ohne Kategorie"}`}
+              >
+                <VorlageFormular v={v} kategorien={kategorien} />
+                <Formular aktion={vorlageLoeschen.bind(null, v.id)} bestaetigen={`Vorlage „${v.name}“ löschen?`} className="mt-2 grid">
+                  <Senden art="gefahr">Vorlage löschen</Senden>
+                </Formular>
+              </Klappe>
             ))}
-          </ul>
+          </div>
           <details className="mt-4 border-t border-linie pt-4">
-            <summary className="knopf knopf-rahmen knopf-klein w-fit cursor-pointer list-none [&::-webkit-details-marker]:hidden">Neue Vorlage</summary>
+            <summary className="font-semibold">Neue Vorlage</summary>
             <div className="mt-3">
               <VorlageFormular kategorien={kategorien} />
             </div>
@@ -595,7 +549,7 @@ function VorlageFormular({ v, kategorien }: { v?: { id: string; art: string; nam
         <div className="flex flex-wrap gap-x-4 gap-y-2">
           {kategorien.map((k) => (
             <label key={k.id} className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="kategorie_ids" value={k.id} defaultChecked={v?.kategorie_ids.includes(k.id)} className="size-4 accent-tinte" />
+              <input type="checkbox" name="kategorie_ids" value={k.id} defaultChecked={v?.kategorie_ids.includes(k.id)} className="size-5 shrink-0" />
               {k.name}
             </label>
           ))}

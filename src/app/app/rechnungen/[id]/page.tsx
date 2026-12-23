@@ -1,10 +1,13 @@
+import { Marke } from "@/components/admin/ui";
+import Link from "@/components/ort-link";
 import { notFound } from "next/navigation";
 import { KorrekturHinweis, RechnungAnsicht } from "@/components/admin/rechnung-ansicht";
 import { BelegEditor } from "@/components/admin/beleg-editor";
 import { KostengrenzeHinweis } from "@/components/admin/kostengrenze-hinweis";
-import { Absenden } from "@/components/admin/formular";
+import { Senden } from "@/components/admin/formular";
 import { Verlauf } from "@/components/admin/verlauf";
-import { Klappe } from "@/components/mobil/klappe";
+import { Aktionen } from "@/components/mobil/aktionen";
+import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { MobilKopf } from "@/components/mobil/teile";
 import { HerkunftFeld } from "@/components/mobil/zurueck";
 import { benutzerMitRecht } from "@/lib/auth";
@@ -34,8 +37,20 @@ export default async function AppRechnung({ params }: { params: Promise<{ id: st
   ]);
   return (
     <>
-      <MobilKopf titel={r.storno_zu ? `Stornorechnung ${r.nummer}` : r.nummer ? `Rechnung ${r.nummer}` : korrektur ? `Korrektur zu ${korrektur.original}` : "Rechnungsentwurf"} unter={r.storno_zu ? stornoStand(r) : RECHNUNG_STATUS[r.status]} zurueck={r.termin_id ? `/app/termine/${r.termin_id}` : "/app/rechnungen"} />
-      <div className="bg-weiss p-4">
+      <MobilKopf titel={r.storno_zu ? `Stornorechnung ${r.nummer}` : r.nummer ? r.nummer : korrektur ? `Korrektur zu ${korrektur.original}` : "Entwurf"} aktion={r.status === "entwurf" ? <Aktionen mehr={
+              <form action={entwurfLoeschen.bind(null, r.id, "/app/rechnungen")}>
+                <HerkunftFeld />
+                <Senden art="gefahr">Entwurf löschen</Senden>
+              </form>
+        } /> : <Marke ton={r.status === "bezahlt" ? "ok" : r.status === "gestellt" ? "warnung" : "hell"}>{r.storno_zu ? stornoStand(r) : RECHNUNG_STATUS[r.status]}</Marke>} zurueck={r.termin_id ? `/app/termine/${r.termin_id}` : "/app/rechnungen"} />
+      <div className="px-4 pb-2 pt-4 md:px-8">
+        {r.status !== "entwurf" || r.termin_id ? <Aktionen
+          mehr={r.status === "entwurf" ? null : <DateiKnopf art="datei" href={`/admin/rechnungen/${r.id}/xml`} className="knopf">E-Rechnung (XML)</DateiKnopf>}
+        >
+          {r.status === "entwurf" ? null : <DateiKnopf art="datei" href={`/admin/rechnungen/${r.id}/pdf`} className="knopf knopf-rahmen">PDF öffnen</DateiKnopf>}
+          {r.termin_id ? <Link href={`/app/termine/${r.termin_id}`} className="knopf knopf-rahmen">Zum Termin</Link> : null}
+        </Aktionen> : null}
+        {r.status !== "entwurf" || r.termin_id ? <div className="h-4" /> : null}
         {korrektur ? <KorrekturHinweis k={korrektur} basis="/app/rechnungen" /> : null}
         {r.status === "entwurf" && r.termin_id ? <KostengrenzeHinweis terminId={r.termin_id} summe={r.summe_brutto_cent} basis="/app" /> : null}
         {r.status === "entwurf" ? (
@@ -49,22 +64,15 @@ export default async function AppRechnung({ params }: { params: Promise<{ id: st
             start={{ kunde_id: r.kunde_id, empfaenger: r.empfaenger as Record<string, string>, fahrzeug: r.fahrzeug ?? {}, positionen: r.positionen, leistungsdatum: r.leistungsdatum, hinweis: r.hinweis }}
           />
         ) : (
-          <RechnungAnsicht r={r} basis="/app/rechnungen" pdfHref={`/admin/rechnungen/${r.id}/pdf`} bezuege={bezuege} erinnerung={erinnerung} />
+          <RechnungAnsicht
+            r={r}
+            basis="/app/rechnungen"
+            bezuege={bezuege}
+            erinnerung={erinnerung}
+            whatsapp={wa ? <WhatsappKnopf href={wa.href} ohneEinwilligung={wa.ohneEinwilligung} vermerken={whatsappVermerken.bind(null, "rechnung", r.id, wa.vorlage)} className="knopf knopf-rahmen">{wa.vorlage === "rechnung_erinnerung" ? "Per WhatsApp erinnern" : "Per WhatsApp schicken"}</WhatsappKnopf> : null}
+            verlauf={verlauf?.length ? <Verlauf eintraege={verlauf} /> : null}
+          />
         )}
-        {wa ? <WhatsappKnopf href={wa.href} ohneEinwilligung={wa.ohneEinwilligung} vermerken={whatsappVermerken.bind(null, "rechnung", r.id, wa.vorlage)} className="knopf knopf-rahmen mt-4 w-full">{wa.vorlage === "rechnung_erinnerung" ? "Per WhatsApp erinnern" : "Per WhatsApp schicken"}</WhatsappKnopf> : null}
-      </div>
-      <div className="grid gap-2 p-2">
-        {verlauf?.length ? (
-          <Klappe id="verlauf" titel="Verlauf">
-            <Verlauf eintraege={verlauf} />
-          </Klappe>
-        ) : null}
-        {r.status === "entwurf" ? (
-          <form action={entwurfLoeschen.bind(null, r.id, "/app/rechnungen")} className="px-2">
-            <HerkunftFeld />
-            <Absenden className="min-h-11 text-sm text-grau underline">Entwurf löschen</Absenden>
-          </form>
-        ) : null}
       </div>
     </>
   );

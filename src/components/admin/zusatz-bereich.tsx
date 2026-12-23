@@ -84,7 +84,7 @@ export async function ZusatzBereich({ t, ort }: { t: AuftragTermin; ort: Ort }) 
             </div>
           ) : null}
           <Formular aktion={zusatzAnlegenAktion.bind(null, t.id, null, ort)}>
-            <Senden art="rahmen" klein vorab="Wird angelegt">Zusatzarbeit eintragen</Senden>
+            <Senden art="rahmen" vorab="Wird angelegt" className="w-full sm:w-56">Zusatzarbeit eintragen</Senden>
           </Formular>
         </>
       )}
@@ -107,17 +107,17 @@ function Zeile({ z, t, ort, fotos, frei }: { z: Zusatzarbeit; t: AuftragTermin; 
       {z.status === "offen" && z.gesendet_am ? <p className="mt-0.5 text-sm text-grau">Beim Kunden seit {datumZeit(z.gesendet_am)}{z.gesendet_an ? `, ${z.gesendet_an}` : ""}</p> : null}
       <FotoReihe fotos={fotos} />
       {entwurf ? (
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Link href={`/${ort}/termine/${t.id}/zusatz/${z.id}`} className="knopf knopf-rahmen knopf-klein">Bearbeiten</Link>
+        <div className="knopfreihe knopfreihe-frei mt-3">
+          <Link href={`/${ort}/termine/${t.id}/zusatz/${z.id}`} className="knopf knopf-rahmen">Bearbeiten</Link>
           <Formular aktion={zusatzLoeschenAktion.bind(null, z.id)} ausblenden bestaetigen={`Entwurf „${z.titel}“ löschen?`}>
-            <Senden art="rahmen" klein vorab="Gelöscht">Löschen</Senden>
+            <Senden art="gefahr" vorab="Gelöscht">Löschen</Senden>
           </Formular>
         </div>
       ) : null}
       {z.status === "offen" ? (
-        <Formular aktion={zusatzZurueckziehenAktion.bind(null, z.id, ort)} className="mt-3 flex flex-wrap gap-2" bestaetigen="Zurückziehen? Der Kunde kann dann nicht mehr darüber entscheiden.">
-          <Senden art="rahmen" klein name="weiter" value="aendern">Zurückziehen und ändern</Senden>
-          <Senden art="rahmen" klein name="weiter" value="" vorab="Zurückgezogen">Zurückziehen</Senden>
+        <Formular aktion={zusatzZurueckziehenAktion.bind(null, z.id, ort)} className="knopfreihe knopfreihe-frei mt-3" bestaetigen="Zurückziehen? Der Kunde kann dann nicht mehr darüber entscheiden.">
+          <Senden art="rahmen" name="weiter" value="aendern">Zurückziehen und ändern</Senden>
+          <Senden art="rahmen" name="weiter" value="" vorab="Zurückgezogen">Zurückziehen</Senden>
         </Formular>
       ) : null}
       {frei && (z.status === "offen" || (entwurf && z.positionen.length)) ? (
@@ -127,8 +127,8 @@ function Zeile({ z, t, ort, fotos, frei }: { z: Zusatzarbeit; t: AuftragTermin; 
             <Auswahl label="Wie hat der Kunde geantwortet?" name="wie" leer="bitte wählen" optionen={FREIGABE_WEGE.map((w): [string, string] => [w, w])} />
             <Feld label="Wer hat geantwortet?" name="name" wert={t.kunde?.name} />
             <div className="knopfreihe">
-              <Senden klein name="antwort" value="ja" vorab="Genehmigt">Genehmigt</Senden>
-              <Senden klein art="rahmen" name="antwort" value="nein" vorab="Zurückgestellt">Abgelehnt</Senden>
+              <Senden name="antwort" value="ja" vorab="Genehmigt">Genehmigt</Senden>
+              <Senden  art="rahmen" name="antwort" value="nein" vorab="Zurückgestellt">Abgelehnt</Senden>
             </div>
           </Formular>
         </details>

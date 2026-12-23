@@ -1,3 +1,4 @@
+import { Klappe } from "@/components/mobil/klappe";
 import { KATEGORIEN } from "@/lib/inhalte";
 import { db } from "@/lib/supabase/admin";
 import { istTerminLeistung, type Leistung } from "@/lib/termine";
@@ -15,8 +16,8 @@ export async function WasIchDarf({ profilId }: { profilId: string }) {
   const darf = ((l ?? []) as Leistung[]).filter((x) => istTerminLeistung(x) && !gesperrt.has(x.id));
   const kategorien = [...new Set(darf.map((x) => x.kategorie))];
   return (
-    <section className="grid gap-2">
-      <h2 className="font-semibold">Was ich machen darf</h2>
+    <Klappe id="darf" titel="Was ich machen darf">
+      <div className="grid gap-2">
       {p?.nimmt_auftraege ? (
         <>
           <p className="text-sm text-grau">Trägt die Werkstatt ein. Danach richtet sich, welche Aufträge du bekommst und übernehmen kannst.</p>
@@ -30,16 +31,16 @@ export async function WasIchDarf({ profilId }: { profilId: string }) {
       ) : (
         <p className="text-sm text-grau">Du wirst nicht für Aufträge eingeplant.</p>
       )}
-    </section>
+      </div>
+    </Klappe>
   );
 }
 
 /** Art. 13 DSGVO, § 26 BDSG: Beschäftigte erfahren, was die App über sie speichert und wer es sieht. */
 export function DatenschutzTeam() {
   return (
-    <details className="grid gap-2">
-      <summary className="cursor-pointer font-semibold">Datenschutz: Was die App über mich speichert</summary>
-      <div className="mt-2 grid gap-2 text-sm">
+    <Klappe id="datenschutz" titel="Was die App über mich speichert">
+      <div className="grid gap-2 text-sm">
         <p>Verantwortlich ist dein Arbeitgeber. Gespeichert wird nur, was für die Arbeit nötig ist (§ 26 BDSG):</p>
         <ul className="list-disc space-y-1 pl-5">
           <li>Name, Rolle, Zugang, Arbeitszeitplan, Urlaub und Abwesenheiten (bei Krankheit nur „krank“, nie ein Grund). Kollegen sehen davon nur, ob du da bist.</li>
@@ -52,6 +53,6 @@ export function DatenschutzTeam() {
         </ul>
         <p>Zugriff haben Inhaber und Büro, Personalsachen (Konto, Zeiterfassung) nur der Inhaber. Gelöscht wird, wenn der Zweck entfällt und keine Aufbewahrungspflicht mehr besteht. Fragen, Auskunft oder Berichtigung: beim Inhaber.</p>
       </div>
-    </details>
+    </Klappe>
   );
 }

@@ -1,8 +1,10 @@
+import { Links, Rechts } from "@/components/icons";
+import { Zeile } from "@/components/mobil/teile";
 import Link from "@/components/ort-link";
 import { Blaettern } from "@/components/admin/blaettern";
 import { Formular, Senden } from "@/components/admin/formular";
 import { StandortFelder } from "@/components/admin/standort-felder";
-import { Abschnitt, Auswahl, Feld, Kopf, Leer, Marke, Reiter, Schalter, Tabelle } from "@/components/admin/ui";
+import { Abschnitt, Auswahl, Feld, Hinweis, Kasten, Kopf, Kuerzel, Leer, Marke, Reiter, Schalter, Tabelle } from "@/components/admin/ui";
 import { FaehigkeitenMatrix } from "@/components/admin/faehigkeiten";
 import { einladen, standortSpeichern } from "@/lib/aktionen/team";
 import { benutzerMitRecht } from "@/lib/auth";
@@ -11,7 +13,7 @@ import { datum, datumKurzText, datumLangText, zeit } from "@/lib/format";
 import { KATEGORIEN } from "@/lib/inhalte";
 import { istPlanbar, planPersonen, urlaubKonten, type Zugang, zugaenge } from "@/lib/mitarbeiter";
 import { weich } from "@/lib/fehler";
-import { abwesenheitAm, abwesenheitText, arbeitsfenster, farbeVon, kalenderwoche, type PlanAbwesenheit, type PlanPerson, planFenster, verfuegbareMinuten } from "@/lib/planung";
+import { abwesenheitAm, abwesenheitText, arbeitsfenster, farbeVon, type PlanAbwesenheit, type PlanPerson, planFenster, verfuegbareMinuten, wocheText } from "@/lib/planung";
 import { darf, ROLLEN, rollenName, type Rolle } from "@/lib/rollen";
 import { db } from "@/lib/supabase/admin";
 import { istTerminLeistung, type Leistung } from "@/lib/termine";
@@ -48,16 +50,35 @@ export default async function Mitarbeiter({ searchParams }: { searchParams: Prom
   // Ohne Planbare (nimmt_auftraege) läuft die Website nur nach Arbeitsplätzen: Das soll hier auffallen.
   const keinerPlanbar = !personen.some((p) => p.aktiv && p.rolle && istPlanbar(p.rolle, p.nimmt_auftraege));
 
+  // Blättern steht wie im Kalender im Band des Kopfs, deshalb rechnet die Seite Woche und Tag aus und nicht der Reiter
+  const heute = berlinDatum();
+  const tag = ansicht !== "wochenplan" ? null : istDatum(sp.tag) ? sp.tag : sp.tag === "heute" ? heute : null;
+  const montag = wochenbeginn(istDatum(sp.woche) ? sp.woche : heute);
+  const sonntag = plusTage(montag, 6);
+  const titel = tag ? datumLangText(tag) : ansicht === "wochenplan" ? wocheText(montag) : "Mitarbeiter";
+  const band = tag ? (
+    <Blaettern
+      ansichten={planAnsichten("tag", tag, wochenbeginn(tag))}
+      zurueck={{ href: `/admin/mitarbeiter?tag=${plusTage(tag, -1)}`, text: "Vortag" }}
+      heute={{ href: `/admin/mitarbeiter?tag=${heute}`, text: "Heute" }}
+      weiter={{ href: `/admin/mitarbeiter?tag=${plusTage(tag, 1)}`, text: "Nächster Tag" }}
+    />
+  ) : ansicht === "wochenplan" ? (
+    <Blaettern
+      ansichten={planAnsichten("woche", montag <= heute && heute <= sonntag ? heute : montag, montag)}
+      zurueck={{ href: `/admin/mitarbeiter?woche=${plusTage(montag, -7)}`, text: "Vorige Woche" }}
+      heute={{ href: "/admin/mitarbeiter", text: "Heute" }}
+      weiter={{ href: `/admin/mitarbeiter?woche=${plusTage(montag, 7)}`, text: "Nächste Woche" }}
+    />
+  ) : undefined;
+
   return (
     <>
-      <Kopf titel="Mitarbeiter" />
+      <Kopf titel={titel} band={band} />
       {keinerPlanbar ? (
-        <Abschnitt className="border-l-4 border-kreide">
-          <p>
-            Noch wird niemand in der Werkstatt eingeplant. Personen mit der Rolle Mitarbeiter sind es automatisch; Inhaber und Büro lassen sich auf ihrer Seite zuschalten. Bis dahin richten sich
-            freie Termine nur nach den Arbeitsplätzen.
-          </p>
-        </Abschnitt>
+        <Hinweis className="mb-6">
+          Noch wird niemand in der Werkstatt eingeplant. Mitarbeiter sind es automatisch, Inhaber und Büro lassen sich auf ihrer Seite zuschalten. Bis dahin richten sich freie Termine nur nach den Arbeitsplätzen.
+        </Hinweis>
       ) : null}
       <Reiter
         aktiv={reiter(ansicht)}
@@ -68,7 +89,7 @@ export default async function Mitarbeiter({ searchParams }: { searchParams: Prom
           { href: reiter("personen"), text: "Personen und Zugang" },
         ]}
       />
-      {ansicht === "wochenplan" ? (istDatum(sp.tag) || sp.tag === "heute" ? <Tagesplan tag={istDatum(sp.tag) ? sp.tag : berlinDatum()} /> : <Wochenplan woche={sp.woche} />) : null}
+      {ansicht === "wochenplan" ? tag ? <Tagesplan tag={tag} /> : <Wochenplan montag={montag} /> : null}
       {ansicht === "faehigkeiten" ? <Faehigkeiten personen={personen} /> : null}
       {ansicht === "urlaub" ? <Urlaub personen={personen} offen={(offen ?? []) as Antrag[]} jahrWahl={sp.jahr} monatWahl={sp.monat} /> : null}
       {ansicht === "personen" ? <Personen personen={personen} standortRecht={darf(b.rolle, "einstellungen")} einladenRecht={darf(b.rolle, "benutzer")} /> : null}
@@ -77,8 +98,7 @@ export default async function Mitarbeiter({ searchParams }: { searchParams: Prom
 }
 
 /** Raster Personen × Tage mit Arbeitszeit, Abwesenheit und Terminen, dazu die Auslastung der Woche. */
-async function Wochenplan({ woche }: { woche?: string }) {
-  const montag = wochenbeginn(istDatum(woche) ? woche : berlinDatum());
+async function Wochenplan({ montag }: { montag: string }) {
   const tage = Array.from({ length: 7 }, (_, i) => plusTage(montag, i));
   const sonntag = tage[6];
   const [personen, { data: termine }, { data: beantragt }, { data: profile }] = await Promise.all([
@@ -99,26 +119,14 @@ async function Wochenplan({ woche }: { woche?: string }) {
   const amTag = (profil: string | null, d: string) => ((termine ?? []) as T[]).filter((t) => t.zugewiesen_an === profil && berlinDatum(new Date(t.beginn)) === d);
   const minuten = (liste: T[]) => liste.reduce((s, t) => s + (new Date(t.ende).getTime() - new Date(t.beginn).getTime()) / 60000, 0);
   const heute = berlinDatum();
-  const kw = kalenderwoche(montag);
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="font-semibold">
-          KW {kw} <span className="font-normal text-grau">({kw % 2 === 0 ? "gerade" : "ungerade"}) · {datumKurzText(montag)} bis {datumKurzText(sonntag)}</span>
-        </p>
-        <Blaettern
-          ansichten={planAnsichten("woche", montag <= heute && heute <= sonntag ? heute : montag, montag)}
-          zurueck={{ href: `/admin/mitarbeiter?woche=${plusTage(montag, -7)}`, text: "Vorher" }}
-          heute={{ href: "/admin/mitarbeiter", text: "Diese Woche" }}
-          weiter={{ href: `/admin/mitarbeiter?woche=${plusTage(montag, 7)}`, text: "Nächste" }}
-        />
-      </div>
       {sortiert.length ? (
-        <div className="-mx-4 quer-scrollen bg-weiss md:mx-0">
+        <div className="karte quer-scrollen bg-weiss">
           <table className="w-full min-w-[1080px] border-collapse text-sm">
             <thead>
-              <tr className="border-b-2 border-tinte text-left">
+              <tr className="border-b border-linie text-left text-grau">
                 <th className="w-44 px-3 py-2 font-semibold first:pl-4">Person</th>
                 {tage.map((d) => (
                   <th key={d} className={`px-2 py-2 font-semibold ${d === heute ? "text-rot" : ""}`}>
@@ -134,7 +142,7 @@ async function Wochenplan({ woche }: { woche?: string }) {
                 const verfuegbar = tage.reduce((s, d) => s + verfuegbareMinuten(p, d), 0);
                 const anteil = verfuegbar ? Math.round((verplant / verfuegbar) * 100) : 0;
                 return (
-                  <tr key={p.id} className="border-b border-linie align-top">
+                  <tr key={p.id} className="h-24 border-b border-linie align-top">
                     <td className="py-2.5 pl-4 pr-3">
                       <Link href={`/admin/mitarbeiter/${p.id}`} className="flex items-center gap-2 font-semibold hover:underline">
                         <span className="inline-block size-3 shrink-0 rounded-sm" style={{ background: farbeVon(auftraege.has(p.id) ? p.farbe : -1) }} />
@@ -148,7 +156,7 @@ async function Wochenplan({ woche }: { woche?: string }) {
                     ))}
                     <td className="px-3 py-2.5 text-right">
                       <span className="zahlen">{stunden(verplant)} / {stunden(verfuegbar)}</span>
-                      <span className="mt-1 block h-1.5 w-full bg-boden" aria-hidden>
+                      <span className="mt-1 block h-1.5 w-full overflow-hidden rounded bg-boden" aria-hidden>
                         <span className={`block h-full ${anteil > 100 ? "bg-rot" : anteil > 85 ? "bg-kreide" : "bg-tinte"}`} style={{ width: `${Math.min(anteil, 100)}%` }} />
                       </span>
                       <span className="zahlen text-xs text-grau">{anteil} %</span>
@@ -172,7 +180,7 @@ async function Wochenplan({ woche }: { woche?: string }) {
           </table>
         </div>
       ) : (
-        <Leer>Noch niemand angelegt.</Leer>
+        <Kasten><Leer>Noch niemand angelegt.</Leer></Kasten>
       )}
       <p className="mt-3 text-sm text-grau">
         Klick auf einen Tag ändert die Arbeitszeit nur für dieses Datum (Ausnahme). Den festen Wochenplan gibt es auf der Seite der Person. Ein Klick auf das Datum oben zeigt den Tag als Zeitleiste.
@@ -251,30 +259,33 @@ async function Urlaub({ personen, offen, jahrWahl, monatWahl }: { personen: Prof
   return (
     <>
       {offen.length ? (
-        <Abschnitt titel="Offene Anträge" className="border-l-4 border-kreide">
-          <ul className="divide-y divide-linie">
+        <Abschnitt titel="Offene Anträge" anzahl={offen.length} flach>
+          <ul className="liste">
             {offen.map((a) => (
-              <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                <Link href={antragHref(a.id)} className="min-w-0 hover:underline">
-                  <span className="font-semibold">{name(a.profil_id)}</span> · {abwesenheitText(a)} {zeitraumText(a)}
-                  {a.notiz ? <span className="block text-sm text-grau">{a.notiz}</span> : null}
-                </Link>
-                {/* Entschieden wird auf der Antragsseite: erst sehen, wer sonst fehlt und wer die Termine übernimmt. */}
-                <Link href={antragHref(a.id)} className="knopf knopf-dunkel knopf-klein">Ansehen und entscheiden</Link>
-              </li>
+              <Zeile
+                key={a.id}
+                href={antragHref(a.id)}
+                links={<Kuerzel name={name(a.profil_id)} />}
+                titel={name(a.profil_id)}
+                unter={`${abwesenheitText(a)} ${zeitraumText(a)}${a.notiz ? ` · ${a.notiz}` : ""}`}
+                rechts={<Marke ton="warnung">entscheiden</Marke>}
+                pfeil
+                nutzung="Antrag"
+              />
             ))}
           </ul>
         </Abschnitt>
       ) : null}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="font-semibold">Urlaubskonto {jahr} <span className="font-normal text-grau">(gezählt werden Arbeitstage laut Wochenplan)</span></p>
-        <div className="flex gap-2">
-          <Link href={`/admin/mitarbeiter?ansicht=urlaub&jahr=${Number(jahr) - 1}`} className="knopf knopf-rahmen knopf-klein">← {Number(jahr) - 1}</Link>
-          <Link href={`/admin/mitarbeiter?ansicht=urlaub&jahr=${Number(jahr) + 1}`} className="knopf knopf-rahmen knopf-klein">{Number(jahr) + 1} →</Link>
-        </div>
-      </div>
-      <Abschnitt>
-        <Tabelle kopf={["Person", { text: "Anspruch", zahl: true }, { text: "Genehmigt", zahl: true }, { text: "Beantragt", zahl: true }, { text: "Rest", zahl: true }, { text: "Krank", zahl: true }]}>
+      <Abschnitt
+        titel={`Urlaubskonto ${jahr}`}
+        aktion={
+          <span className="flex gap-2">
+            <Link href={`/admin/mitarbeiter?ansicht=urlaub&jahr=${Number(jahr) - 1}`} aria-label={`Jahr ${Number(jahr) - 1}`} className="knopf knopf-rahmen knopf-klein knopf-zeichen"><Links /></Link>
+            <Link href={`/admin/mitarbeiter?ansicht=urlaub&jahr=${Number(jahr) + 1}`} aria-label={`Jahr ${Number(jahr) + 1}`} className="knopf knopf-rahmen knopf-klein knopf-zeichen"><Rechts /></Link>
+          </span>
+        }
+      >
+        <Tabelle liste kopf={["Person", { text: "Anspruch", vor: "Anspruch", zahl: true }, { text: "Genehmigt", vor: "genehmigt", zahl: true }, { text: "Beantragt", vor: "beantragt", zahl: true }, { text: "Rest", vor: "Rest", zahl: true }, { text: "Krank", vor: "krank", zahl: true }]}>
           {aktive.map((p) => {
             const k = konten.get(p.id) ?? { anspruch: 0, genehmigt: 0, beantragt: 0, rest: 0, krank: 0 };
             return (
@@ -291,13 +302,11 @@ async function Urlaub({ personen, offen, jahrWahl, monatWahl }: { personen: Prof
         </Tabelle>
       </Abschnitt>
       <UrlaubsKalender personen={aktive} monat={monat} abwesenheiten={liste} />
-      <Abschnitt titel="Demnächst nicht da">
+      <Abschnitt titel="Demnächst nicht da" flach={kommend.length > 0}>
         {kommend.length ? (
-          <ul className="space-y-1">
+          <ul className="liste">
             {kommend.map((a) => (
-              <li key={a.id}>
-                {personen.find((p) => p.id === a.profil_id)?.name} <span className="text-grau">· {abwesenheitText(a)} {zeitraumText(a)}</span>
-              </li>
+              <Zeile key={a.id} href={`/admin/mitarbeiter/${a.profil_id}?bereich=abwesenheiten`} links={<Kuerzel name={name(a.profil_id)} />} titel={name(a.profil_id)} unter={`${abwesenheitText(a)} ${zeitraumText(a)}`} pfeil />
             ))}
           </ul>
         ) : (
@@ -325,8 +334,8 @@ async function UrlaubsKalender({ personen, monat, abwesenheiten }: { personen: P
       titel={`Wer fehlt wann: ${MONATE[m - 1]} ${j}`}
       aktion={
         <div className="flex gap-2">
-          <Link href={`/admin/mitarbeiter?ansicht=urlaub&monat=${nach(-1)}`} className="knopf knopf-rahmen knopf-klein">←</Link>
-          <Link href={`/admin/mitarbeiter?ansicht=urlaub&monat=${nach(1)}`} className="knopf knopf-rahmen knopf-klein">→</Link>
+          <Link href={`/admin/mitarbeiter?ansicht=urlaub&monat=${nach(-1)}`} aria-label="Vormonat" className="knopf knopf-rahmen knopf-klein knopf-zeichen"><Links /></Link>
+          <Link href={`/admin/mitarbeiter?ansicht=urlaub&monat=${nach(1)}`} aria-label="Nächster Monat" className="knopf knopf-rahmen knopf-klein knopf-zeichen"><Rechts /></Link>
         </div>
       }
     >
@@ -423,7 +432,7 @@ async function Personen({ personen, standortRecht, einladenRecht }: { personen: 
           <Leer>Noch niemand angelegt.</Leer>
         )}
       </Abschnitt>
-      <div className="grid gap-x-8 lg:grid-cols-2">
+      <div className="grid gap-x-6 lg:grid-cols-2">
         {einladenRecht ? (
         <Abschnitt titel="Person anlegen">
           <Formular aktion={einladen} zuruecksetzen className="grid gap-4">
@@ -448,7 +457,7 @@ async function Personen({ personen, standortRecht, einladenRecht }: { personen: 
             />
             <Schalter label="Inhaber oder Büro auch einplanen" name="nimmt_auftraege" an={false} hilfe="Mitarbeiter werden immer eingeplant (freie Termine auf der Website, Zuteilen)" />
             <Schalter label="Zeiterfassung einschalten" name="zeiterfassung" an={false} />
-            <div><Senden vorab="Wird angelegt">Anlegen</Senden></div>
+            <div><Senden art="rot" vorab="Wird angelegt">Anlegen</Senden></div>
           </Formular>
         </Abschnitt>
         ) : null}
@@ -514,7 +523,7 @@ async function Tagesplan({ tag }: { tag: string }) {
 
   // Hilfsfunktionen statt Komponenten: Sie hängen an den Werten dieses Tages (Bereich, jetzt).
   const spur = (children: React.ReactNode) => (
-    <div className="relative h-14 overflow-hidden bg-boden">
+    <div className="relative h-14 overflow-hidden rounded-sm bg-boden">
       {stundenMarken.map((m) => (
         <span key={m} className="absolute inset-y-0 border-l border-linie" style={{ left: `${((m - von) / spanne) * 100}%` }} />
       ))}
@@ -537,17 +546,8 @@ async function Tagesplan({ tag }: { tag: string }) {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="font-semibold">{datumLangText(tag)}</p>
-        <Blaettern
-          ansichten={planAnsichten("tag", tag, wochenbeginn(tag))}
-          zurueck={{ href: `/admin/mitarbeiter?tag=${plusTage(tag, -1)}`, text: "Vortag" }}
-          heute={{ href: `/admin/mitarbeiter?tag=${heute}`, text: "Heute" }}
-          weiter={{ href: `/admin/mitarbeiter?tag=${plusTage(tag, 1)}`, text: "Nächster" }}
-        />
-      </div>
       {zeilen.length ? (
-        <div className="-mx-4 quer-scrollen bg-flaeche p-4 md:mx-0">
+        <div className="karte quer-scrollen bg-weiss p-4">
           <div className="min-w-[860px]">
             <div className="grid grid-cols-[11rem_minmax(0,1fr)] gap-x-3">
               <span />
@@ -603,7 +603,7 @@ async function Tagesplan({ tag }: { tag: string }) {
           </div>
         </div>
       ) : (
-        <Leer>An diesem Tag arbeitet niemand.</Leer>
+        <Kasten><Leer>An diesem Tag arbeitet niemand.</Leer></Kasten>
       )}
       <p className="mt-3 text-sm text-grau">
         Heller Grund = Arbeitszeit, gestrichelt = Anfrage, blass = fertig. Ein Klick auf den Namen ändert die Arbeitszeit für diesen Tag, ein Klick auf einen Termin öffnet ihn; zuteilen geht im{" "}

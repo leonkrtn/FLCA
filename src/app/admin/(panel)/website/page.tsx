@@ -1,7 +1,7 @@
 import Link from "@/components/ort-link";
 import { DateiFeld } from "@/components/admin/datei-feld";
 import { Formular, Senden } from "@/components/admin/formular";
-import { Abschnitt, Feld, Kopf, Reiter, Schalter, Textfeld } from "@/components/admin/ui";
+import { Abschnitt, Feld, Hinweis, Kopf, Reiter, Schalter, Textfeld } from "@/components/admin/ui";
 import { bewertungSpeichern, texteSpeichern } from "@/lib/aktionen/website";
 import { benutzerMitRecht } from "@/lib/auth";
 import { einstellungen } from "@/lib/einstellungen";
@@ -20,12 +20,12 @@ export default async function Website({ searchParams }: { searchParams: Promise<
   return (
     <>
       <Kopf titel="Website">
-        <a href="/" target="_blank" className="knopf knopf-rahmen knopf-klein">Website ansehen</a>
+        <a href="/" target="_blank" className="knopf knopf-rahmen">Website ansehen</a>
       </Kopf>
       <Reiter eintraege={reiter} aktiv={`/admin/website?bereich=${bereich}`} />
-      <p className="mb-6 text-sm text-grau">
+      <Hinweis ton="neutral" className="mb-6">
         Leistungen und Preise stehen in der <Link href="/admin/preisliste" className="font-semibold text-tinte underline">Preisliste</Link>, zusammen mit den Positionen für Rechnungen.
-      </p>
+      </Hinweis>
       {bereich === "bewertungen" ? <Bewertungen /> : <Texte />}
     </>
   );
@@ -45,7 +45,7 @@ async function Texte() {
         <Feld label="Überschrift „Über uns“" name="ueberTitel" wert={e.texte.ueberTitel} />
         <Textfeld label="Text „Über uns“ (Absätze mit Leerzeile trennen)" name="ueberText" wert={e.texte.ueberText} zeilen={8} />
         <Textfeld label="Text Karriereseite" name="karriereText" wert={e.texte.karriereText} zeilen={3} />
-        <div><Senden vorab="Gespeichert">Speichern</Senden></div>
+        <div><Senden art="rot" vorab="Gespeichert">Speichern</Senden></div>
       </Formular>
     </Abschnitt>
   );

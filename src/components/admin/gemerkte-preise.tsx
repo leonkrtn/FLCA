@@ -1,5 +1,6 @@
+import { Suchfeld } from "@/components/admin/suchfeld";
 import { Ausblenden, Formular, Senden } from "@/components/admin/formular";
-import { Leer, Reiter } from "@/components/admin/ui";
+import { Abschnitt, Hinweis, Leer, Reiter } from "@/components/admin/ui";
 import { gemerktAendern, gemerktLoeschen, paketLoeschen, paketUmbenennen } from "@/lib/aktionen/gedaechtnis";
 import { datum, euro } from "@/lib/format";
 import { grundform } from "@/lib/rechnung/aehnlich";
@@ -43,33 +44,24 @@ export async function GemerktePreise({ sp }: { sp: { ansicht?: string; q?: strin
 
   return (
     <>
-      <p className="mb-6 max-w-2xl text-sm text-grau">
+      <Hinweis ton="neutral" className="mb-6">
         Beim Stellen einer Rechnung merkt sich jede Position ihren Preis für Marke und Modell. Beim nächsten Auto dieser Art setzt der Editor ihn direkt ein.
-      </p>
+      </Hinweis>
       {fehlt ? (
-        <p className="mb-6 border-l-2 border-rot bg-weiss px-4 py-3">
+        <p className="mb-6 hinweis hinweis-rot">
           Die Datenbank ist noch nicht auf dem neuen Stand. Bitte im Supabase SQL-Editor <span className="font-semibold">supabase/migrations/20261121150000_preisgedaechtnis.sql</span> ausführen.
         </p>
       ) : null}
 
-      <Reiter aktiv={link(ansicht)} eintraege={Object.entries(ANSICHTEN).map(([k, t]) => ({ href: link(k), text: t, anzahl: k === "preise" ? preise.length : pakete.length }))} />
-
-      <form className="mb-6 max-w-sm">
-        <input type="hidden" name="bereich" value="preise" />
-        {ansicht === "pakete" ? <input type="hidden" name="ansicht" value="pakete" /> : null}
-        <input name="q" defaultValue={sp.q} placeholder="Suche: Marke, Modell, Bezeichnung" className="feld" aria-label="Suche" />
-      </form>
+      <Reiter aktiv={link(ansicht)} eintraege={Object.entries(ANSICHTEN).map(([k, t]) => ({ href: link(k), text: t, anzahl: k === "preise" ? preise.length : pakete.length }))} rechts={<Suchfeld wert={sp.q} text="Marke, Modell, Bezeichnung" versteckt={{ bereich: "preise", ansicht: ansicht === "pakete" ? "pakete" : undefined }} />} />
 
       {ansicht === "preise" ? (
         gruppen.size ? (
           [...gruppen].map(([auto, eintraege]) => (
-            <section key={auto} className="mb-8 bg-weiss">
-              <h2 className="flex h-12 items-center border-b border-linie px-4 font-semibold md:px-6">
-                {auto} <span className="ml-2 font-normal tabular-nums text-grau">{eintraege.length}</span>
-              </h2>
-              <ul className="divide-y divide-linie">
+            <Abschnitt key={auto} titel={auto} anzahl={eintraege.length} flach>
+              <ul className="liste">
                 {eintraege.map((g) => (
-                  <Ausblenden als="li" key={g.id} className="grid gap-3 px-4 py-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-end md:px-6">
+                  <Ausblenden als="li" key={g.id} className="grid gap-3 px-4 py-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
                     <div className="min-w-0">
                       <p className="font-semibold">{g.text}</p>
                       <p className="zahlen text-sm text-grau">
@@ -81,40 +73,39 @@ export async function GemerktePreise({ sp }: { sp: { ansicht?: string; q?: strin
                     <div className="flex flex-wrap items-end gap-2">
                       <Formular aktion={gemerktAendern.bind(null, g.id)} className="flex flex-wrap items-end gap-2">
                         <label className="block w-20">
-                          <span className="mb-1 block text-xs text-grau">Menge</span>
-                          <input name="menge" defaultValue={zahlText(g.menge)} inputMode="decimal" className="feld min-h-9 py-1 text-right text-sm" />
+                          <span className="label">Menge</span>
+                          <input name="menge" defaultValue={zahlText(g.menge)} inputMode="decimal" className="feld text-right" />
                         </label>
                         <label className="block w-28">
-                          <span className="mb-1 block text-xs text-grau">€ netto</span>
-                          <input name="preis" defaultValue={centText(g.einzel_netto_cent)} inputMode="decimal" className="feld min-h-9 py-1 text-right text-sm" />
+                          <span className="label">€ netto</span>
+                          <input name="preis" defaultValue={centText(g.einzel_netto_cent)} inputMode="decimal" className="feld text-right" />
                         </label>
                         {g.einheit !== "Std" ? (
                           <label className="block w-28">
-                            <span className="mb-1 block text-xs text-grau">Einkauf</span>
-                            <input name="ek" defaultValue={centText(g.ek_cent)} inputMode="decimal" className="feld min-h-9 py-1 text-right text-sm" />
+                            <span className="label">Einkauf</span>
+                            <input name="ek" defaultValue={centText(g.ek_cent)} inputMode="decimal" className="feld text-right" />
                           </label>
                         ) : null}
                         <Senden art="rahmen" klein vorab="Gespeichert">Speichern</Senden>
                       </Formular>
                       <Formular aktion={gemerktLoeschen.bind(null, g.id)} ausblenden>
-                        <Senden art="rahmen" klein>Vergessen</Senden>
+                        <Senden art="gefahr" klein>Vergessen</Senden>
                       </Formular>
                     </div>
                   </Ausblenden>
                 ))}
               </ul>
-            </section>
+            </Abschnitt>
           ))
         ) : (
-          <div className="bg-weiss">
+          <div className="kasten karte bg-weiss p-4 md:p-5">
             <Leer>{q ? "Nichts passt zur Suche." : "Noch nichts gemerkt. Sobald eine Rechnung mit Marke und Modell gestellt ist, stehen ihre Preise hier."}</Leer>
           </div>
         )
       ) : pakete.length ? (
-        <section className="bg-weiss">
-          <ul className="divide-y divide-linie">
+        <ul className="liste">
             {pakete.map((p) => (
-              <Ausblenden als="li" key={p.id} className="grid gap-3 px-4 py-4 md:grid-cols-[minmax(0,1fr)_auto] md:px-6">
+              <Ausblenden als="li" key={p.id} className="grid gap-3 px-4 py-4 md:grid-cols-[minmax(0,1fr)_auto]">
                 <div className="min-w-0">
                   <p className="font-semibold">
                     {p.name} <span className="font-normal text-grau">· {p.marke ? `${p.marke} ${p.modell}` : "ohne Fahrzeug"}</span>
@@ -133,21 +124,20 @@ export async function GemerktePreise({ sp }: { sp: { ansicht?: string; q?: strin
                 <div className="flex flex-wrap items-end gap-2">
                   <Formular aktion={paketUmbenennen.bind(null, p.id)} className="flex items-end gap-2">
                     <label className="block w-44">
-                      <span className="mb-1 block text-xs text-grau">Name</span>
-                      <input name="name" defaultValue={p.name} className="feld min-h-9 py-1 text-sm" />
+                      <span className="label">Name</span>
+                      <input name="name" defaultValue={p.name} className="feld" />
                     </label>
                     <Senden art="rahmen" klein vorab="Umbenannt">Umbenennen</Senden>
                   </Formular>
                   <Formular aktion={paketLoeschen.bind(null, p.id)} ausblenden>
-                    <Senden art="rahmen" klein>Löschen</Senden>
+                    <Senden art="gefahr" klein>Löschen</Senden>
                   </Formular>
                 </div>
               </Ausblenden>
             ))}
           </ul>
-        </section>
       ) : (
-        <div className="bg-weiss">
+        <div className="kasten karte bg-weiss p-4 md:p-5">
           <Leer>{q ? "Kein Paket passt zur Suche." : "Noch keine Pakete. Beim Stellen einer Rechnung lassen sich Positionen als Paket benennen, z. B. „Bremsen vorne“."}</Leer>
         </div>
       )}

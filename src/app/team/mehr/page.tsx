@@ -1,6 +1,6 @@
-import Link from "@/components/ort-link";
+import { Klappe } from "@/components/mobil/klappe";
 import { abmelden } from "@/app/login/actions";
-import { MobilKopf } from "@/components/mobil/teile";
+import { Gruppe, Inhalt, MobilKopf, Zeile } from "@/components/mobil/teile";
 import { PushSchalter } from "@/components/mobil/push-schalter";
 import { DatenschutzTeam, WasIchDarf } from "@/components/mobil/ueber-mich";
 import { MailPushSchalter } from "@/components/mail/push-mail";
@@ -20,39 +20,34 @@ export default async function TeamMehr() {
   const mailPush = (p?.mail_push as boolean | undefined) ?? true;
   return (
     <>
-      <MobilKopf titel="Mehr" unter={`${b.name || b.email} · ${rollenName(b.rolle)}`} />
-      <div className="grid gap-6 p-4">
-        {module.geraete ? (
-          <section className="grid gap-2">
-            <h2 className="font-semibold">Geräte</h2>
-            <p className="text-sm text-grau">QR-Code am Gerät scannen, Störung melden, Pflege abhaken, Anleitungen lesen.</p>
-            <Link href="/team/geraete" className="knopf knopf-dunkel w-full">Zu den Geräten</Link>
-          </section>
-        ) : null}
-        <section className="grid gap-2">
-          <h2 className="font-semibold">Schulung</h2>
-          <p className="text-sm text-grau">Anleitungen und Videos: wie die App funktioniert und wie bestimmte Arbeiten gemacht werden.</p>
-          <Link href="/team/schulung" className="knopf knopf-dunkel w-full">Zur Schulung</Link>
-        </section>
-        <section className="grid gap-2">
-          <h2 className="font-semibold">Benachrichtigungen</h2>
-          <p className="text-sm text-grau">Push, wenn dein Urlaub genehmigt ist, sich etwas an deinen Aufträgen ändert oder eine Erinnerung fällig ist.</p>
-          <PushSchalter />
-          <MailPushSchalter an={mailPush} />
-          <Formular aktion={pushTest}>
-            <Senden art="rahmen" className="w-full" vorab="Gesendet">Test-Push an mich</Senden>
-          </Formular>
-        </section>
-        <WasIchDarf profilId={b.id} />
-        <DatenschutzTeam />
-        <Link href="/team/notizen" className="knopf knopf-rahmen w-full">Meine Erinnerungen</Link>
-        {b.rolle !== "mitarbeiter" ? (
-          <Link href="/app" className="knopf knopf-rahmen w-full">Zur Werkstatt-App</Link>
-        ) : null}
-        <form action={abmelden}>
-          <Senden art="rahmen" className="w-full">Abmelden</Senden>
+      <MobilKopf titel="Mehr" />
+      <Inhalt>
+        <ul className="liste">
+          {module.geraete ? <Zeile href="/team/geraete" titel="Geräte" unter="Scannen, Störung melden, Pflege, Anleitungen" pfeil /> : null}
+          <Zeile href="/team/schulung" titel="Schulung" unter="Anleitungen und Videos" pfeil />
+          <Zeile href="/team/notizen" titel="Meine Erinnerungen" unter="Notizen, an die du erinnert wirst" pfeil />
+          {b.rolle !== "mitarbeiter" ? <Zeile href="/app" titel="Werkstatt-App" unter="Termine, Kunden, Rechnungen" pfeil /> : null}
+        </ul>
+        <Gruppe titel="Dieses Gerät und ich" rechts={`${b.name || b.email}, ${rollenName(b.rolle)}`}>
+          <div className="grid gap-2">
+            <Klappe id="benachrichtigungen" titel="Benachrichtigungen">
+              <div className="grid gap-3">
+                <p className="text-sm text-grau">Push, wenn dein Urlaub genehmigt ist, sich etwas an deinen Aufträgen ändert oder eine Erinnerung fällig ist.</p>
+                <PushSchalter />
+                <MailPushSchalter an={mailPush} />
+                <Formular aktion={pushTest} className="grid">
+                  <Senden art="rahmen" vorab="Gesendet">Test-Push an mich</Senden>
+                </Formular>
+              </div>
+            </Klappe>
+            <WasIchDarf profilId={b.id} />
+            <DatenschutzTeam />
+          </div>
+        </Gruppe>
+        <form action={abmelden} className="grid">
+          <Senden art="rahmen">Abmelden</Senden>
         </form>
-      </div>
+      </Inhalt>
     </>
   );
 }

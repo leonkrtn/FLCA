@@ -10,7 +10,7 @@ export function PushThemaSchalter({ titel, text, an, aktion }: { titel: string; 
   const id = useId();
   return (
     <div>
-      <label className="flex min-h-11 items-center justify-between gap-3 text-sm">
+      <label className="flex min-h-12 items-center justify-between gap-3 text-sm">
         <span className="min-w-0">
           <span className="block font-semibold">{titel}</span>
           {text ? <span id={id} className="block text-grau">{text}</span> : null}
@@ -32,7 +32,7 @@ export function PushThemaSchalter({ titel, text, an, aktion }: { titel: string; 
               }
             });
           }}
-          className="size-5 shrink-0 accent-tinte"
+          className="schalter shrink-0"
         />
       </label>
       {fehler ? <p role="alert" className="text-sm text-rot">{fehler}</p> : null}

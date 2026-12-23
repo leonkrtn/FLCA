@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { Leer } from "@/components/site/konto-ui";
+import { Angaben, Hinweis } from "@/components/admin/ui";
+import { Gruppe } from "@/components/mobil/teile";
+import { KontoLeer } from "@/components/site/konto-ui";
 import { RAEDER, rdksAus, rdksWarnungen, ZUSTAND_TEXT } from "@/lib/einlagerung/rdks";
 import { datum } from "@/lib/format";
 import { kontoEinlagerungen } from "@/lib/konto/daten";
@@ -13,63 +15,49 @@ const mm = (x: number | null) => (x === null ? "–" : `${String(x).replace(".",
 export default async function KontoEinlagerung() {
   const k = await kontoPflicht();
   const liste = await kontoEinlagerungen(k.kunde.id);
-  if (!liste.length) return <Leer>Bei uns sind keine Räder von Ihnen eingelagert.</Leer>;
+  if (!liste.length) return <KontoLeer>Bei uns sind keine Räder von Ihnen eingelagert.</KontoLeer>;
   return (
-    <ul className="grid gap-4">
+    <ul className={`grid items-start gap-6 ${liste.length > 1 ? "md:grid-cols-2" : ""}`}>
       {liste.map((e) => {
         const rdks = rdksAus(e.rdks);
         const warnungen = rdksWarnungen(rdks);
-        const profil = [e.profil_vl, e.profil_vr, e.profil_hl, e.profil_hr];
+        const profil = [e.profil_vl, e.profil_vr, e.profil_hl, e.profil_hr].map((p) => (p === null ? null : Number(p)));
+        const duenn = profil.some((p) => p !== null && p < 3);
+        const zustand = RAEDER.filter(([r]) => rdks[r].zustand).map(([r, n]) => `${n}: ${ZUSTAND_TEXT[rdks[r].zustand as "ok"]}`);
         return (
-          <li key={e.id} className="grid gap-4 rounded-lg bg-flaeche p-5">
-            <div className="flex flex-wrap items-baseline justify-between gap-3">
-              <h2 className="schmal text-3xl">
-                {SAISON[e.saison] ?? "Räder"} {e.fahrzeug ? <span className="text-grau">· {e.fahrzeug.kennzeichen}</span> : null}
-              </h2>
-              <span className="text-sm text-grau">{e.ausgelagert_am ? `ausgelagert am ${datum(e.ausgelagert_am)}` : `eingelagert seit ${datum(e.eingelagert_am)}`}</span>
-            </div>
-            <p>
-              {e.anzahl} {e.mit_felgen ? "Räder mit Felge" : "Reifen"}
-              {e.reifen_marke ? ` · ${e.reifen_marke}` : ""}
-              {e.reifengroesse ? ` · ${e.reifengroesse}` : ""}
-              {e.dot ? ` · DOT ${e.dot}` : ""}
-            </p>
-            <div>
-              <p className="mb-2 text-sm text-grau">Profiltiefe</p>
-              <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {RAEDER.map(([r, name], i) => (
-                  <div key={r} className="rounded-md bg-boden px-3 py-2">
-                    <dt className="text-xs text-grau">{name}</dt>
-                    <dd className={`zahlen font-semibold ${profil[i] !== null && Number(profil[i]) < 3 ? "text-fehler" : ""}`}>{mm(profil[i] === null ? null : Number(profil[i]))}</dd>
+          <li key={e.id} className="min-w-0">
+            <Gruppe titel={`${SAISON[e.saison] ?? "Räder"}${e.fahrzeug ? ` · ${e.fahrzeug.kennzeichen}` : ""}`}>
+              <div className="grid gap-2">
+                {duenn ? <Hinweis>Unter 3 mm empfehlen wir neue Reifen (bei Winterreifen unter 4 mm).</Hinweis> : null}
+                {warnungen.length ? <Hinweis>Beim nächsten Wechsel sollte ein Sensor getauscht werden.</Hinweis> : null}
+                <Angaben
+                  zeilen={[
+                    e.ausgelagert_am ? ["Ausgelagert am", datum(e.ausgelagert_am)] : ["Eingelagert seit", datum(e.eingelagert_am)],
+                    ["Umfang", `${e.anzahl} ${e.mit_felgen ? "Räder mit Felge" : "Reifen"}`],
+                    ["Reifen", [e.reifen_marke, e.reifengroesse].filter(Boolean).join(" · ")],
+                    ["DOT", e.dot],
+                    e.rdks_vorhanden === null || e.rdks_vorhanden === undefined ? null : ["Reifendrucksensoren", e.rdks_vorhanden ? ["vorhanden", e.rdks_typ, ...zustand].filter(Boolean).join(" · ") : "keine"],
+                  ]}
+                />
+                {/* Wie am Auto: vorn links und rechts, darunter hinten */}
+                <dl className="grid grid-cols-2 gap-2" aria-label="Profiltiefe">
+                  {RAEDER.map(([r, name], i) => (
+                    <div key={r} className="karte bg-weiss px-4 py-3">
+                      <dt className="truncate text-sm text-grau">{name}</dt>
+                      <dd className={`zahlen text-lg font-semibold ${profil[i] !== null && profil[i] < 3 ? "text-fehler" : ""}`}>{mm(profil[i])}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {e.fotos.length ? (
+                  <div className="grid grid-cols-3 gap-2">
+                    {e.fotos.map((url, i) => (
+                      // eslint-disable-next-line @next/next/no-img-element -- kurz gültiger Link aus dem privaten Speicher
+                      <img key={url} src={url} alt={`Foto ${i + 1} der eingelagerten Räder`} className="aspect-square w-full rounded object-cover" loading="lazy" />
+                    ))}
                   </div>
-                ))}
-              </dl>
-              {profil.some((p) => p !== null && Number(p) < 3) ? <p className="mt-2 text-sm text-fehler">Unter 3 mm empfehlen wir neue Reifen (bei Winterreifen unter 4 mm).</p> : null}
-            </div>
-            {e.rdks_vorhanden !== null && e.rdks_vorhanden !== undefined ? (
-              <div>
-                <p className="mb-1 text-sm text-grau">Reifendrucksensoren (RDKS)</p>
-                {e.rdks_vorhanden ? (
-                  <>
-                    <p>Vorhanden{e.rdks_typ ? ` · ${e.rdks_typ}` : ""}</p>
-                    {RAEDER.some(([r]) => rdks[r].zustand) ? (
-                      <p className="text-sm text-grau">{RAEDER.filter(([r]) => rdks[r].zustand).map(([r, n]) => `${n}: ${ZUSTAND_TEXT[rdks[r].zustand as "ok"]}`).join(" · ")}</p>
-                    ) : null}
-                    {warnungen.length ? <p className="mt-1 text-fehler">Beim nächsten Wechsel sollte ein Sensor getauscht werden.</p> : null}
-                  </>
-                ) : (
-                  <p>Keine Sensoren</p>
-                )}
+                ) : null}
               </div>
-            ) : null}
-            {e.fotos.length ? (
-              <div className="flex gap-2 quer-scrollen">
-                {e.fotos.map((url, i) => (
-                  // eslint-disable-next-line @next/next/no-img-element -- kurz gültiger Link aus dem privaten Speicher
-                  <img key={url} src={url} alt={`Foto ${i + 1} der eingelagerten Räder`} className="h-40 w-auto shrink-0 rounded-md object-cover" loading="lazy" />
-                ))}
-              </div>
-            ) : null}
+            </Gruppe>
           </li>
         );
       })}

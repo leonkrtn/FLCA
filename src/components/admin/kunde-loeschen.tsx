@@ -35,26 +35,26 @@ export function KundeLoeschen({ kundeId, name, folgen }: { kundeId: string; name
 
   return (
     <>
-      <button type="button" onClick={() => dialog.current?.showModal()} className="knopf knopf-rahmen knopf-klein app:text-fehler">Löschen</button>
+      <button type="button" onClick={() => dialog.current?.showModal()} className="knopf knopf-gefahr">Löschen</button>
       <dialog ref={dialog} aria-labelledby="kunde-loeschen-titel" className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg bg-flaeche p-0 text-tinte shadow-xl backdrop:bg-tinte/40">
         <form action={ausfuehren} className="grid gap-4 p-5">
           <h2 id="kunde-loeschen-titel" className="text-lg font-semibold">{name} löschen?</h2>
           {folgen.hindernisse.length ? (
-            <div className="rounded-md border border-rot/40 bg-rot/5 p-3 text-sm">
+            <div className="hinweis hinweis-rot">
               <p className="font-semibold">Geht gerade nicht:</p>
               <ul className="mt-1 list-disc pl-5">
                 {folgen.hindernisse.map((h) => <li key={h}>{h}</li>)}
               </ul>
             </div>
           ) : (
-            <p className="rounded-md border border-rot/40 bg-rot/5 p-3 text-sm">Das lässt sich nicht rückgängig machen.</p>
+            <p className="hinweis hinweis-rot">Das lässt sich nicht rückgängig machen.</p>
           )}
           <div className="grid gap-3 text-sm">
             <p><span className="font-semibold">Wird gelöscht:</span> Stammdaten{weg.length ? `, ${weg.join(", ")}` : ""}.</p>
             {bleibt.length ? <p><span className="font-semibold">Bleibt, nur ohne Verknüpfung zum Kunden:</span> {bleibt.join(", ")}.</p> : null}
           </div>
           {zustand.status === "fehler" && zustand.meldung ? <p role="status" className="text-sm font-semibold text-rot">{zustand.meldung}</p> : null}
-          <div className="flex flex-wrap justify-end gap-3 pt-2">
+          <div className="knopfreihe pt-2">
             <button type="button" onClick={() => dialog.current?.close()} className="knopf knopf-rahmen">Abbrechen</button>
             <Loeschknopf aus={folgen.hindernisse.length > 0} />
           </div>

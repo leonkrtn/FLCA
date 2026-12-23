@@ -1,8 +1,10 @@
+import { KontoKarte, KontoLeer } from "@/components/site/konto-ui";
+import { Gruppe, Zeile } from "@/components/mobil/teile";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PraemieEinloesen } from "@/components/site/konto-aktionen";
-import { Stufen } from "@/components/site/stufen";
+import { Fortschritt, Stufen } from "@/components/site/stufen";
 import { einstellungen } from "@/lib/einstellungen";
 import { datum } from "@/lib/format";
 import { kontoPflicht } from "@/lib/konto/sitzung";
@@ -25,90 +27,71 @@ export default async function KontoPraemien() {
   if (!e.treue.aktiv || !stand) notFound();
   const offen = einloesungen.filter((x) => x.status === "offen");
 
+  const fertig = einloesungen.filter((x) => x.status !== "offen").slice(0, 5);
+
   return (
-    <div className="grid gap-10">
-      <section className="grid gap-4 rounded-lg bg-flaeche p-5 md:grid-cols-[auto_minmax(0,1fr)] md:items-end md:gap-10 md:p-6">
-        <div>
-          <p className="text-sm text-grau">Ihre Punkte</p>
-          <p className="zahlen schmal text-7xl leading-none">{zahl(stand.punkte.stand)}</p>
-        </div>
-        <p className="max-w-md text-sm text-grau md:justify-self-end md:text-right">
+    <div className="grid gap-6">
+      <Gruppe titel="Ihre Punkte">
+        <KontoKarte>
+          <p className="flex items-end justify-between gap-3">
+            <span className="zahlen schmal text-5xl">{zahl(stand.punkte.stand)}</span>
+            <span className="truncate font-semibold">{stand.stufe?.name ?? "Neukunde"}</span>
+          </p>
+          <Fortschritt stand={stand} />
+        </KontoKarte>
+        <p className="mt-2 px-1 text-sm text-grau">
           Für jeden bezahlten Euro gibt es {e.treue.punkteJeEuro === 1 ? "einen Punkt" : `${zahl(e.treue.punkteJeEuro)} Punkte`}. Punkte gelten {e.treue.verfallJahre} Jahre.
           {stand.punkte.baldVerfallend ? ` ${zahl(stand.punkte.baldVerfallend)} davon verfallen am ${stand.punkte.baldAm ? datum(stand.punkte.baldAm) : "bald"}.` : ""}{" "}
           <Link href="/teilnahmebedingungen" className="underline">
             Teilnahmebedingungen
           </Link>
         </p>
-      </section>
+      </Gruppe>
 
       {offen.length ? (
-        <section>
-          <h2 className="schmal mb-4 text-3xl">Eingelöst, noch nicht abgeholt</h2>
-          <ul className="grid gap-2 md:grid-cols-2">
+        <Gruppe titel="Eingelöst, noch nicht abgeholt" anzahl={offen.length}>
+          <ul className="liste">
             {offen.map((x) => (
-              <li key={x.id} className="rounded-lg bg-tinte px-5 py-4 text-boden">
-                <p className="font-semibold">{x.name}</p>
-                <p className="mt-1">
-                  Code <span className="zahlen text-2xl font-semibold tracking-[0.15em]">{x.code}</span>
-                </p>
-                <p className="mt-1 text-sm opacity-70">Nennen Sie den Code bei der Terminanfrage oder bei der Abgabe des Autos.</p>
-              </li>
+              <Zeile key={x.id} titel={x.name} unter="Code bei der Abgabe nennen" rechts={<span className="zahlen text-lg font-semibold tracking-[0.12em]">{x.code}</span>} />
             ))}
           </ul>
-        </section>
+        </Gruppe>
       ) : null}
 
-      <section>
-        <h2 className="schmal mb-4 text-3xl">Prämien</h2>
+      <Gruppe titel="Prämien">
         {praemien.length ? (
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="gleich-hoch gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {praemien.map((p) => (
-              <li key={p.id} className="grid content-between gap-4 rounded-lg bg-flaeche p-5">
-                <div>
-                  <h3 className="text-lg font-semibold">{p.name}</h3>
-                  {p.beschreibung ? <p className="mt-1 text-sm text-tinte/80">{p.beschreibung}</p> : null}
-                </div>
-                <div className="grid gap-3">
-                  <span className="zahlen schmal text-right text-4xl">{zahl(p.punkte)} P.</span>
-                  <PraemieEinloesen praemieId={p.id} name={p.name} punkte={p.punkte} stand={stand.punkte.stand} />
-                </div>
+              <li key={p.id}>
+                <KontoKarte className="flex h-full flex-col">
+                  <p className="flex items-baseline justify-between gap-3">
+                    <span className="min-w-0 font-semibold">{p.name}</span>
+                    <span className="zahlen shrink-0 font-semibold">{zahl(p.punkte)} P.</span>
+                  </p>
+                  {p.beschreibung ? <p className="mt-1 text-sm text-grau">{p.beschreibung}</p> : null}
+                  <div className="mt-auto pt-3">
+                    <PraemieEinloesen praemieId={p.id} name={p.name} punkte={p.punkte} stand={stand.punkte.stand} />
+                  </div>
+                </KontoKarte>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-grau">Die Prämien stehen bald hier.</p>
+          <KontoLeer>Die Prämien stehen bald hier.</KontoLeer>
         )}
-      </section>
+      </Gruppe>
 
       <Stufen stand={stand} anzahlungAktiv={e.anzahlung.aktiv} />
 
-      {verlauf.length || einloesungen.length ? (
-        <section>
-          <h2 className="schmal mb-4 text-3xl">Verlauf</h2>
-          <ul className="grid gap-1">
+      {verlauf.length || fertig.length ? (
+        <Gruppe titel="Verlauf">
+          <ul className="liste">
             {verlauf.map((v, i) => (
-              <li key={i} className="flex items-baseline justify-between gap-4 rounded-md px-3 py-2 odd:bg-flaeche">
-                <span className="min-w-0">
-                  <span className="block">{v.text}</span>
-                  <span className="block text-sm text-grau">{datum(v.erstellt_am)}</span>
-                </span>
-                <span className={`zahlen font-semibold ${v.punkte < 0 ? "text-grau" : ""}`}>
-                  {v.punkte > 0 ? "+" : ""}
-                  {zahl(v.punkte)}
-                </span>
-              </li>
+              <Zeile key={i} titel={v.text} unter={datum(v.erstellt_am)} rechts={<span className={`zahlen font-semibold ${v.punkte < 0 ? "text-grau" : ""}`}>{`${v.punkte > 0 ? "+" : ""}${zahl(v.punkte)}`}</span>} />
             ))}
           </ul>
-          {einloesungen.some((x) => x.status !== "offen") ? (
-            <p className="mt-3 text-sm text-grau">
-              {einloesungen
-                .filter((x) => x.status !== "offen")
-                .slice(0, 5)
-                .map((x) => `${x.name}: ${STATUS[x.status]}`)
-                .join(" · ")}
-            </p>
-          ) : null}
-        </section>
+          {fertig.length ? <p className="mt-2 px-1 text-sm text-grau">{fertig.map((x) => `${x.name}: ${STATUS[x.status]}`).join(" · ")}</p> : null}
+        </Gruppe>
       ) : null}
     </div>
   );

@@ -55,6 +55,13 @@ export function kalenderwoche(datum: string): number {
   return Math.ceil(((d.getTime() - jahresbeginn) / 86400000 + 1) / 7);
 }
 
+/** „KW 52, 21. bis 27.12.“ – kurz genug für den Kopf am Handy */
+export function wocheText(montag: string): string {
+  const s = plusTage(montag, 6);
+  const [m1, t1, m2, t2] = [montag.slice(5, 7), montag.slice(8), s.slice(5, 7), s.slice(8)];
+  return `KW ${kalenderwoche(montag)}, ${Number(t1)}.${m1 === m2 ? "" : `${Number(m1)}.`} bis ${Number(t2)}.${Number(m2)}.`;
+}
+
 export const istGeradeWoche = (datum: string) => kalenderwoche(datum) % 2 === 0;
 
 function sortiert(f: Fenster[]): Fenster[] {

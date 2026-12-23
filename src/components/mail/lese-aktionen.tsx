@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { IconFeld, IconKnopf as Knopf, IconLink, unsichtbaresFeld as auswahlFeld } from "@/components/icon-knopf";
-import { Antworten, Archiv, Drucker, Etikett, Fahne, Glocke, Nadel, Papierkorb, Person, Posteingang, Ungelesen, Weiterleiten, Wiederherstellen } from "@/components/icons";
+import { Antworten, Archiv, Drucker, Etikett, Fahne, Glocke, Mehr, Nadel, Papierkorb, Person, Posteingang, Ungelesen, Weiterleiten, Wiederherstellen } from "@/components/icons";
 import { mailOrdnen } from "@/lib/aktionen/mail";
 import type { Aktion, Ansicht } from "@/lib/mail/postfach";
 import type { Kategorie, PersonKurz } from "./liste";
@@ -13,7 +13,8 @@ import { useSchreiben } from "./schreiben";
  * Leiste über einer geöffneten Mail: Antworten, Weiterleiten, Drucken, Kennzeichnen, Anheften, Kategorie,
  * Zuweisen, Erinnern, Archivieren, Löschen, Ungelesen. Was die Mail aus dem Ordner nimmt (Archivieren, Löschen),
  * führt zurück zur Liste. Nur Icons, damit die Leiste in einer Zeile bleibt; was ein Icon tut, sagt der Hinweis
- * beim Darüberfahren (und für Screenreader das aria-label).
+ * beim Darüberfahren (und für Screenreader das aria-label). Am Handy stehen nur die häufigen da, in gleich breiten
+ * Spalten; „•••“ blendet die übrigen als zweite Reihe ein.
  */
 export function LeseAktionen({
   ziel,
@@ -43,6 +44,7 @@ export function LeseAktionen({
   const [laeuft, starten] = useTransition();
   const [meldung, setMeldung] = useState("");
   const [erinnernOffen, setErinnernOffen] = useState(false);
+  const [alle, setAlle] = useState(false);
 
   function tun(a: Aktion, danachZurueck = false) {
     setMeldung("");
@@ -73,7 +75,7 @@ export function LeseAktionen({
   };
 
   return (
-    <div className={`relative flex flex-wrap items-center gap-0.5 ${laeuft ? "opacity-70" : ""}`}>
+    <div className={`relative grid grid-cols-7 items-center justify-items-center gap-y-1 md:flex md:flex-wrap md:gap-0.5 ${laeuft ? "opacity-70" : ""}`}>
       <Knopf text="Antworten" lage={{ ausrichtung: "links" }} className="bg-tinte text-flaeche hover:bg-tinte/90" onClick={() => oeffnen("antwort", antwortAuf)}>
         <Antworten />
       </Knopf>
@@ -114,6 +116,13 @@ export function LeseAktionen({
       >
         <Fahne an={stand.gekennzeichnet} />
       </Knopf>
+      <Knopf text="Als ungelesen markieren" lage={{ ausrichtung: "rechts" }} onClick={() => tun({ art: "ungelesen" }, true)}>
+        <Ungelesen />
+      </Knopf>
+      <Knopf text="Weitere Aktionen" lage={{ ausrichtung: "rechts" }} className="md:hidden" aria-expanded={alle} onClick={() => setAlle(!alle)}>
+        <Mehr />
+      </Knopf>
+      <div className={alle ? "contents" : "hidden md:contents"}>
       <Knopf text={stand.angeheftet ? "Lösen" : "Anheften"} onClick={() => tun({ art: stand.angeheftet ? "loesen" : "anheften" })}>
         <Nadel an={stand.angeheftet} />
       </Knopf>
@@ -152,14 +161,12 @@ export function LeseAktionen({
       <Knopf text="Später erinnern" onClick={() => setErinnernOffen(!erinnernOffen)} aria-expanded={erinnernOffen}>
         <Glocke />
       </Knopf>
-      <Knopf text="Als ungelesen markieren" onClick={() => tun({ art: "ungelesen" }, true)}>
-        <Ungelesen />
-      </Knopf>
       <IconLink text="Drucken" href={druckHref} target="_blank" rel="noopener">
         <Drucker />
       </IconLink>
+      </div>
       {erinnernOffen ? (
-        <div className="absolute left-0 top-full z-20 mt-1 grid w-64 gap-1 rounded-md bg-flaeche p-2 text-sm shadow-xl ring-1 ring-black/10">
+        <div className="absolute left-0 top-full z-20 mt-1 grid w-64 gap-1 rounded bg-flaeche p-2 text-sm shadow-xl ring-1 ring-black/10">
           <button type="button" className="rounded-sm px-2 py-2 text-left hover:bg-boden" onClick={() => erinnern(new Date(Date.now() + 3 * 3600_000))}>In 3 Stunden</button>
           <button type="button" className="rounded-sm px-2 py-2 text-left hover:bg-boden" onClick={() => erinnern(morgen8())}>Morgen, 8 Uhr</button>
           <button type="button" className="rounded-sm px-2 py-2 text-left hover:bg-boden" onClick={() => erinnern(montag8())}>Nächste Woche, Montag 8 Uhr</button>
@@ -169,7 +176,7 @@ export function LeseAktionen({
           </label>
         </div>
       ) : null}
-      {meldung ? <p role="alert" className="w-full text-sm font-semibold text-rot">{meldung}</p> : null}
+      {meldung ? <p role="alert" className="col-span-full w-full text-sm font-semibold text-rot">{meldung}</p> : null}
     </div>
   );
 }

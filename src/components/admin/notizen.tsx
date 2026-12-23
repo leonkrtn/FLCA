@@ -53,7 +53,7 @@ export function NotizFormular({
             {bezug.kunde ? <p>Kunde {bezug.kunde.name}</p> : null}
             {bezug.termin ? <p>Termin {bezug.termin.text}</p> : null}
             <label className="flex items-center gap-2 text-sm text-grau">
-              <input type="checkbox" name="loesen" className="size-4 shrink-0 accent-tinte" /> Verknüpfung lösen
+              <input type="checkbox" name="loesen" className="size-5 shrink-0" /> Verknüpfung lösen
             </label>
           </div>
           {bezug.kunde ? <input type="hidden" name="kunde_id" value={bezug.kunde.id} /> : null}
@@ -81,7 +81,7 @@ export function NotizFormular({
         </p>
       </fieldset>
       <div className={kompakt ? "" : "sm:col-span-2"}>
-        <Senden vorab="Gespeichert" className={kompakt ? "w-full" : ""}>
+        <Senden art={notiz ? "dunkel" : "rot"} vorab="Gespeichert" className={kompakt ? "w-full" : ""}>
           {notiz ? "Speichern" : "Notiz anlegen"}
         </Senden>
       </div>
@@ -105,11 +105,11 @@ export function ErinnerungsMarke({ n, jetzt }: { n: Notiz; jetzt: number }) {
 /** Eine Zeile in Notizlisten (Verwaltung, App, Kunde, Termin). */
 export function NotizZeile({ n, href, jetzt }: { n: Notiz; href: string; jetzt: number }) {
   return (
-    <Link href={href} className="flex items-start justify-between gap-3 py-3 hover:bg-papier active:bg-papier">
+    <Link href={href} className="flex min-h-[4.5rem] items-center justify-between gap-3 px-4 py-2 hover:bg-papier active:bg-papier">
       <span className="min-w-0">
         <span className="block truncate font-semibold">{n.titel || n.text.split("\n")[0] || "Notiz"}</span>
-        {n.titel && n.text ? <span className="line-clamp-2 block text-sm text-grau">{n.text}</span> : null}
-        <span className="block text-xs text-grau">
+        {n.titel && n.text ? <span className="block truncate text-sm text-grau">{n.text}</span> : null}
+        <span className="block truncate text-sm text-grau">
           {[n.sichtbar === "buero" ? "Büro" : "nur ich", n.kunde?.name, n.termin ? `Termin Nr. ${n.termin.nummer}` : null, n.empfaenger?.name ? `an ${n.empfaenger.name}` : null]
             .filter(Boolean)
             .join(" · ")}
@@ -156,18 +156,15 @@ export async function NotizenAbschnitt({ b, kundeId, terminId }: { b: Benutzer; 
   const neu = `/admin/notizen/neu?${kundeId ? `kunde=${kundeId}` : `termin=${terminId}`}`;
   const jetzt = jetztMs();
   return (
-    <Abschnitt titel="Notizen" aktion={<Link href={neu} className="text-sm underline">Notiz anlegen</Link>}>
-      {liste.length ? (
-        <ul className="divide-y divide-linie">
-          {liste.map((n) => (
-            <li key={n.id}>
-              <NotizZeile n={n} href={`/admin/notizen/${n.id}`} jetzt={jetzt} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-sm text-grau">Keine offenen Notizen.</p>
-      )}
+    <Abschnitt titel="Notizen" flach aktion={<Link href={neu} className="hover:underline">Notiz anlegen</Link>}>
+      <ul className="liste">
+        {liste.map((n) => (
+          <li key={n.id}>
+            <NotizZeile n={n} href={`/admin/notizen/${n.id}`} jetzt={jetzt} />
+          </li>
+        ))}
+        {liste.length ? null : <li className="flex min-h-14 items-center px-4 text-grau">Keine offenen Notizen.</li>}
+      </ul>
     </Abschnitt>
   );
 }

@@ -27,7 +27,8 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-export const viewport: Viewport = { themeColor: "#ecebe7", viewportFit: "cover" };
+// Schwarz wie der Kopf, damit die Statusleiste nahtlos anschließt
+export const viewport: Viewport = { themeColor: "#191817", viewportFit: "cover" };
 
 const AUS_MEHR = [
   "ablaufplaene", "angebote", "auftraege", "eingangsrechnungen", "einlagerung", "einstellungen", "fahrzeugdaten", "fahrzeuge", "geraete", "karriere", "kennzahlen",
@@ -51,7 +52,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     darf(b.rolle, "team") ? teamOffen() : null,
   ]);
   return (
-    <div className="handy-app min-h-dvh bg-grund pb-[calc(4.5rem+env(safe-area-inset-bottom))]" data-leiste="dunkel">
+    <div className="handy-app min-h-dvh bg-grund pb-[calc(var(--leiste-h)+env(safe-area-inset-bottom))]" data-app="werkstatt">
       <div className="mx-auto max-w-xl has-[.app-breit]:max-w-[1264px]">{children}</div>
       <VerlaufMerken />
       <PushAbgleich />
@@ -59,7 +60,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {e.nutzung.aktiv ? <NutzungErfassen /> : null}
       <NachTastatur />
       <TabLeiste
-        dunkel
         tabs={[
           // „Ohne Termin“, „Aus der Werkstatt“, Suche, Kalender und „Meine Arbeit“ öffnet man aus „Heute“, dort bleibt der Tab markiert
           { href: "/app", text: "Heute", icon: <Kalender />, auch: ["/app/ohne-termin", "/app/offen", "/app/suche", "/app/kalender", "/app/termine", "/app/ich"] },
@@ -73,8 +73,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {
             href: "/app/neu",
             text: "Neu",
-            icon: <Plus className="size-5" />,
-            hervorgehoben: true,
+            icon: <Plus className="size-6" />,
             menue: [
               { href: "/app/sprechen", text: "Sprechen" },
               { href: "/app/neu", text: "Termin" },

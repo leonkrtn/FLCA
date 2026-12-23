@@ -206,7 +206,7 @@ export function MailListe({
                     ev.stopPropagation();
                     waehlen(e.schluessel, ev.shiftKey);
                   }}
-                  className={`size-4 accent-tinte ${gewaehlt.size || mobil ? "" : "lg:opacity-0 lg:group-hover:opacity-100"}`}
+                  className={`size-5 shrink-0 ${gewaehlt.size || mobil ? "" : "lg:opacity-0 lg:group-hover:opacity-100"}`}
                 />
                 {neu ? <span aria-label="ungelesen" className="size-2 rounded-full bg-rot" /> : null}
               </div>

@@ -1,5 +1,5 @@
 import { BelegStart } from "@/components/admin/beleg-start";
-import { MobilKopf } from "@/components/mobil/teile";
+import { Inhalt, Karte, MobilKopf } from "@/components/mobil/teile";
 import { benutzerMitRecht } from "@/lib/auth";
 import { kundenSuchen } from "@/lib/kunden";
 
@@ -10,10 +10,12 @@ export default async function AppNeueRechnung() {
   const zuletzt = await kundenSuchen("", 8);
   return (
     <>
-      <MobilKopf titel="Neue Rechnung" unter="Kunde wählen, der Rest ist ausgefüllt" zurueck="/app/rechnungen" />
-      <div className="bg-weiss p-4">
-        <BelegStart art="rechnung" ort="app" zuletzt={zuletzt} />
-      </div>
+      <MobilKopf titel="Neue Rechnung" zurueck="/app/rechnungen" />
+      <Inhalt>
+        <Karte>
+          <BelegStart art="rechnung" ort="app" zuletzt={zuletzt} />
+        </Karte>
+      </Inhalt>
     </>
   );
 }

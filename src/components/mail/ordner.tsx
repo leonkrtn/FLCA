@@ -48,7 +48,7 @@ export function OrdnerLeiste({
   };
   const titel = (text: string, adresse: string) => (
     <div className="px-3 pb-1 pt-4">
-      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-grau">{text}</p>
+      <p className="text-xs font-semibold text-grau">{text}</p>
       {adresse ? <p className="truncate text-xs text-grau" title={adresse}>{adresse}</p> : null}
     </div>
   );

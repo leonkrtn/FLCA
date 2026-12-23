@@ -118,7 +118,7 @@ export function KalenderTag({
   return (
     <div className="relative">
       {meldung ? (
-        <p role="alert" className="mb-3 border-l-4 border-rot bg-weiss px-4 py-2 text-sm font-semibold text-rot">
+        <p role="alert" className="mb-3 hinweis hinweis-rot">
           {meldung}
         </p>
       ) : null}

@@ -1,7 +1,8 @@
+import { Suchfeld } from "@/components/admin/suchfeld";
 import { PRO_SEITE, seiteVon, Seitennavigation } from "@/components/admin/seitennavigation";
 import Link from "@/components/ort-link";
 import { Formular, Senden } from "@/components/admin/formular";
-import { Abschnitt, Feld, Kopf, Leer, Tabelle } from "@/components/admin/ui";
+import { Abschnitt, Feld, Hinweis, Kopf, Leer, Tabelle } from "@/components/admin/ui";
 import { kundeSpeichern } from "@/lib/aktionen/kunden";
 import { benutzerMitRecht } from "@/lib/auth";
 import { datum } from "@/lib/format";
@@ -21,24 +22,22 @@ export default async function KundenListe({ searchParams }: { searchParams: Prom
   return (
     <>
       <Kopf titel="Kunden">
-        <Link href="/admin/kunden?neu=1" className="knopf knopf-dunkel">Kunde anlegen</Link>
+        <Link href="/admin/kunden?neu=1" className="knopf knopf-rot">Kunde anlegen</Link>
       </Kopf>
-      {geloescht ? <p role="status" className="mb-4 text-sm font-semibold text-ok">Kunde gelöscht.</p> : null}
+      {geloescht ? <Hinweis ton="ok" className="mb-4">Kunde gelöscht.</Hinweis> : null}
       {neu ? (
         <Abschnitt titel="Neuer Kunde">
-          <Formular aktion={kundeSpeichern.bind(null, null)} className="grid gap-4 sm:grid-cols-3">
+          <Formular aktion={kundeSpeichern.bind(null, null)} className="hauptsache grid gap-4 sm:grid-cols-3">
             <Feld label="Name" name="name" wert={vorName?.slice(0, 120)} required />
             <Feld label="Telefon" name="telefon" typ="tel" />
             <Feld label="E-Mail" name="email" typ="email" wert={vorEmail?.slice(0, 200)} />
-            <div className="sm:col-span-3"><Senden vorab="Angelegt">Anlegen</Senden></div>
+            <div className="sm:col-span-3"><Senden art="rot" vorab="Angelegt">Anlegen</Senden></div>
           </Formular>
         </Abschnitt>
       ) : null}
-      <form className="mb-4 max-w-sm">
-        <input name="q" defaultValue={q} placeholder="Name, Telefon, E-Mail oder Kennzeichen" className="feld" aria-label="Suche" />
-      </form>
+      <Suchfeld wert={q} text="Name, Telefon, E-Mail oder Kennzeichen" className="mb-4" />
       {kunden.length ? (
-        <div className="bg-weiss p-4 md:p-6">
+        <div className="kasten karte bg-weiss p-4 md:p-5">
           <Tabelle liste kopf={["Name", "Fahrzeuge", "Telefon", "Ort", { text: "Seit", vor: "seit" }, { text: "Nr.", zahl: true, vor: "Nr." }]}>
             {kunden.map((k) => (
               <tr key={k.id} className="hover:bg-papier">
@@ -49,7 +48,7 @@ export default async function KundenListe({ searchParams }: { searchParams: Prom
                 <td className="zahlen">{k.fahrzeuge.map((f) => f.kennzeichen).join(", ")}</td>
                 <td>{k.telefon}</td>
                 <td>{k.ort}</td>
-                <td className="zahlen whitespace-nowrap">{datum(k.erstellt_am)}</td>
+                <td className="zahlen whitespace-nowrap app:hidden">{datum(k.erstellt_am)}</td>
                 <td className="zahl">{k.nummer}</td>
               </tr>
             ))}

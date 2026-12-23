@@ -21,7 +21,6 @@ export async function zusatzSeite(terminId: string, zusatzId: string, ort: Ort) 
   const [fotos, daten] = await Promise.all([zusatzFotos(t.id), editorDaten(fahrzeug)]);
   return {
     t,
-    unter: [t.auftrag_nummer, t.kunde?.name, t.fahrzeug?.kennzeichen].filter(Boolean).join(" · "),
     editor: (
       <BelegEditor art="zusatz" id={z.id} kompakt={ort === "app"} daten={daten} zuletzt={[]} start={{ kunde_id: t.kunde?.id ?? null, empfaenger: {}, fahrzeug, positionen: z.positionen, hinweis: "" }}>
         <section className="grid gap-4">
@@ -32,10 +31,10 @@ export async function zusatzSeite(terminId: string, zusatzId: string, ort: Ort) 
               <legend className="label">Fotos für den Kunden</legend>
               <div className="flex flex-wrap gap-2">
                 {fotos.map((f, i) => (
-                  <label key={f.id} className="relative block size-24 cursor-pointer overflow-hidden rounded-md bg-boden has-checked:outline-3 has-checked:outline-tinte has-focus-visible:outline-3">
+                  <label key={f.id} className="relative block size-24 cursor-pointer overflow-hidden rounded bg-boden has-checked:outline-3 has-checked:outline-rot has-focus-visible:outline-3">
                     {/* eslint-disable-next-line @next/next/no-img-element -- signierter Link aus dem privaten Speicher */}
                     <img src={f.url} alt={`Foto ${i + 1}`} className="size-full object-cover" />
-                    <input type="checkbox" name="foto" value={f.id} defaultChecked={f.zusatz_id === z.id} className="absolute left-1.5 top-1.5 size-5 accent-tinte" />
+                    <input type="checkbox" name="foto" value={f.id} defaultChecked={f.zusatz_id === z.id} className="absolute left-1.5 top-1.5 size-5 shrink-0" />
                   </label>
                 ))}
               </div>

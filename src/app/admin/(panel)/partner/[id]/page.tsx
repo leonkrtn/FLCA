@@ -10,7 +10,7 @@ import { kontaktLoeschen, kontaktSpeichern, partnerLoeschen, partnerSpeichern } 
 import { benutzerMitRecht } from "@/lib/auth";
 import { datum, datumZeit, euro, telHref } from "@/lib/format";
 import { type Eingangsrechnung, erNummer, type Geraet, type Kontakt, type Partner, type Vertrag } from "@/lib/geraete/daten";
-import { erStand, PARTNER_ROLLEN, type PartnerRolle, VERTRAGS_TYPEN, vertragStand } from "@/lib/geraete/regeln";
+import { erStand, VERTRAGS_TYPEN, vertragStand } from "@/lib/geraete/regeln";
 import { mailsZuPartner } from "@/lib/mail/kunde";
 import { zugang } from "@/lib/mail/postfach";
 import { darf } from "@/lib/rollen";
@@ -47,23 +47,19 @@ export default async function PartnerSeite({ params }: { params: Promise<{ id: s
     <>
       <Kopf
         titel={partner.name}
-        zurueck={{ href: "/admin/partner", text: "Partner" }}
-        unter={
-          <span className="flex flex-wrap items-center gap-2">
-            <span className="zahlen">Nr. {partner.nummer}</span>
-            {partner.rollen.map((r) => (
-              <Marke key={r}>{PARTNER_ROLLEN[r as PartnerRolle]}</Marke>
-            ))}
-            {!partner.aktiv ? <Marke ton="hell">nicht mehr aktiv</Marke> : null}
-          </span>
+        zurueck={{ href: "/admin/partner", text: "Partner" }} marke={!partner.aktiv ? <Marke ton="hell">nicht mehr aktiv</Marke> : undefined}
+        mehr={
+          <Formular aktion={partnerLoeschen.bind(null, id)} bestaetigen={`„${partner.name}“ löschen? Geräte und Verträge verlieren die Zuordnung. Mit Eingangsrechnungen geht nur „nicht mehr aktiv“ unter Stammdaten.`}>
+            <Senden art="gefahr">Partner löschen</Senden>
+          </Formular>
         }
       >
         {partner.hotline ? (
-          <a href={telHref(partner.hotline)} className="knopf knopf-dunkel">
+          <a href={telHref(partner.hotline)} className="knopf knopf-rot">
             Hotline anrufen
           </a>
         ) : partner.telefon ? (
-          <a href={telHref(partner.telefon)} className="knopf knopf-dunkel">
+          <a href={telHref(partner.telefon)} className="knopf knopf-rot">
             Anrufen
           </a>
         ) : null}
@@ -73,7 +69,7 @@ export default async function PartnerSeite({ params }: { params: Promise<{ id: s
           </a>
         ) : null}
       </Kopf>
-      <div className="grid gap-x-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="spalten">
         <div className="min-w-0">
           <Abschnitt titel="Geräte">
             {geraete.length || aufgaben.length || vertraege.length ? (
@@ -136,7 +132,7 @@ export default async function PartnerSeite({ params }: { params: Promise<{ id: s
             <Abschnitt
               titel="Eingangsrechnungen"
               aktion={
-                <Link href={`/admin/eingangsrechnungen/neu?partner=${id}`} className="knopf knopf-rahmen knopf-klein">
+                <Link href={`/admin/eingangsrechnungen/neu?partner=${id}`} className="hover:underline">
                   Rechnung erfassen
                 </Link>
               }
@@ -192,7 +188,7 @@ export default async function PartnerSeite({ params }: { params: Promise<{ id: s
               <Leer>{partner.email || partner.mail_domain || kontakte.some((x) => x.email) ? "Keine Mails mit diesem Partner im Postfach." : "Ohne E-Mail-Adresse oder Domain findet das Postfach keine Mails."}</Leer>
             )}
           </Abschnitt>
-          <Abschnitt titel="Stammdaten">
+          <Abschnitt titel="Stammdaten" aktion={<span className="zahlen">Nr. {partner.nummer}</span>}>
             <Formular aktion={partnerSpeichern.bind(null, id)} className="grid gap-4 sm:grid-cols-2">
               <PartnerFelder p={partner} />
               <div className="sm:col-span-2">
@@ -207,9 +203,9 @@ export default async function PartnerSeite({ params }: { params: Promise<{ id: s
         <div>
           <Abschnitt titel="Ansprechpartner">
             {kontakte.length ? (
-              <ul className="grid gap-3">
+              <ul className="grid gap-4 divide-y divide-linie">
                 {kontakte.map((x) => (
-                  <li key={x.id} className="rounded-lg border border-linie p-3">
+                  <li key={x.id} className="pt-4 first:pt-0">
                     <p className="font-semibold">{x.name || "–"}</p>
                     {x.funktion ? <p className="text-sm text-grau">{x.funktion}</p> : null}
                     <p className="mt-1 flex flex-wrap gap-x-4 text-sm">
@@ -248,7 +244,7 @@ export default async function PartnerSeite({ params }: { params: Promise<{ id: s
               <Leer>Noch kein Ansprechpartner.</Leer>
             )}
             <details className="mt-4 border-t border-linie pt-4">
-              <summary className="knopf knopf-rahmen knopf-klein w-fit cursor-pointer list-none [&::-webkit-details-marker]:hidden">Ansprechpartner hinzufügen</summary>
+              <summary className="font-semibold">Ansprechpartner hinzufügen</summary>
               <Formular aktion={kontaktSpeichern.bind(null, id, null)} zuruecksetzen className="mt-3 grid gap-2">
                 <Feld label="Name" name="name" />
                 <Feld label="Funktion" name="funktion" placeholder="z. B. Außendienst, Techniker" />
@@ -284,14 +280,6 @@ export default async function PartnerSeite({ params }: { params: Promise<{ id: s
               <Feld label="Name (freiwillig)" name="name" />
               <Senden art="rahmen" klein vorab="Hinzugefügt">
                 Hinzufügen
-              </Senden>
-            </Formular>
-          </Abschnitt>
-          <Abschnitt titel="Löschen">
-            <p className="mb-3 text-sm text-grau">Mit Eingangsrechnungen nur „nicht mehr aktiv“ (unter Stammdaten).</p>
-            <Formular aktion={partnerLoeschen.bind(null, id)} bestaetigen={`„${partner.name}“ löschen? Geräte und Verträge verlieren die Zuordnung.`}>
-              <Senden art="rahmen" klein>
-                Partner löschen
               </Senden>
             </Formular>
           </Abschnitt>

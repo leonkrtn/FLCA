@@ -1,38 +1,109 @@
 import { AuswahlFeld } from "@/components/auswahl-feld";
+import { Rechts } from "@/components/icons";
 import Link from "@/components/ort-link";
 import { ReiterWahl } from "./reiter-wahl";
 
 export { Kopf } from "./kopf";
 
 /**
- * Kasten mit Überschrift. Die Kopfzeile ist immer gleich hoch, auch mit einem kleinen Knopf rechts.
- * Passt ein Hinweis rechts nicht mehr daneben (Handy), rutscht er in eine zweite Zeile statt über den Rand.
+ * Kasten mit Überschrift: Die Überschrift steht auf dem Grund, der Inhalt darunter in einer weißen Karte. Die Kopfzeile
+ * ist immer gleich hoch, auch mit einem kleinen Knopf rechts, damit Kästen nebeneinander auf einer Linie beginnen.
+ * `flach`: Der Inhalt ist selbst schon eine Karte oder Liste (`.liste`) und bekommt keine zweite darum.
  */
-export function Abschnitt({ titel, children, aktion, className = "", id }: { titel?: string; children: React.ReactNode; aktion?: React.ReactNode; className?: string; id?: string }) {
+export function Abschnitt({ titel, anzahl, children, aktion, className = "", id, flach = false }: { titel?: string; anzahl?: number; children: React.ReactNode; aktion?: React.ReactNode; className?: string; id?: string; flach?: boolean }) {
   return (
-    <section id={id} className={`mb-8 bg-weiss p-4 md:p-6 ${className}`}>
+    <section id={id} className={`mb-6 min-w-0 scroll-mt-24 ${className}`}>
       {titel || aktion ? (
-        <div className="mb-4 flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          {titel ? <h2 className="min-w-0 truncate text-lg font-semibold">{titel}</h2> : <span />}
-          {aktion ? <div className="flex min-w-0 items-center gap-2">{aktion}</div> : null}
+        <div className="mb-2 flex h-9 items-center justify-between gap-4 px-1">
+          {titel ? (
+            <h2 className="max-w-[75%] shrink-0 truncate text-[1.0625rem] font-semibold">
+              {titel}
+              {anzahl ? <span className="zahlen ml-1.5 font-normal text-grau">{anzahl}</span> : null}
+            </h2>
+          ) : (
+            <span className="flex-1" />
+          )}
+          {aktion ? <div className="flex min-w-0 items-center gap-2 text-sm text-grau [&>*]:truncate">{aktion}</div> : null}
         </div>
       ) : null}
-      {children}
+      {flach ? children : <div className="kasten karte bg-weiss p-4 md:p-5">{children}</div>}
     </section>
   );
 }
 
+/** Weiße Karte ohne Überschrift, etwa um die Tabelle einer Listenseite; dieselbe wie in <Abschnitt>. */
+export function Kasten({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return <div className={`kasten karte bg-weiss p-4 md:p-5 ${className}`}>{children}</div>;
+}
+
 const TONE = {
   neutral: "bg-boden text-tinte",
-  dunkel: "bg-tinte text-weiss",
-  warnung: "bg-kreide text-tinte",
-  ok: "bg-ok text-weiss",
-  rot: "bg-rot text-weiss",
-  hell: "border border-linie text-grau",
+  dunkel: "bg-tinte text-boden",
+  warnung: "bg-kreide text-kreide-schrift",
+  ok: "bg-ok-hell text-ok-schrift",
+  rot: "bg-rot-hell text-rot-schrift",
+  hell: "bg-boden text-grau",
 } as const;
 
+/** Stand eines Eintrags, überall dieselbe Form: runde Fläche, immer gleich hoch. */
 export function Marke({ children, ton = "neutral" }: { children: React.ReactNode; ton?: keyof typeof TONE }) {
-  return <span className={`inline-flex items-center whitespace-nowrap rounded-sm px-2 py-0.5 text-xs font-semibold ${TONE[ton]}`}>{children}</span>;
+  return <span className={`inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-full px-2.5 text-xs font-semibold ${TONE[ton]}`}>{children}</span>;
+}
+
+/** Zähler im Menü, an Reitern und Bereichen */
+export function Zaehler({ anzahl, rot = false }: { anzahl?: number; rot?: boolean }) {
+  return anzahl ? <span className={`zahlen inline-grid h-5 min-w-5 shrink-0 place-items-center rounded-full px-1.5 text-xs font-semibold ${rot ? "bg-rot text-hell" : "bg-boden text-tinte"}`}>{anzahl > 99 ? "99+" : anzahl}</span> : null;
+}
+
+/** Person in einer Liste: Anfangsbuchstabe im Kreis, jede Person immer in derselben Farbe (aus dem Namen). */
+const PERSON_FARBEN = ["bg-[#dbe5f0] text-[#1d3a57]", "bg-[#dfeadb] text-[#27482a]", "bg-[#f3e3d3] text-[#643a13]", "bg-[#e6e0ee] text-[#3f2d5c]"];
+export function Kuerzel({ name }: { name: string }) {
+  const n = [...name].reduce((s, z) => s + z.charCodeAt(0), 0);
+  return (
+    <span aria-hidden className={`grid size-10 shrink-0 place-items-center rounded-full font-semibold ${PERSON_FARBEN[n % PERSON_FARBEN.length]}`}>
+      {(name.trim()[0] ?? "?").toUpperCase()}
+    </span>
+  );
+}
+
+/** Zahl vorn in einer Zeile („3 Terminanfragen“): rund, rot wenn es drängt. */
+export function Menge({ anzahl, rot = false }: { anzahl: number; rot?: boolean }) {
+  return <span className={`zahlen inline-grid h-7 min-w-7 shrink-0 place-items-center rounded-full px-2 text-sm font-semibold ${rot ? "bg-rot text-hell" : "bg-boden text-tinte"}`}>{anzahl > 99 ? "99+" : anzahl}</span>;
+}
+
+export type Kachel = { titel: string; wert: React.ReactNode; unter?: React.ReactNode; href?: string; rot?: boolean };
+
+/** Die wichtigsten Zahlen einer Seite, alle Kacheln gleich breit und gleich hoch. */
+export function Kacheln({ eintraege, className = "" }: { eintraege: Kachel[]; className?: string }) {
+  if (!eintraege.length) return null;
+  return (
+    <dl className={`kacheln ${className}`}>
+      {eintraege.map((k) => (
+        <div key={k.titel} className="karte relative min-w-0 bg-weiss px-4 py-3">
+          <dt className="truncate text-sm text-grau">{k.href ? <Link href={k.href} className="after:absolute after:inset-0">{k.titel}</Link> : k.titel}</dt>
+          <dd className={`zahlen truncate text-lg font-semibold leading-8 xl:text-xl xl:leading-9 ${k.rot ? "text-rot" : ""}`}>{k.wert}</dd>
+          {k.unter ? <dd className="zahlen truncate text-sm text-grau">{k.unter}</dd> : null}
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+const HINWEIS_TON = { warnung: "", rot: "hinweis-rot", ok: "hinweis-ok", neutral: "hinweis-ruhig" } as const;
+
+/** Hinweis über dem Inhalt (Erinnerung fällig, Migration fehlt), überall gleich. Mit `href` führt die ganze Fläche dorthin. */
+export function Hinweis({ children, ton = "warnung", href, className = "" }: { children: React.ReactNode; ton?: keyof typeof HINWEIS_TON; href?: string; className?: string }) {
+  const k = `hinweis flex min-h-12 items-center justify-between gap-3 ${HINWEIS_TON[ton]} ${className}`;
+  return href ? (
+    <Link href={href} className={`${k} font-semibold`}>
+      <span className="min-w-0">{children}</span>
+      <Rechts className="size-5 shrink-0" />
+    </Link>
+  ) : (
+    <div className={k} role="status">
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  );
 }
 
 export function Leer({ children }: { children: React.ReactNode }) {
@@ -42,13 +113,16 @@ export function Leer({ children }: { children: React.ReactNode }) {
 /** So viele Reiter passen am Handy nebeneinander; mehr stehen dort als Auswahlfeld da, statt seitlich zu schieben. */
 const REITER_AM_HANDY = 3;
 
-/** Reiter als Links, Zustand steht in der URL (Zurück-Taste und Deep-Links funktionieren). */
-export function Reiter({ eintraege, aktiv }: { eintraege: { href: string; text: string; anzahl?: number }[]; aktiv: string }) {
+/**
+ * Reiter als Links, Zustand steht in der URL (Zurück-Taste und Deep-Links funktionieren). Alle in einer weißen Leiste,
+ * der aktive schwarz. `rechts`: Suche oder Filter in derselben Zeile, am Handy darunter.
+ */
+export function Reiter({ eintraege, aktiv, rechts }: { eintraege: { href: string; text: string; anzahl?: number }[]; aktiv: string; rechts?: React.ReactNode }) {
   const viele = eintraege.length > REITER_AM_HANDY;
   return (
-    <>
-      {viele ? <ReiterWahl eintraege={eintraege} aktiv={aktiv} label="Ansicht" className="mb-6 hidden app:max-md:block" /> : null}
-      <nav className={`-mx-4 mb-6 flex gap-1 quer-scrollen border-b border-linie px-4 md:mx-0 md:px-0 ${viele ? "app:max-md:hidden" : ""}`} aria-label="Ansicht">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-2 md:gap-4">
+      <ReiterWahl eintraege={eintraege} aktiv={aktiv} label="Ansicht" className={viele ? "md:hidden" : "hidden"} />
+      <nav className={`gap-1 rounded bg-weiss p-1 max-md:w-full ${viele ? "hidden md:flex" : "grid auto-cols-fr grid-flow-col md:flex"}`} aria-label="Ansicht">
         {eintraege.map((e) => {
           const ist = e.href === aktiv;
           return (
@@ -56,42 +130,36 @@ export function Reiter({ eintraege, aktiv }: { eintraege: { href: string; text: 
               key={e.href}
               href={e.href}
               aria-current={ist ? "page" : undefined}
-              className={`-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-semibold ${ist ? "border-tinte text-tinte" : "border-transparent text-grau hover:text-tinte"}`}
+              className={`flex h-9 min-w-0 items-center justify-center gap-2 whitespace-nowrap rounded-sm px-3 text-sm font-semibold md:px-4 ${ist ? "bg-tinte text-weiss" : "text-grau hover:text-tinte"}`}
             >
-              {e.text}
-              {e.anzahl ? <span className="zahlen rounded-full bg-tinte px-1.5 text-xs text-weiss">{e.anzahl}</span> : null}
+              <span className="truncate">{e.text}</span>
+              {e.anzahl ? <span className="zahlen font-normal opacity-70">{e.anzahl}</span> : null}
             </Link>
           );
         })}
       </nav>
-    </>
+      {rechts ? <div className="min-w-0 max-md:w-full max-md:[&_.knopf]:w-full md:ml-auto">{rechts}</div> : null}
+    </div>
   );
 }
 
+const SEITENLEISTE_ZEILE = "flex h-10 items-center justify-between gap-2 whitespace-nowrap rounded-sm px-3 text-[0.9375rem] font-semibold";
+
 /**
- * Bereiche einer Detailseite als Seitenleiste links (ab xl); schmaler als Reiter oben, die quer scrollen, am Handy in
- * der App als Auswahlfeld. Der Bereich steht in der URL wie bei <Reiter>. Klebt ohne feste Höhe (kein `h-dvh`, siehe
- * Fehlerbuch „dunkle linke Leiste“).
+ * Bereiche einer Detailseite als Seitenleiste links (ab xl); schmaler ein Auswahlfeld. Der Bereich steht in der URL wie
+ * bei <Reiter>. Klebt ohne feste Höhe (kein `h-dvh`, siehe Fehlerbuch „dunkle linke Leiste“).
  */
 export function Seitenleiste({ eintraege, aktiv, label }: { eintraege: { href: string; text: string; anzahl?: number; schluessel: string }[]; aktiv: string; label: string }) {
   return (
     <>
-      <ReiterWahl eintraege={eintraege} aktiv={eintraege.find((e) => e.schluessel === aktiv)?.href ?? ""} label={label} className="mb-6 hidden app:max-md:block" />
-      <nav
-        aria-label={label}
-        className="app:max-md:hidden -mx-4 mb-6 flex gap-1 quer-scrollen border-b border-linie px-4 md:mx-0 md:px-0 xl:sticky xl:top-[calc(var(--kopf)+1.5rem)] xl:mb-0 xl:flex-col xl:gap-0.5 xl:self-start xl:overflow-visible xl:border-b-0"
-      >
+      <ReiterWahl eintraege={eintraege} aktiv={eintraege.find((e) => e.schluessel === aktiv)?.href ?? ""} label={label} className="mb-6 xl:hidden" />
+      <nav aria-label={label} className="hidden xl:sticky xl:top-[calc(var(--kopf)+1.5rem)] xl:grid xl:gap-0.5 xl:self-start">
         {eintraege.map((e) => {
           const ist = e.schluessel === aktiv;
           return (
-            <Link
-              key={e.schluessel}
-              href={e.href}
-              aria-current={ist ? "page" : undefined}
-              className={`-mb-px flex items-center justify-between gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-semibold xl:mb-0 xl:border-b-0 xl:border-l-2 xl:py-2 ${ist ? "border-tinte text-tinte xl:bg-weiss" : "border-transparent text-grau hover:text-tinte"}`}
-            >
+            <Link key={e.schluessel} href={e.href} aria-current={ist ? "page" : undefined} className={`${SEITENLEISTE_ZEILE} ${ist ? "bg-weiss text-tinte" : "text-grau hover:text-tinte"}`}>
               {e.text}
-              {e.anzahl ? <span className="zahlen rounded-full bg-rot px-1.5 text-xs text-weiss">{e.anzahl}</span> : null}
+              <Zaehler anzahl={e.anzahl} rot />
             </Link>
           );
         })}
@@ -121,9 +189,9 @@ export function GruppenLeiste({
   return (
     <nav aria-label={label} className={`xl:sticky xl:top-[calc(var(--kopf)+1.5rem)] xl:self-start ${className}`}>
       {gruppen.map((g) => (
-        <div key={g.titel} className="mb-6 xl:mb-3">
-          <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-[0.12em] text-grau xl:mb-1 xl:px-3">{g.titel}</p>
-          <ul className="divide-y divide-linie rounded-lg bg-weiss xl:divide-y-0 xl:rounded-none xl:bg-transparent">
+        <div key={g.titel} className="mb-6 xl:mb-4">
+          <p className="mb-2 flex h-6 items-center px-1 font-semibold xl:mb-1 xl:px-3 xl:text-sm xl:font-normal xl:text-grau">{g.titel}</p>
+          <ul className="liste xl:block xl:rounded-none xl:bg-transparent xl:[&>li]:before:hidden">
             {g.eintraege.map((e) => {
               const ist = e.schluessel === aktiv;
               return (
@@ -131,14 +199,19 @@ export function GruppenLeiste({
                   <Link
                     href={e.href}
                     aria-current={ist ? "page" : undefined}
-                    className={`flex min-h-12 items-center justify-between gap-2 px-4 font-semibold xl:min-h-0 xl:border-l-2 xl:px-3 xl:py-1 xl:text-sm ${ist ? "xl:border-tinte xl:bg-weiss xl:text-tinte" : "xl:border-transparent xl:text-grau xl:hover:text-tinte"}`}
+                    className={`flex min-h-14 items-center justify-between gap-2 px-4 py-2 font-semibold xl:h-8 xl:min-h-0 xl:rounded-sm xl:px-3 xl:py-0 xl:text-[0.9375rem] ${ist ? "xl:bg-weiss xl:text-tinte" : "xl:text-grau xl:hover:text-tinte"}`}
                   >
-                    <span className="min-w-0 py-2 xl:py-0">
-                      {e.text}
+                    <span className="min-w-0">
+                      <span className="block truncate">{e.text}</span>
                       {/* Nur in der Liste am Handy: In der schmalen Seitenleiste daneben stünde es nur im Weg. */}
-                      {e.hinweis ? <span className="block text-sm font-normal text-grau xl:hidden">{e.hinweis}</span> : null}
+                      {e.hinweis ? <span className="block truncate text-sm font-normal text-grau xl:hidden">{e.hinweis}</span> : null}
                     </span>
-                    {e.anzahl ? <span className="zahlen rounded-full bg-rot px-1.5 text-xs text-weiss">{e.anzahl}</span> : null}
+                    <span className="flex shrink-0 items-center gap-2">
+                      <Zaehler anzahl={e.anzahl} rot />
+                      <span className="xl:hidden">
+                        <Rechts className="size-5 text-grau-hell" />
+                      </span>
+                    </span>
                   </Link>
                 </li>
               );
@@ -219,12 +292,15 @@ export function Auswahl({ label, name, wert, optionen, className = "", leer }: {
   );
 }
 
-/** Häkchen mit Beschriftung. `zeile`: steht in einer Reihe mit Feldern und ist dann genau so hoch wie ein Feld. */
+/**
+ * Schalter an/aus, überall derselbe: Beschriftung links, Schalter rechts, untereinander alle auf einer Linie.
+ * `zeile`: steht in einer Reihe mit Feldern, dann genau so hoch wie ein Feld und der Schalter vorn.
+ */
 export function Schalter({ label, name, an, hilfe, zeile = false }: { label: string; name: string; an: boolean; hilfe?: string; zeile?: boolean }) {
   return (
-    <label className={`flex cursor-pointer gap-3 ${zeile ? "min-h-12 items-center" : "items-start"}`}>
-      <input type="checkbox" name={name} defaultChecked={an} className={`size-5 shrink-0 accent-tinte ${zeile ? "" : "mt-0.5"}`} />
-      <span>
+    <label className={`flex cursor-pointer items-center gap-3 ${zeile ? "min-h-(--knopf-h)" : "min-h-10 flex-row-reverse justify-between"}`}>
+      <input type="checkbox" name={name} defaultChecked={an} className="schalter shrink-0" />
+      <span className="min-w-0">
         <span className="font-semibold">{label}</span>
         {hilfe ? <span className="block text-sm text-grau">{hilfe}</span> : null}
       </span>
@@ -232,29 +308,46 @@ export function Schalter({ label, name, an, hilfe, zeile = false }: { label: str
   );
 }
 
+/** Angaben „Name: Wert“ einer Akte: links grau, rechts der Wert, alle Zeilen gleich hoch. Leere Werte fallen weg. */
+export function Angaben({ zeilen }: { zeilen: ([string, React.ReactNode] | null)[] }) {
+  return (
+    <dl className="liste">
+      {zeilen
+        .filter((z): z is [string, React.ReactNode] => Boolean(z) && z![1] !== null && z![1] !== undefined && z![1] !== "" && z![1] !== false)
+        .map(([name, wert]) => (
+          <div key={name} className="flex min-h-12 items-center justify-between gap-4 px-4 py-2">
+            <dt className="shrink-0 text-grau">{name}</dt>
+            <dd className="zahlen min-w-0 text-right font-semibold [overflow-wrap:anywhere]">{wert}</dd>
+          </div>
+        ))}
+    </dl>
+  );
+}
+
 /**
- * Tabelle: Zahlenspalten rechtsbündig mit gleich breiten Ziffern (Klasse „zahl“ an th und td). `liste`: In der
- * Werkstatt-App steht am Handy jede Zeile als Eintrag untereinander statt seitlich zu schieben (globals.css), der erste
- * Link öffnet die ganze Zeile. Dort fehlt der Tabellenkopf; was ohne ihn unklar wäre, bekommt mit `vor` ein Wort davor.
+ * Tabelle: Zahlenspalten rechtsbündig mit gleich breiten Ziffern (Klasse „zahl“ an th und td), alle Zeilen gleich hoch.
+ * `liste`: In der Werkstatt-App steht am Handy jede Zeile als Eintrag untereinander statt seitlich zu schieben
+ * (globals.css), der erste Link öffnet die ganze Zeile. Dort fehlt der Tabellenkopf; was ohne ihn unklar wäre, bekommt
+ * mit `vor` ein Wort davor.
  */
 export function Tabelle({ kopf, liste, children }: { kopf: (string | { text: string; zahl?: boolean; vor?: string })[]; liste?: boolean; children: React.ReactNode }) {
   const vor = Object.fromEntries(kopf.flatMap((k, i) => (typeof k === "object" && k.vor ? [[`--vor-${i + 1}`, `"${k.vor} "`]] : []))) as React.CSSProperties;
   return (
-    <div className={`-mx-4 quer-scrollen md:mx-0 ${liste ? "zeilenliste" : ""}`} style={liste ? vor : undefined}>
-      <table className="w-full min-w-[640px] border-collapse text-sm">
+    <div className={`tabelle -mx-4 quer-scrollen md:-mx-5 ${liste ? "zeilenliste" : ""}`} style={liste ? vor : undefined}>
+      <table className="w-full min-w-[640px] border-collapse text-[0.9375rem]">
         <thead>
-          <tr className="border-b-2 border-tinte text-left">
+          <tr className="h-12 border-b border-linie text-left text-sm text-grau">
             {kopf.map((k) => {
               const t = typeof k === "string" ? { text: k } : k;
               return (
-                <th key={t.text} className={`px-3 py-2 font-semibold first:pl-4 last:pr-4 md:first:pl-0 md:last:pr-0 ${t.zahl ? "text-right" : ""}`}>
+                <th key={t.text} className={`px-3 font-medium first:pl-4 last:pr-4 md:first:pl-5 md:last:pr-5 ${t.zahl ? "text-right" : ""}`}>
                   {t.text}
                 </th>
               );
             })}
           </tr>
         </thead>
-        <tbody className="[&_td.zahl]:tabular-nums [&_td.zahl]:text-right [&_td]:border-b [&_td]:border-linie [&_td]:px-3 [&_td]:py-2.5 [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 md:[&_td:first-child]:pl-0 md:[&_td:last-child]:pr-0">
+        <tbody className="[&_td.zahl]:text-right [&_td.zahl]:tabular-nums [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_td]:h-13 [&_td]:border-b [&_td]:border-linie [&_td]:px-3 [&_td]:py-1.5 [&_tr:last-child_td]:border-b-0 md:[&_td:first-child]:pl-5 md:[&_td:last-child]:pr-5">
           {children}
         </tbody>
       </table>

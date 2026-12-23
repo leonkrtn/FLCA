@@ -1,3 +1,4 @@
+import { Abschnitt } from "@/components/admin/ui";
 import { Formular, Senden } from "./formular";
 import { KarteiFrage } from "./kartei-frage";
 import type { KundenWahl } from "./kunden-suche";
@@ -47,31 +48,51 @@ export function TerminFormular({
   knopf?: string;
 }) {
   const v = vorgabe;
+  const raster = `grid gap-4 ${kompakt ? "" : "sm:grid-cols-2"}`;
+  // Drei Karten in der Reihenfolge des Gesprächs am Telefon: was, wer, wann. Am Rechner steht „wann“ mit dem Knopf rechts.
   return (
-    <Formular aktion={aktion} className={`grid gap-4 ${kompakt ? "" : "sm:grid-cols-2"}`}>
+    <Formular aktion={aktion} className="grid">
       {Object.entries(versteckt).map(([name, wert]) => (
         <input key={name} type="hidden" name={name} value={wert} />
       ))}
       {/* Ohne Kunden aus der Kartei: vor dem Speichern fragen, ob die Person als Kunde übernommen wird */}
       <KarteiFrage was={versteckt.auftrag ? "diesen Auftrag" : "diesen Termin"} />
-      <LeistungenWahl leistungen={leistungen} kompakt={kompakt} start={v?.leistungIds ?? leistungIds} frei={v?.leistungFrei} dauer={v?.dauer} />
-      <Feld label="Datum" name="datum" typ="date" wert={v?.datum || datum} required />
-      <Feld label="Uhrzeit" name="uhrzeit" typ="time" wert={v?.uhrzeit || uhrzeit} required />
-      <TerminKunde
+      <div className={kompakt ? "" : "spalten"}>
+        <div>
+          <Abschnitt titel="Was wird gemacht?">
+            <div className={raster}>
+              <LeistungenWahl leistungen={leistungen} kompakt={kompakt} start={v?.leistungIds ?? leistungIds} frei={v?.leistungFrei} dauer={v?.dauer} />
+              <Textfeld label="Notiz" name="notiz" wert={v?.notiz} zeilen={2} className={kompakt ? "" : "sm:col-span-2"} />
+            </div>
+          </Abschnitt>
+          <Abschnitt titel="Kunde und Auto">
+            <div className={raster}>
+              <TerminKunde
         start={kunde}
         zuletzt={zuletzt}
         kompakt={kompakt}
         werte={{ name: v?.name, telefon: v?.telefon, email: v?.email, kennzeichen: v?.kennzeichen, fahrzeug: v?.fahrzeug }}
       />
-      {team.length ? (
-        <Auswahl label="Mitarbeiter" name="zugewiesen_an" wert={v?.mitarbeiter || mitarbeiter} leer="automatisch (wer frei ist)" optionen={[...team.map((p): [string, string] => [p.id, p.name || "ohne Namen"]), ["-", "niemand"]]} />
-      ) : null}
-      <Textfeld label="Notiz" name="notiz" wert={v?.notiz} zeilen={2} className={kompakt ? "" : "sm:col-span-2"} />
-      <label className={`flex items-center gap-2 text-sm text-grau ${kompakt ? "" : "sm:col-span-2"}`}>
-        <input type="checkbox" name="ueberbuchen" className="size-4 accent-tinte" /> trotzdem eintragen, auch wenn die Werkstatt voll ist oder der Mitarbeiter nicht kann
-      </label>
-      <div className={kompakt ? "" : "sm:col-span-2"}>
-        <Senden art="dunkel" className={kompakt ? "w-full" : ""}>{knopf}</Senden>
+            </div>
+          </Abschnitt>
+        </div>
+        <div>
+          <Abschnitt titel="Wann">
+            <div className="grid grid-cols-2 gap-4">
+              <Feld label="Datum" name="datum" typ="date" wert={v?.datum || datum} required />
+              <Feld label="Uhrzeit" name="uhrzeit" typ="time" wert={v?.uhrzeit || uhrzeit} required />
+              {team.length ? (
+                <div className="col-span-2">
+                  <Auswahl label="Mitarbeiter" name="zugewiesen_an" wert={v?.mitarbeiter || mitarbeiter} leer="automatisch (wer frei ist)" optionen={[...team.map((p): [string, string] => [p.id, p.name || "ohne Namen"]), ["-", "niemand"]]} />
+                </div>
+              ) : null}
+              <label className="col-span-2 flex items-start gap-3 text-sm text-grau">
+                <input type="checkbox" name="ueberbuchen" className="shrink-0" /> Auch eintragen, wenn die Werkstatt voll ist oder der Mitarbeiter nicht kann
+              </label>
+              <Senden art="rot" className="col-span-2">{knopf}</Senden>
+            </div>
+          </Abschnitt>
+        </div>
       </div>
     </Formular>
   );

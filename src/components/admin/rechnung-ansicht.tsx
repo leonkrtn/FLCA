@@ -1,8 +1,9 @@
 import Link from "@/components/ort-link";
 import { Formular, Senden } from "./formular";
-import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { PositionenUebersicht } from "./positionen-uebersicht";
-import { Feld } from "./ui";
+import { Abschnitt, Angaben, Feld } from "./ui";
+import { Klappe } from "@/components/mobil/klappe";
+import { ZeilenPfeil } from "@/components/mobil/teile";
 import { bezahltAktion, erinnernAktion, korrekturAktion, stornoAktion, unbezahltAktion, versendenAktion } from "@/lib/aktionen/rechnungen";
 import { datum, datumZeit, euro } from "@/lib/format";
 import { fassungsNummer, offenerBetrag } from "@/lib/rechnung/korrektur";
@@ -13,16 +14,19 @@ import { berlinDatum } from "@/lib/zeit";
 export function RechnungAnsicht({
   r,
   basis,
-  pdfHref,
   bezuege,
   erinnerung,
+  whatsapp,
+  verlauf,
 }: {
   r: Rechnung;
   basis: "/admin/rechnungen" | "/app/rechnungen";
-  pdfHref: string;
   bezuege: { original: Bezug | null; stornoDesOriginals: Bezug | null; storno: Bezug | null; korrektur: Bezug | null };
   /** Nur bei überfälligen Rechnungen (`erinnerungStand`) */
   erinnerung?: { zuletzt: string | null } | null;
+  /** Knopf „Per WhatsApp schicken“ (nur in der App) */
+  whatsapp?: React.ReactNode;
+  verlauf?: React.ReactNode;
 }) {
   // Mit Leitweg-ID (Behörde) ist die E-Rechnung eine XRechnung, sonst ZUGFeRD EN 16931 (siehe zugferd.ts).
   const xrechnung = Boolean(r.empfaenger.leitweg_id?.trim());
@@ -35,152 +39,125 @@ export function RechnungAnsicht({
   const offen = offenerBetrag(r);
   const korrigierbar = ["gestellt", "bezahlt"].includes(r.status) && !r.storno_zu;
   const korrekturEntwurf = bezuege.korrektur?.status === "entwurf" ? bezuege.korrektur : null;
+  const zahlungsknoepfe =
+    r.status === "gestellt" ? (
+      // Offen ist ein Storno nur, wenn auf das Original gezahlt wurde: Dann geht Geld zurück an den Kunden.
+      <Formular aktion={bezahltAktion.bind(null, r.id)} className="knopfreihe mt-4">
+        <input type="hidden" name="am" value={berlinDatum()} />
+        <Senden name="zahlungsart" value="bar" vorab={r.storno_zu ? "Erstattet" : "Bezahlt"}>{r.storno_zu ? "Bar erstattet" : "Bar bezahlt"}</Senden>
+        <Senden name="zahlungsart" value="ueberweisung" vorab={r.storno_zu ? "Erstattet" : "Bezahlt"}>{r.storno_zu ? "Überwiesen" : "Überweisung da"}</Senden>
+      </Formular>
+    ) : null;
   return (
-    <div className="grid gap-6">
-      <div className="knopfreihe knopfreihe-frei">
-        <DateiKnopf art="datei" href={pdfHref} className="knopf knopf-dunkel app:max-sm:basis-full">PDF öffnen</DateiKnopf>
-        {/* In der App steht die XML unten bei „E-Rechnung“: Unterwegs braucht sie kaum jemand, und hier zählt der Platz */}
-        <DateiKnopf art="datei" href={`/admin/rechnungen/${r.id}/xml`} className="knopf knopf-rahmen app:hidden">{xrechnung ? "XRechnung (XML)" : "E-Rechnung (XML)"}</DateiKnopf>
-        {r.status === "gestellt" && r.storno_zu ? (
-          // Offen ist ein Storno nur, wenn auf das Original gezahlt wurde: Dann geht Geld zurück an den Kunden.
-          <Formular aktion={bezahltAktion.bind(null, r.id)} className="contents">
-            <input type="hidden" name="am" value={berlinDatum()} />
-            <Senden art="rahmen" name="zahlungsart" value="bar" vorab="Erstattet">Bar erstattet</Senden>
-            <Senden art="rahmen" name="zahlungsart" value="ueberweisung" vorab="Erstattet">Überwiesen</Senden>
-          </Formular>
-        ) : r.status === "gestellt" ? (
-          <Formular aktion={bezahltAktion.bind(null, r.id)} className="contents">
-            <input type="hidden" name="am" value={berlinDatum()} />
-            <Senden art="rahmen" name="zahlungsart" value="bar" vorab="Bezahlt">Bar bezahlt</Senden>
-            <Senden art="rahmen" name="zahlungsart" value="ueberweisung" vorab="Bezahlt">Überweisung da</Senden>
-          </Formular>
-        ) : r.status === "bezahlt" && !(r.storno_zu && !r.zahlungsart) ? (
-          <Formular aktion={unbezahltAktion.bind(null, r.id)} className="contents">
-            <Senden art="rahmen" vorab="Wird zurückgesetzt">Nicht bezahlt</Senden>
-          </Formular>
-        ) : null}
+    <div className="spalten">
+      <div>
+        <Abschnitt titel={r.storno_zu ? "Erstattung" : "Zahlung"}>
+          <div className="flex items-center justify-between gap-4">
+            <span>
+              <span className="block font-semibold">
+                {r.status === "bezahlt" ? (r.storno_zu ? "Erstattet" : "Bezahlt") : r.status === "storniert" ? "Storniert" : r.storno_zu ? "Zu erstatten" : "Offen"}
+              </span>
+              <span className="zahlen block text-sm text-grau">
+                {r.bezahlt_am ? `${datum(r.bezahlt_am)}, ${r.zahlungsart === "bar" ? "bar" : "Überweisung"}` : r.status === "gestellt" && !r.storno_zu ? `fällig am ${datum(r.faellig_am)}` : `vom ${datum(r.rechnungsdatum)}`}
+              </span>
+            </span>
+            <span className="zahlen text-2xl font-semibold">{euro(r.status === "gestellt" ? Math.abs(offen) : r.summe_brutto_cent)}</span>
+          </div>
+          {bereits ? (
+            <p className="zahlen mt-1 text-sm text-grau">
+              {euro(bereits)} sind schon auf {bezuege.original?.nummer ?? "das Original"} bezahlt, {offen < 0 ? `zu erstatten ${euro(-offen)}` : offen > 0 ? `offen ${euro(offen)}` : "nichts mehr offen"}.
+            </p>
+          ) : null}
+          {zahlungsknoepfe}
+          {erinnerung ? (
+            <Formular aktion={erinnernAktion.bind(null, r.id)} className="mt-4 grid gap-2 border-t border-linie pt-4">
+              <p className="hinweis hinweis-rot">Überfällig seit {datum(r.faellig_am)}. {erinnerung.zuletzt ? `Zuletzt erinnert am ${datumZeit(erinnerung.zuletzt)}.` : "Noch keine Erinnerung geschickt."}</p>
+              <Feld label="Erinnerung per E-Mail an" name="an" typ="email" wert={r.gesendet_an ?? r.empfaenger.email ?? ""} />
+              <Senden art="rahmen" vorab="Wird gesendet">{erinnerung.zuletzt ? "Noch einmal erinnern" : "Zahlungserinnerung senden"}</Senden>
+            </Formular>
+          ) : null}
+        </Abschnitt>
+        <Abschnitt titel="Positionen">
+          <PositionenUebersicht positionen={r.positionen} />
+        </Abschnitt>
       </div>
 
-      <PositionenUebersicht positionen={r.positionen} />
-
-      <dl className="grid gap-y-1 text-sm sm:grid-cols-[10rem_minmax(0,1fr)]">
-        <dt className="text-grau">Empfänger</dt>
-        <dd>{[r.empfaenger.firma, r.empfaenger.name].filter(Boolean).join(", ")}</dd>
-        <dt className="text-grau">E-Rechnung</dt>
-        <dd>
-          {xrechnung ? `XRechnung 3.0, Leitweg-ID ${r.empfaenger.leitweg_id}` : "ZUGFeRD / Factur-X (EN 16931), im PDF eingebettet"}
-          <DateiKnopf art="datei" href={`/admin/rechnungen/${r.id}/xml`} className="hidden w-fit py-2 font-semibold underline app:block">XML-Datei öffnen</DateiKnopf>
-        </dd>
-        <dt className="text-grau">Rechnungsdatum</dt>
-        <dd>{datum(r.rechnungsdatum)}</dd>
-        <dt className="text-grau">Fällig</dt>
-        <dd>{datum(r.faellig_am)}</dd>
-        {r.korrektur_zu && bezuege.original ? (
-          <>
-            <dt className="text-grau">Berichtigt</dt>
-            <dd>
-              Ersetzt Rechnung {verweis(bezuege.original)}
-              {bezuege.original.rechnungsdatum ? ` vom ${datum(bezuege.original.rechnungsdatum)}` : ""}
-              {bezuege.stornoDesOriginals ? <>, storniert durch {verweis(bezuege.stornoDesOriginals)}</> : null}
-            </dd>
-            <dt className="text-grau">Grund</dt>
-            <dd>{r.korrektur_grund || "–"}</dd>
-          </>
-        ) : null}
-        {r.storno_zu && bezuege.original ? (
-          <>
-            <dt className="text-grau">Storniert</dt>
-            <dd>Rechnung {verweis(bezuege.original)}</dd>
-          </>
-        ) : null}
-        {r.status === "storniert" ? (
-          <>
-            <dt className="text-grau">Storniert durch</dt>
-            <dd>{bezuege.storno ? verweis(bezuege.storno) : "–"}</dd>
-          </>
-        ) : null}
-        {bezuege.korrektur && bezuege.korrektur.status !== "entwurf" ? (
-          <>
-            <dt className="text-grau">Ersetzt durch</dt>
-            <dd>Berichtigte Rechnung {verweis(bezuege.korrektur)}</dd>
-          </>
-        ) : null}
-        {bereits ? (
-          <>
-            <dt className="text-grau">Bereits bezahlt</dt>
-            <dd className="zahlen">
-              {euro(bereits)} auf {bezuege.original?.nummer ?? "das Original"}, {offen < 0 ? `zu erstatten ${euro(-offen)}` : offen > 0 ? `offen ${euro(offen)}` : "nichts mehr offen"}
-            </dd>
-          </>
-        ) : null}
-        <dt className="text-grau">Versendet</dt>
-        <dd>{r.gesendet_am ? `${datumZeit(r.gesendet_am)} an ${r.gesendet_an}` : "noch nicht"}</dd>
-        {r.bezahlt_am ? (
-          <>
-            <dt className="text-grau">Bezahlt</dt>
-            <dd>{datum(r.bezahlt_am)} ({r.zahlungsart === "bar" ? "bar" : "Überweisung"})</dd>
-          </>
-        ) : null}
-      </dl>
-
-      {erinnerung ? (
-        <section className="grid max-w-md gap-2 border-l-4 border-kreide pl-4">
-          <h2 className="font-semibold">Überfällig seit {datum(r.faellig_am)}</h2>
-          <p className="text-sm text-grau">
-            Offen {offen === r.summe_brutto_cent ? "ist der ganze Betrag" : `sind ${euro(offen)}`}. {erinnerung.zuletzt ? `Zuletzt erinnert am ${datumZeit(erinnerung.zuletzt)}.` : "Noch keine Erinnerung geschickt."}
-          </p>
-          <Formular aktion={erinnernAktion.bind(null, r.id)} className="grid gap-2">
-            <Feld label="Erinnerung per E-Mail an" name="an" typ="email" wert={r.gesendet_an ?? r.empfaenger.email ?? ""} />
-            <Senden vorab="Wird gesendet">{erinnerung.zuletzt ? "Noch einmal erinnern" : "Zahlungserinnerung senden"}</Senden>
+      <div>
+        <Abschnitt titel="Versenden">
+          <Formular aktion={versendenAktion.bind(null, r.id)} className="grid gap-2">
+            <Feld label="Per E-Mail an" name="an" typ="email" wert={r.gesendet_an ?? r.empfaenger.email ?? ""} hilfe={r.gesendet_am ? `Gesendet ${datumZeit(r.gesendet_am)} an ${r.gesendet_an}` : "Noch nicht gesendet"} />
+            <Senden art={r.gesendet_am ? "rahmen" : "dunkel"} vorab="Wird gesendet">{r.gesendet_am ? "Erneut senden" : "Senden"}</Senden>
           </Formular>
-        </section>
-      ) : null}
-
-      <Formular aktion={versendenAktion.bind(null, r.id)} className="grid max-w-md gap-2">
-        <Feld label="Per E-Mail senden an" name="an" typ="email" wert={r.gesendet_an ?? r.empfaenger.email ?? ""} />
-        <Senden art="rahmen" vorab="Wird gesendet">{r.gesendet_am ? "Erneut senden" : "Senden"}</Senden>
-      </Formular>
-
-      {korrigierbar ? (
-        korrekturEntwurf ? (
-          <p className="text-sm">
-            Die Korrektur ist begonnen:{" "}
-            <Link href={`${basis}/${korrekturEntwurf.id}`} className="font-semibold underline">
-              Korrekturentwurf bearbeiten
-            </Link>
-          </p>
-        ) : (
-          <details className="text-sm">
-            <summary className="cursor-pointer text-grau">Rechnung korrigieren …</summary>
-            <Formular aktion={korrekturAktion.bind(null, r.id, basis)} className="mt-3 grid max-w-md gap-3">
-              <p>
-                Es entsteht ein Entwurf mit allen Angaben dieser Rechnung, in dem sich alles ändern lässt. Beim Stellen wird diese Rechnung storniert (Stornorechnung mit eigener Nummer) und die neue Fassung als{" "}
-                <span className="zahlen">{fassungsNummer(r.nummer ?? "", Boolean(r.korrektur_zu), r.nummer ? [r.nummer] : [])}</span> gestellt.
-                {r.status === "bezahlt" ? " Die Zahlung wird verrechnet: Ist die neue Fassung teurer, bleibt der Unterschied offen." : ""}
-              </p>
-              <label className="block">
-                <span className="label">Grund der Korrektur (Pflicht, steht auf der Rechnung)</span>
-                <input name="grund" required minLength={3} maxLength={300} placeholder="z. B. falsche Anschrift, Position vergessen" className="feld" />
-              </label>
-              <Senden art="rahmen" klein className="justify-self-start" vorab="Entwurf wird angelegt">
-                Korrektur beginnen
-              </Senden>
+          {whatsapp ? <div className="mt-2 grid">{whatsapp}</div> : null}
+        </Abschnitt>
+        <Abschnitt titel="Angaben" flach>
+          <Angaben
+            zeilen={[
+              ["Empfänger", [r.empfaenger.firma, r.empfaenger.name].filter(Boolean).join(", ")],
+              ["Rechnungsdatum", datum(r.rechnungsdatum)],
+              ["Fällig", r.storno_zu ? null : datum(r.faellig_am)],
+              ["Berichtigt", r.korrektur_zu && bezuege.original ? verweis(bezuege.original) : null],
+              ["Storno dazu", r.korrektur_zu && bezuege.stornoDesOriginals ? verweis(bezuege.stornoDesOriginals) : null],
+              ["Grund", r.korrektur_zu ? r.korrektur_grund || "–" : null],
+              ["Storniert", r.storno_zu && bezuege.original ? verweis(bezuege.original) : null],
+              ["Storniert durch", r.status === "storniert" ? (bezuege.storno ? verweis(bezuege.storno) : "–") : null],
+              ["Ersetzt durch", bezuege.korrektur && bezuege.korrektur.status !== "entwurf" ? verweis(bezuege.korrektur) : null],
+              ["E-Rechnung", xrechnung ? `XRechnung, ${r.empfaenger.leitweg_id}` : "ZUGFeRD im PDF"],
+              ["Termin", r.termin_id ? <Link href={basis === "/app/rechnungen" ? `/app/termine/${r.termin_id}` : `/admin/termine/${r.termin_id}`} className="underline">öffnen</Link> : null],
+            ]}
+          />
+        </Abschnitt>
+        {korrigierbar || (r.status !== "storniert" && !r.storno_zu) ? (
+          <Abschnitt titel="Ändern" flach>
+            <div className="liste">
+              {korrigierbar && korrekturEntwurf ? (
+                <Link href={`${basis}/${korrekturEntwurf.id}`} className="flex min-h-14 items-center justify-between gap-3 px-4 py-2 font-semibold hover:bg-papier">
+                  Begonnene Korrektur bearbeiten <ZeilenPfeil />
+                </Link>
+              ) : korrigierbar ? (
+                <Klappe id="korrigieren" titel="Rechnung korrigieren">
+                  <Formular aktion={korrekturAktion.bind(null, r.id, basis)} className="grid gap-3 text-sm">
+                    <p>
+                      Es entsteht ein Entwurf mit allen Angaben. Beim Stellen wird diese Rechnung storniert und die neue Fassung als{" "}
+                      <span className="zahlen">{fassungsNummer(r.nummer ?? "", Boolean(r.korrektur_zu), r.nummer ? [r.nummer] : [])}</span> gestellt.
+                      {r.status === "bezahlt" ? " Die Zahlung wird verrechnet: Ist die neue Fassung teurer, bleibt der Unterschied offen." : ""}
+                    </p>
+                    <label className="block">
+                      <span className="label">Grund (Pflicht, steht auf der Rechnung)</span>
+                      <input name="grund" required minLength={3} maxLength={300} placeholder="z. B. falsche Anschrift" className="feld" />
+                    </label>
+                    <Senden art="rahmen" vorab="Entwurf wird angelegt">Korrektur beginnen</Senden>
+                  </Formular>
+                </Klappe>
+              ) : null}
+              {r.status !== "storniert" && !r.storno_zu ? (
+                <Klappe id="stornieren" titel="Rechnung stornieren">
+                  <form action={stornoAktion.bind(null, r.id, basis)} className="grid gap-3 text-sm">
+                    <p>Es entsteht eine Stornorechnung mit eigener Nummer und negativen Beträgen. Die Originalrechnung bleibt erhalten, danach können Sie eine neue stellen.</p>
+                    <Senden art="gefahr">Stornorechnung erstellen</Senden>
+                  </form>
+                </Klappe>
+              ) : null}
+              {r.status === "bezahlt" && !(r.storno_zu && !r.zahlungsart) ? (
+                <Klappe id="unbezahlt" titel="Doch nicht bezahlt">
+                  <Formular aktion={unbezahltAktion.bind(null, r.id)} className="grid gap-3 text-sm">
+                    <p>Die Zahlung wird zurückgenommen, die Rechnung steht wieder unter „Offen“.</p>
+                    <Senden art="gefahr" vorab="Wird zurückgesetzt">Zahlung zurücknehmen</Senden>
+                  </Formular>
+                </Klappe>
+              ) : null}
+            </div>
+          </Abschnitt>
+        ) : r.status === "bezahlt" && r.zahlungsart ? (
+          // Erstattetes Storno: nur die Erstattung lässt sich zurücknehmen
+          <Abschnitt titel="Ändern">
+            <Formular aktion={unbezahltAktion.bind(null, r.id)} className="grid">
+              <Senden art="gefahr" vorab="Wird zurückgesetzt">Erstattung zurücknehmen</Senden>
             </Formular>
-          </details>
-        )
-      ) : null}
-      {r.status !== "storniert" && !r.storno_zu ? (
-        <details className="text-sm">
-          <summary className="cursor-pointer text-grau">Rechnung stornieren …</summary>
-          <form action={stornoAktion.bind(null, r.id, basis)} className="mt-3">
-            <p className="mb-3 max-w-md">Es entsteht eine Stornorechnung mit eigener Nummer und negativen Beträgen. Die Originalrechnung bleibt erhalten. Danach können Sie eine neue Rechnung stellen.</p>
-            <Senden art="rahmen" klein>Stornorechnung erstellen</Senden>
-          </form>
-        </details>
-      ) : null}
-      {r.termin_id ? (
-        <Link href={basis === "/app/rechnungen" ? `/app/termine/${r.termin_id}` : `/admin/termine/${r.termin_id}`} className="text-sm underline">zum Termin</Link>
-      ) : null}
+          </Abschnitt>
+        ) : null}
+        {verlauf ? <Abschnitt titel="Verlauf">{verlauf}</Abschnitt> : null}
+      </div>
     </div>
   );
 }
@@ -188,7 +165,7 @@ export function RechnungAnsicht({
 /** Steht über dem Editor eines Korrekturentwurfs: was beim Stellen passiert. */
 export function KorrekturHinweis({ k, basis }: { k: KorrekturStand; basis: "/admin/rechnungen" | "/app/rechnungen" }) {
   return (
-    <div className="mb-6 grid gap-1 border-l-4 border-tinte bg-papier p-4 text-sm">
+    <div className="hinweis mb-6 grid gap-1">
       <p className="font-semibold">
         Korrektur zu Rechnung{" "}
         <Link href={`${basis}/${k.id}`} className="underline">

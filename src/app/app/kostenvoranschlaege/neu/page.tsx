@@ -1,5 +1,5 @@
 import { BelegStart } from "@/components/admin/beleg-start";
-import { MobilKopf } from "@/components/mobil/teile";
+import { Inhalt, Karte, MobilKopf } from "@/components/mobil/teile";
 import { benutzerMitRecht } from "@/lib/auth";
 import { kundenSuchen } from "@/lib/kunden";
 
@@ -10,10 +10,12 @@ export default async function AppNeuerKostenvoranschlag() {
   const zuletzt = await kundenSuchen("", 8);
   return (
     <>
-      <MobilKopf titel="Kostenvoranschlag" unter="Kunde wählen, der Rest ist ausgefüllt" zurueck="/app/kostenvoranschlaege" />
-      <div className="bg-weiss p-4">
-        <BelegStart art="kostenvoranschlag" ort="app" zuletzt={zuletzt} />
-      </div>
+      <MobilKopf titel="Kostenvoranschlag" zurueck="/app/kostenvoranschlaege" />
+      <Inhalt>
+        <Karte>
+          <BelegStart art="kostenvoranschlag" ort="app" zuletzt={zuletzt} />
+        </Karte>
+      </Inhalt>
     </>
   );
 }

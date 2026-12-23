@@ -16,9 +16,7 @@ export async function AblaufAmTermin({ terminId, ort = "admin" }: { terminId: st
     return (
       <Formular aktion={ablaufAmTermin.bind(null, terminId, ort)} className="grid gap-2">
         <p className="text-sm text-grau">Schritte zum Abhaken für die Werkstatt, in der Team-App oder ausgedruckt. Nicht nötig für jeden Termin.</p>
-        <div>
-          <Senden art="rahmen" vorab="Angelegt">Ablaufplan anlegen</Senden>
-        </div>
+        <Senden art="rahmen" vorab="Angelegt" className="w-full sm:w-72">Ablaufplan anlegen</Senden>
       </Formular>
     );
   }
@@ -31,8 +29,8 @@ export async function AblaufAmTermin({ terminId, ort = "admin" }: { terminId: st
         {p.erledigt_am ? <Marke ton="ok">abgeschlossen</Marke> : p.offen < p.gesamt ? <Marke ton="warnung">in Arbeit</Marke> : <Marke ton="hell">offen</Marke>}
       </Link>
       <div className="knopfreihe">
-        <Link href={`/${ort}/ablaufplaene/${p.id}`} className="knopf knopf-rahmen knopf-klein">{ort === "app" ? "Öffnen und einscannen" : "Öffnen"}</Link>
-        <DateiKnopf art="datei" href={`/admin/ablaufplaene/${p.id}/pdf`} className="knopf knopf-rahmen knopf-klein">Drucken</DateiKnopf>
+        <Link href={`/${ort}/ablaufplaene/${p.id}`} className="knopf knopf-rahmen">{ort === "app" ? "Öffnen und einscannen" : "Öffnen"}</Link>
+        <DateiKnopf art="datei" href={`/admin/ablaufplaene/${p.id}/pdf`} className="knopf knopf-rahmen">Drucken</DateiKnopf>
       </div>
     </div>
   );

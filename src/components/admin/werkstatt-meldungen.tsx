@@ -1,6 +1,7 @@
 import Link from "@/components/ort-link";
 import { Formular, Senden } from "@/components/admin/formular";
 import { Marke } from "@/components/admin/ui";
+import { Zeile } from "@/components/mobil/teile";
 import { FotoReihe } from "@/components/admin/zusatz-bereich";
 import { meldungStatus } from "@/lib/aktionen/team";
 import { zusatzAnlegenAktion } from "@/lib/aktionen/zusatz";
@@ -15,13 +16,13 @@ import { zusatzFotos, zusatzZumTermin } from "@/lib/zusatz/daten";
 export function MeldungKnoepfe({ m }: { m: Meldung }) {
   return (
     <Formular aktion={meldungStatus.bind(null, m.id)} className="contents">
-      {m.art === "teil" && m.status === "offen" ? <Senden klein art="rahmen" name="status" value="bestellt" vorab="Bestellt">Bestellt</Senden> : null}
+      {m.art === "teil" && m.status === "offen" ? <Senden art="rahmen" name="status" value="bestellt" vorab="Bestellt">Bestellt</Senden> : null}
       {m.status !== "erledigt" ? (
-        <Senden klein name="status" value="erledigt" vorab="Erledigt">
+        <Senden art="rahmen" name="status" value="erledigt" vorab="Erledigt">
           {m.art === "teil" ? "Ist da" : "Erledigt"}
         </Senden>
       ) : (
-        <Senden klein art="rahmen" name="status" value="offen" vorab="Wieder offen">Wieder öffnen</Senden>
+        <Senden art="rahmen" name="status" value="offen" vorab="Wieder offen">Wieder öffnen</Senden>
       )}
     </Formular>
   );
@@ -29,7 +30,8 @@ export function MeldungKnoepfe({ m }: { m: Meldung }) {
 
 export function MeldungZeile({ m, mitTermin = false, basis = "/admin", fotos = [], anbieten = false }: { m: Meldung; mitTermin?: boolean; basis?: string; fotos?: { id: string; url: string }[]; anbieten?: boolean }) {
   return (
-    <li className="flex flex-wrap items-start justify-between gap-3 py-3">
+    <li>
+      <div className="grid content-between gap-3 px-4 py-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
       <div className="min-w-0">
         <p>
           <span className="font-semibold">{MELDUNG_TEXT[m.art]}{m.art === "teil" ? ` · ${String(m.menge).replace(".", ",")} ×` : ""}</span> {m.text}{" "}
@@ -50,13 +52,14 @@ export function MeldungZeile({ m, mitTermin = false, basis = "/admin", fotos = [
         </p>
         <FotoReihe fotos={fotos} />
       </div>
-      <div className="knopfreihe knopfreihe-frei max-sm:w-full">
+      <div className="knopfreihe md:gleich">
         {anbieten && m.status !== "erledigt" ? (
           <Formular aktion={zusatzAnlegenAktion.bind(null, m.termin_id, m.id, basis === "/app" ? "app" : "admin")}>
-            <Senden klein art="rahmen" vorab="Wird angelegt">Dem Kunden anbieten</Senden>
+            <Senden vorab="Wird angelegt">Dem Kunden anbieten</Senden>
           </Formular>
         ) : null}
         <MeldungKnoepfe m={m} />
+      </div>
       </div>
     </li>
   );
@@ -66,7 +69,7 @@ export function MeldungZeile({ m, mitTermin = false, basis = "/admin", fotos = [
  * Was die Werkstatt am Termin gemeldet und gestempelt hat (Terminseite in Verwaltung und Handy-App).
  * Ohne Meldungen und Zeiten bleibt der Abschnitt weg.
  */
-export async function AusDerWerkstatt({ terminId, basis = "/admin", titel }: { terminId: string; basis?: string; titel?: string }) {
+export async function AusDerWerkstatt({ terminId, basis = "/admin" }: { terminId: string; basis?: string }) {
   const [meldungen, zeiten] = await Promise.all([
     weich(meldungenZumTermin(terminId), [], "Meldungen am Termin"),
     weich(auftragZeiten([terminId]), [], "Arbeitszeit am Termin"),
@@ -76,25 +79,19 @@ export async function AusDerWerkstatt({ terminId, basis = "/admin", titel }: { t
   const zusatz = meldungen.length ? await weich(zusatzZumTermin(terminId), null, "Zusatzarbeiten zu den Meldungen") : null;
   const fotos = zusatz ? await weich(zusatzFotos(terminId), [], "Fotos zu den Meldungen") : [];
   return (
-    <div className="grid gap-4">
-      {titel ? <h2 className="font-semibold">{titel}</h2> : null}
-      {zeiten.length ? (
-        <div>
-          <p className="font-semibold">Arbeitszeit am Auftrag: {stunden(arbeitsMinuten(zeiten))}</p>
-          <ul className="mt-1 text-sm text-grau">
-            {zeiten.map((z) => (
-              <li key={z.id} className="zahlen">
-                <span className="font-sans">{z.profil?.name ?? "?"}</span> · {datumKurzText(z.beginn)} {zeit(z.beginn)}–{z.ende ? zeit(z.ende) : "läuft"} · {stunden(arbeitsMinuten([z]))}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-1 text-xs text-grau">Im Rechnungsentwurf füllt sie leere Lohnpositionen (Einheit Std).</p>
-        </div>
-      ) : null}
+    <div className="grid gap-2">
       {meldungen.length ? (
-        <ul className="divide-y divide-linie">
+        <ul className="liste">
           {meldungen.map((m) => (
             <MeldungZeile key={m.id} m={m} basis={basis} fotos={fotos.filter((f) => f.meldung_id === m.id)} anbieten={Boolean(zusatz) && !zusatz?.some((z) => z.meldung_id === m.id && z.status !== "zurueckgezogen")} />
+          ))}
+        </ul>
+      ) : null}
+      {zeiten.length ? (
+        <ul className="liste">
+          <Zeile titel="Arbeitszeit am Auftrag" unter="füllt leere Lohnpositionen im Rechnungsentwurf" rechts={<span className="zahlen font-semibold">{stunden(arbeitsMinuten(zeiten))}</span>} />
+          {zeiten.map((z) => (
+            <Zeile key={z.id} titel={z.profil?.name ?? "?"} unter={`${datumKurzText(z.beginn)} ${zeit(z.beginn)}–${z.ende ? zeit(z.ende) : "läuft"}`} rechts={<span className="zahlen">{stunden(arbeitsMinuten([z]))}</span>} />
           ))}
         </ul>
       ) : null}

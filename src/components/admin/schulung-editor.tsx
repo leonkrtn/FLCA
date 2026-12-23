@@ -1,5 +1,6 @@
 "use client";
 
+import { Abschnitt } from "./ui";
 import { useRef, useState } from "react";
 import { uploadAdresse } from "@/app/admin/upload-actions";
 import { LektionInhalt } from "@/components/schulung/lektion";
@@ -21,7 +22,7 @@ export type EditorWerte = {
  * (src/lib/schulung/inhalt.ts), die Vorschau liest es mit derselben Darstellung wie die Team-App.
  * Steht in einem <Formular>: Alle Felder tragen ihren Namen, gespeichert wird mit dem Knopf der Seite.
  */
-export function SchulungEditor({ start, bilder: bilderStart, kategorieName, vorne, hinten }: { start: EditorWerte; bilder: Record<string, string>; kategorieName?: string; vorne?: React.ReactNode; hinten?: React.ReactNode }) {
+export function SchulungEditor({ start, bilder: bilderStart, vorne, hinten }: { start: EditorWerte; bilder: Record<string, string>; vorne?: React.ReactNode; hinten?: React.ReactNode }) {
   const [w, setW] = useState(start);
   const [bilder, setBilder] = useState(bilderStart);
   const [status, setStatus] = useState("");
@@ -134,11 +135,11 @@ export function SchulungEditor({ start, bilder: bilderStart, kategorieName, vorn
 
   const knopf = "knopf knopf-rahmen knopf-klein";
   return (
-    <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_380px]">
-      <div className="grid gap-6">
+    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div>
         {vorne}
-        <section className="grid gap-4 bg-weiss p-4 md:p-6">
-          <h2 className="text-lg font-semibold">Lektion</h2>
+        <Abschnitt titel="Lektion">
+          <div className="grid gap-4">
           <label className="block">
             <span className="label">Titel</span>
             <input name="titel" value={w.titel} onChange={setze("titel")} required maxLength={120} className="feld" placeholder="z. B. Räder wechseln" />
@@ -164,11 +165,12 @@ export function SchulungEditor({ start, bilder: bilderStart, kategorieName, vorn
               <input name="dauer_min" value={w.dauer_min} onChange={setze("dauer_min")} inputMode="numeric" className="feld text-right tabular-nums" placeholder="z. B. 5" />
             </label>
           </div>
-        </section>
+          </div>
+        </Abschnitt>
 
-        <section className="grid gap-3 bg-weiss p-4 md:p-6">
-          <h2 className="text-lg font-semibold">Text</h2>
-          <div className="flex flex-wrap gap-1.5" role="toolbar" aria-label="Text gestalten">
+        <Abschnitt titel="Text">
+          <div className="grid gap-4">
+          <div className="knopfreihe [--knopf-b:5.5rem] [&>.knopf]:min-w-0 [&>.knopf]:px-1" role="toolbar" aria-label="Text gestalten">
             <button type="button" className={knopf} onClick={() => zeilen("h2")}>
               Überschrift
             </button>
@@ -210,10 +212,11 @@ export function SchulungEditor({ start, bilder: bilderStart, kategorieName, vorn
           <p className="text-sm text-grau">
             Zeile markieren und Knopf drücken. Bei „Schritte“ und „Aufzählung“ setzt Enter die Liste fort, ein leerer Punkt beendet sie. {status ? <span className="font-semibold text-tinte">{status}</span> : null}
           </p>
-        </section>
+          </div>
+        </Abschnitt>
 
-        <section className="grid gap-4 bg-weiss p-4 md:p-6">
-          <h2 className="text-lg font-semibold">Angaben</h2>
+        <Abschnitt titel="Angaben">
+          <div className="grid gap-4">
           <label className="block">
             <span className="label">Sicherheitshinweis</span>
             <textarea name="sicherheit" value={w.sicherheit} onChange={setze("sicherheit")} rows={2} className="feld" placeholder="z. B. Fahrzeug nur auf der Bühne mit eingerasteten Sicherungen anheben." />
@@ -229,7 +232,8 @@ export function SchulungEditor({ start, bilder: bilderStart, kategorieName, vorn
             <input name="schlagwoerter" value={w.schlagwoerter} onChange={setze("schlagwoerter")} className="feld" placeholder="Reifen, RDKS, Felge" />
             <span className="mt-1 block text-sm text-grau">Mit Komma getrennt. Helfen der Suche in der Team-App.</span>
           </label>
-        </section>
+          </div>
+        </Abschnitt>
         {hinten}
       </div>
 
@@ -237,10 +241,8 @@ export function SchulungEditor({ start, bilder: bilderStart, kategorieName, vorn
       <aside className="xl:sticky xl:top-[calc(var(--kopf)+1.5rem)]" aria-label="Vorschau in der Team-App">
         <p className="label">Vorschau in der Team-App</p>
         <div className="mx-auto w-full max-w-[380px] overflow-hidden rounded-[2.25rem] border-[10px] border-graphit bg-weiss shadow-xl">
-          <div className="border-b border-linie bg-weiss px-4 pb-3 pt-6">
-            <p className="text-sm text-grau">← Schulung</p>
+          <div className="kopf-dunkel bg-graphit px-4 pb-3 pt-6 text-white">
             <p className="schmal truncate text-2xl leading-tight">{w.titel || "Ohne Titel"}</p>
-            <p className="h-5 truncate text-sm text-grau">{kategorieName}</p>
           </div>
           <div className="max-h-[70vh] overflow-y-auto overscroll-contain p-4 text-[15px]">
             <LektionInhalt

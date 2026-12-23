@@ -45,7 +45,7 @@ export function Stempeln({
   const mitOrt = eingestempelt ? Boolean(ausPruefen) : einVorOrt;
   const pause = Boolean(stand.pauseSeit);
   const jetzt = () => new Date().toISOString();
-  const text = `${stand.seit ? (stand.pauseSeit ? `Pause seit ${zeit(stand.pauseSeit)} Uhr` : `Eingestempelt seit ${zeit(stand.seit)} Uhr`) : "Nicht eingestempelt"} · Monat: ${monat}`;
+  const text = stand.seit ? (stand.pauseSeit ? `Pause seit ${zeit(stand.pauseSeit)} Uhr` : `Eingestempelt seit ${zeit(stand.seit)} Uhr`) : "Nicht eingestempelt";
   const form = useRef<HTMLFormElement | null>(null);
   const bereit = useRef(false);
   const [orten, setOrten] = useState(false);
@@ -62,7 +62,7 @@ export function Stempeln({
   return (
     <div
       ref={(el) => {
-        form.current = el?.querySelector("form") ?? null;
+        form.current = el?.querySelector<HTMLFormElement>("form.stempel") ?? null;
       }}
       onSubmitCapture={(e) => {
         // Nur das Stempel-Formular; Pause und das Fenster im selben Block gehen ohne neue Ortung durch.
@@ -99,32 +99,37 @@ export function Stempeln({
         );
       }}
     >
-      <Formular aktion={stempeln} sofort={() => setzeStand(eingestempelt ? { seit: null, pauseSeit: null } : { seit: jetzt(), pauseSeit: null })} className="grid gap-2">
-        <input type="hidden" name="lat" />
-        <input type="hidden" name="lng" />
-        <input type="hidden" name="genauigkeit" />
-        <p className="text-sm text-grau">{text}</p>
-        <Senden art={eingestempelt ? "rahmen" : "rot"} className="min-h-14 w-full text-lg">
-          {orten ? "Standort wird geprüft …" : eingestempelt ? "Ausstempeln" : "Einstempeln"}
-        </Senden>
-        {/* Art. 13 DSGVO / § 26 BDSG: Wer geortet wird, erfährt vorher, was gespeichert wird und wer es sieht. */}
-        {mitOrt ? (
-          <p className="text-xs text-grau">
+      <div className="flex min-h-6 items-baseline justify-between gap-3">
+        <p className="min-w-0 truncate font-semibold">{text}</p>
+        <p className="zahlen shrink-0 text-sm text-grau">Monat {monat}</p>
+      </div>
+      <div className={`mt-3 grid gap-2 ${eingestempelt ? "grid-cols-2" : ""}`}>
+        {/* Pause als eigenes Formular: Ein Tipp, ohne Standort; stoppt auch die Uhr am Auftrag. */}
+        {eingestempelt ? (
+          <Formular aktion={pauseUmschalten} sofort={() => setzeStand({ seit: stand.seit, pauseSeit: pause ? null : jetzt() })} className="grid">
+            <Senden art={pause ? "rot" : "rahmen"}>{pause ? "Pause beenden" : "Pause"}</Senden>
+          </Formular>
+        ) : null}
+        <Formular aktion={stempeln} sofort={() => setzeStand(eingestempelt ? { seit: null, pauseSeit: null } : { seit: jetzt(), pauseSeit: null })} className="stempel grid">
+          <input type="hidden" name="lat" />
+          <input type="hidden" name="lng" />
+          <input type="hidden" name="genauigkeit" />
+          <Senden art={eingestempelt ? "rahmen" : "rot"}>{orten ? "Standort wird geprüft …" : eingestempelt ? "Ausstempeln" : "Einstempeln"}</Senden>
+        </Formular>
+      </div>
+      {hinweis ? <p role="status" className="mt-2 text-sm font-semibold text-rot">{hinweis}</p> : null}
+      {erledigt ? <p role="status" className="mt-2 text-sm font-semibold">{erledigt}</p> : null}
+      {/* Art. 13 DSGVO / § 26 BDSG: Wer geortet wird, erfährt vorher, was gespeichert wird und wer es sieht. Das
+          Wichtigste steht immer da, der Rest auf Tipp. */}
+      {mitOrt ? (
+        <details className="mt-3 text-sm text-grau">
+          <summary className="cursor-pointer">Prüft einmal den Standort, gespeichert wird nur der Abstand</summary>
+          <p className="mt-1">
             {eingestempelt
               ? "Beim Ausstempeln prüft das Handy einmal den Standort. Gespeichert wird nur der Abstand zur Werkstatt, nicht der Ort. Bist du weiter weg, fragt die App nach und du kannst die Uhrzeit anpassen. Der Inhaber bekommt dann eine Mitteilung mit Name, Abstand und Uhrzeit."
               : "Einstempeln geht nur in der Werkstatt. Dafür prüft das Handy einmal beim Einstempeln den Standort. Gespeichert wird nur der Abstand zur Werkstatt, nicht der Ort. Versuchst du es von weiter weg, bekommt der Inhaber eine Mitteilung mit Name und Abstand."}
           </p>
-        ) : null}
-        {hinweis ? <p role="status" className="text-sm font-semibold text-rot">{hinweis}</p> : null}
-        {erledigt ? <p role="status" className="text-sm font-semibold">{erledigt}</p> : null}
-      </Formular>
-      {/* Pause als eigenes Formular: Ein Tipp, ohne Standort; stoppt auch die Uhr am Auftrag. */}
-      {eingestempelt ? (
-        <Formular aktion={pauseUmschalten} sofort={() => setzeStand({ seit: stand.seit, pauseSeit: pause ? null : jetzt() })} className="mt-2 grid">
-          <Senden art={pause ? "dunkel" : "rahmen"} className="min-h-12 w-full">
-            {pause ? "Pause beenden" : "Pause"}
-          </Senden>
-        </Formular>
+        </details>
       ) : null}
       {aussen && seit ? (
         <AussenDialog
@@ -169,7 +174,7 @@ function AussenDialog({ aussen, seit, zu, fertig }: { aussen: Aussen; seit: stri
   };
   return (
     <div className="fixed inset-0 z-50 grid place-items-end bg-tinte/40 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:place-items-center" onClick={zu}>
-      <div ref={kasten} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="aussen-titel" className="w-full max-w-sm rounded-lg bg-flaeche p-5 shadow-xl outline-none" onClick={(e) => e.stopPropagation()}>
+      <div ref={kasten} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="aussen-titel" className="w-full max-w-sm rounded-xl bg-flaeche p-5 shadow-xl outline-none" onClick={(e) => e.stopPropagation()}>
         <h2 id="aussen-titel" className="text-lg font-semibold">{aussen.ort ? "Du bist nicht in der Werkstatt" : "Ohne Standort ausstempeln?"}</h2>
         <p className="mt-1 text-grau">
           {aussen.ort ? `Du bist etwa ${abstandText(aussen.abstand)} entfernt. Trotzdem ausstempeln?` : aussen.grund} Der Inhaber bekommt eine Mitteilung.
@@ -198,8 +203,8 @@ function AussenDialog({ aussen, seit, zu, fertig }: { aussen: Aussen; seit: stri
             </label>
           </div>
           <p className="text-sm text-grau">Eingestempelt {zeitpunkt(beginn, new Date())}. Schon früher Schluss gemacht? Dann hier die Uhrzeit anpassen.</p>
-          <Senden className="min-h-12 w-full">{uhr ? `Um ${uhr} Uhr ausstempeln` : "Ausstempeln"}</Senden>
-          <button type="button" onClick={zu} className="min-h-10 text-sm text-grau underline">Abbrechen</button>
+          <Senden art="rot" className="w-full">{uhr ? `Um ${uhr} Uhr ausstempeln` : "Ausstempeln"}</Senden>
+          <button type="button" onClick={zu} className="knopf knopf-rahmen w-full">Abbrechen</button>
         </Formular>
       </div>
     </div>

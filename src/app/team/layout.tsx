@@ -21,8 +21,8 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-// Weiß wie Grund und Kopf der Team-App, damit die Statusleiste nahtlos anschließt
-export const viewport: Viewport = { themeColor: "#ffffff", viewportFit: "cover" };
+// Schwarz wie der Kopf, damit die Statusleiste nahtlos anschließt
+export const viewport: Viewport = { themeColor: "#191817", viewportFit: "cover" };
 
 export default async function TeamLayout({ children }: { children: React.ReactNode }) {
   const b = await benutzerMitRecht("werkstatt");
@@ -33,7 +33,7 @@ export default async function TeamLayout({ children }: { children: React.ReactNo
   // Eigenes Postfach, mir Zugewiesenes und (wenn in den Einstellungen freigegeben) das Firmenpostfach
   const post = await weich(zugang(b).then(ungelesen), { eigene: 0, firma: 0, zugewiesen: 0, gesamt: 0 }, "Zähler Mail (Team)");
   return (
-    <div className="handy-app grund-weiss min-h-dvh bg-grund pb-[calc(4.5rem+env(safe-area-inset-bottom))]" data-leiste="hell">
+    <div className="handy-app min-h-dvh bg-grund pb-[calc(var(--leiste-h)+env(safe-area-inset-bottom))]" data-app="team">
       <div className="mx-auto max-w-xl">{children}</div>
       <Auffrischen />
       {nutzung.aktiv ? <NutzungErfassen /> : null}

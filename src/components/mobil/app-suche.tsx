@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "@/components/ort-link";
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { zwischenhalt } from "./zurueck";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Leer } from "@/components/admin/ui";
+import { Gruppe, Inhalt, MobilKopf, Zeile } from "./teile";
 import { MINDESTLAENGE, type SuchGruppe } from "@/lib/suche/regeln";
 
 /** So lange nach dem letzten Tastendruck, bis der Server gefragt wird (am Handy tippt man langsamer als am Rechner). */
@@ -29,17 +29,23 @@ function gemerkt(): string {
 const nichts = () => () => {};
 
 /**
- * Suche der Werkstatt-App: Kunde, Kennzeichen, Termin, Rechnung, Kostenvoranschlag, Einstellung. Steht auf „Heute“ über dem Tag
- * (die Treffer ersetzen ihn, solange etwas im Feld steht) und allein auf /app/suche. Wer einen Treffer öffnet, kommt
- * mit „zurück“ auf /app/suche und findet Text und Treffer wieder (`wiederholen`).
+ * Suche der Werkstatt-App: Kunde, Kennzeichen, Termin, Rechnung, Kostenvoranschlag, Einstellung. Steht allein auf
+ * /app/suche (Lupe im Kopf), das Feld im Kopf darüber. Wer einen Treffer öffnet, findet mit „zurück“ Text und Treffer
+ * wieder. `children`: was dasteht, solange nichts eingegeben ist.
  */
-export function AppSuche({ wiederholen = false, children }: { wiederholen?: boolean; children?: React.ReactNode }) {
+export function AppSuche({ children }: { children?: React.ReactNode }) {
   const alt = useSyncExternalStore(nichts, gemerkt, () => "");
   const [eingabe, setEingabe] = useState<string | null>(null);
   const [antwort, setAntwort] = useState<{ q: string; gruppen: SuchGruppe[]; fehler?: boolean }>({ q: "", gruppen: [] });
-  const q = eingabe ?? (wiederholen ? alt : "");
+  const feld = useRef<HTMLInputElement>(null);
+  const q = eingabe ?? alt;
   const suche = q.trim();
   const genug = suche.length >= MINDESTLAENGE;
+
+  // Wer die Lupe antippt, will tippen; mit gemerktem Text kommt man von einem Treffer zurück und liest erst einmal
+  useEffect(() => {
+    if (!gemerkt()) feld.current?.focus({ preventScroll: true });
+  }, []);
 
   useEffect(() => {
     if (!genug) return;
@@ -60,66 +66,52 @@ export function AppSuche({ wiederholen = false, children }: { wiederholen?: bool
   }, [suche, genug]);
 
   const laedt = genug && antwort.q !== suche;
-  // Vor dem Öffnen eines Treffers: „zurück“ führt dann auf die Suche, auch wenn man auf „Heute“ gesucht hat
-  const treffer = () => {
-    merken(suche);
-    zwischenhalt("/app/suche");
-  };
 
   return (
     <>
-      <div className="border-b border-linie bg-boden px-4 py-2">
-        <input
-          type="search"
-          name="suche"
-          value={q}
-          onChange={(e) => {
-            setEingabe(e.target.value);
-            if (wiederholen) merken(e.target.value);
-          }}
-          autoComplete="off"
-          autoCorrect="off"
-          autoCapitalize="off"
-          spellCheck={false}
-          enterKeyHint="search"
-          placeholder="Kunde, Kennzeichen, Rechnung suchen"
-          aria-label="Suchen"
-          className="feld"
-        />
-      </div>
+      <MobilKopf
+        titel="Suche"
+        zurueck="/app"
+        band={
+          <input
+            ref={feld}
+            type="search"
+            name="suche"
+            value={q}
+            onChange={(e) => {
+              setEingabe(e.target.value);
+              merken(e.target.value);
+            }}
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            enterKeyHint="search"
+            placeholder="Kunde, Kennzeichen, Rechnung"
+            aria-label="Suchen"
+            className="feld"
+          />
+        }
+      />
       {!genug ? (
         children
       ) : (
-        <div aria-busy={laedt} className="pb-4">
-          {antwort.gruppen.map((g) => (
-            <section key={g.titel}>
-              <h2 className="bg-boden px-4 pb-2 pt-4 text-sm font-semibold text-grau">{g.titel}</h2>
-              <ul className="grid grid-cols-1 gap-px bg-linie">
-                {g.treffer.map((t, i) => (
-                  <li key={`${t.href}-${i}`}>
-                    {/* Der Text ist ein Datensatz: In die App-Nutzung geht nur die Art des Treffers. */}
-                    <Link href={t.href} onClick={treffer} data-nutzung={`Suche: ${g.titel}`} className="karte block bg-weiss px-4 py-3 active:bg-papier">
-                      <span className="block truncate font-semibold">{t.titel}</span>
-                      {t.zusatz ? <span className="zahlen block truncate text-sm text-grau">{t.zusatz}</span> : null}
-                    </Link>
-                  </li>
-                ))}
-                {g.alle ? (
-                  <li>
-                    <Link href={g.alle} onClick={treffer} data-nutzung={`Suche: ${g.titel}, alle`} className="karte block bg-weiss px-4 py-3 text-sm underline active:bg-papier">
-                      Alle anzeigen
-                    </Link>
-                  </li>
-                ) : null}
-              </ul>
-            </section>
-          ))}
-          {!antwort.gruppen.length ? (
-            <p role="status" className="px-4 py-10 text-center text-grau">
-              {laedt ? "Sucht …" : antwort.fehler ? "Die Suche antwortet gerade nicht. Bitte noch einmal versuchen." : `Nichts gefunden zu „${suche}“.`}
-            </p>
-          ) : null}
-        </div>
+        <Inhalt>
+          <div aria-busy={laedt} className="grid gap-6">
+            {antwort.gruppen.map((g) => (
+              <Gruppe key={g.titel} titel={g.titel}>
+                {/* Der Text ist ein Datensatz: In die App-Nutzung geht nur die Art des Treffers. */}
+                <ul className="liste">
+                  {g.treffer.map((t, i) => (
+                    <Zeile key={`${t.href}-${i}`} href={t.href} titel={t.titel} unter={t.zusatz} pfeil nutzung={`Suche: ${g.titel}`} />
+                  ))}
+                  {g.alle ? <Zeile href={g.alle} titel="Alle anzeigen" pfeil nutzung={`Suche: ${g.titel}, alle`} /> : null}
+                </ul>
+              </Gruppe>
+            ))}
+            {!antwort.gruppen.length ? <Leer>{laedt ? "Sucht …" : antwort.fehler ? "Die Suche antwortet gerade nicht. Bitte noch einmal versuchen." : `Nichts gefunden zu „${suche}“.`}</Leer> : null}
+          </div>
+        </Inhalt>
       )}
     </>
   );

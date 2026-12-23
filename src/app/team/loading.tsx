@@ -1,6 +1,6 @@
 import { MobilSkelett } from "@/components/skelett";
 
-/** Kopfzeile und Karten stehen sofort da, die Tab-Leiste unten bleibt bedienbar. */
+/** Kopf und Reiter („Heute, Woche, Urlaub, Zeiten“) stehen sofort, darunter der Inhalt der Seite. */
 export default function Laden() {
-  return <MobilSkelett />;
+  return <MobilSkelett reiter links />;
 }

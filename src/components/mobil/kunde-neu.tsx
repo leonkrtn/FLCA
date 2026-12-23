@@ -1,5 +1,6 @@
 "use client";
 
+import { Gruppe } from "@/components/mobil/teile";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import { MarkeModell, type Typen } from "@/components/admin/marke-modell";
@@ -25,17 +26,18 @@ export function KundeNeuFormular({ typen }: { typen: Typen }) {
   const w = (n: string) => zustand.werte?.[n] ?? "";
   return (
     <form action={aktion} key={zustand.versuch} className="grid gap-6">
-      <fieldset className="grid grid-cols-2 gap-3">
-        <legend className="mb-2 font-semibold">Kontakt</legend>
+      <Gruppe titel="Kontakt">
+        <div className="karte grid grid-cols-2 gap-4 bg-weiss p-4">
         {FELDER.map((f) => (
           <label key={f.name} className={`block min-w-0 ${f.breit ? "col-span-2" : ""}`}>
             <span className="label">{f.label}</span>
             <input name={f.name} type={f.typ ?? "text"} inputMode={f.modus} autoComplete={f.auto} defaultValue={w(f.name)} required={f.name === "name"} className="feld" />
           </label>
         ))}
-      </fieldset>
-      <fieldset className="grid grid-cols-2 gap-3">
-        <legend className="mb-2 font-semibold">Fahrzeug (optional)</legend>
+        </div>
+      </Gruppe>
+      <Gruppe titel="Fahrzeug (optional)">
+        <div className="karte grid grid-cols-2 gap-4 bg-weiss p-4">
         <label className="col-span-2 block">
           <span className="label">Kennzeichen</span>
           <input name="kennzeichen" autoCapitalize="characters" autoComplete="off" placeholder="OF-AB 123" defaultValue={w("kennzeichen")} className="feld uppercase" />
@@ -45,8 +47,9 @@ export function KundeNeuFormular({ typen }: { typen: Typen }) {
           <span className="label">km-Stand</span>
           <input name="km_stand" inputMode="numeric" autoComplete="off" defaultValue={w("km_stand")} className="feld" />
         </label>
-      </fieldset>
-      <div className="sticky bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] -mx-4 grid gap-2 border-t border-linie bg-weiss px-4 py-3">
+        </div>
+      </Gruppe>
+      <div className="sticky bottom-[calc(var(--leiste-h)+env(safe-area-inset-bottom))] -mx-4 grid gap-2 bg-boden px-4 py-3 md:-mx-8 md:px-8">
         {zustand.status === "fehler" ? <p role="alert" className="text-sm font-semibold text-rot">{zustand.meldung}</p> : null}
         <Anlegen />
       </div>
@@ -57,7 +60,7 @@ export function KundeNeuFormular({ typen }: { typen: Typen }) {
 function Anlegen() {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className={`knopf knopf-dunkel w-full ${pending ? "opacity-60" : ""}`}>
+    <button type="submit" disabled={pending} className={`knopf knopf-rot w-full ${pending ? "opacity-60" : ""}`}>
       {pending ? "Wird angelegt …" : "Kunde anlegen"}
     </button>
   );

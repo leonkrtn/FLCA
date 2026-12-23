@@ -67,7 +67,7 @@ export function ErPositionen({ start, geraete }: { start: ErZeile[]; geraete: { 
               </label>
               {z.geraet_id === "neu" ? <input className="feld" value={z.neu_name} placeholder="Name des neuen Geräts" aria-label="Name des neuen Geräts" onChange={(e) => setze(i, { neu_name: e.target.value })} /> : null}
             </div>
-            <button type="button" className="knopf knopf-rahmen justify-self-start" onClick={() => setZeilen((x) => (x.length > 1 ? x.filter((_, j) => j !== i) : [leer()]))}>
+            <button type="button" className="knopf knopf-gefahr max-md:w-full md:justify-self-start" onClick={() => setZeilen((x) => (x.length > 1 ? x.filter((_, j) => j !== i) : [leer()]))}>
               Entfernen
             </button>
             <details className="@3xl:col-span-6">
@@ -78,7 +78,7 @@ export function ErPositionen({ start, geraete }: { start: ErZeile[]; geraete: { 
         ))}
       </div>
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
-        <button type="button" className="knopf knopf-rahmen knopf-klein" onClick={() => setZeilen((x) => [...x, { ...leer(), mwst_satz: x.at(-1)?.mwst_satz ?? 19, kostenart: x.at(-1)?.kostenart ?? "sonstiges", geraet_id: x.at(-1)?.geraet_id === "neu" ? "" : (x.at(-1)?.geraet_id ?? "") }])}>
+        <button type="button" className="knopf knopf-rahmen max-md:w-full" onClick={() => setZeilen((x) => [...x, { ...leer(), mwst_satz: x.at(-1)?.mwst_satz ?? 19, kostenart: x.at(-1)?.kostenart ?? "sonstiges", geraet_id: x.at(-1)?.geraet_id === "neu" ? "" : (x.at(-1)?.geraet_id ?? "") }])}>
           Position hinzufügen
         </button>
         {/* Je Zeile Begriff und Betrag; die Linie über Brutto läuft durch (kein Spaltenabstand dazwischen) */}

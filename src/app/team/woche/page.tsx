@@ -1,6 +1,5 @@
-import Link from "@/components/ort-link";
 import { EigeneReiter } from "@/components/mobil/eigene-reiter";
-import { Karte, MobilKopf } from "@/components/mobil/teile";
+import { Inhalt, MobilKopf, Zeile } from "@/components/mobil/teile";
 import { benutzerMitRecht } from "@/lib/auth";
 import { einstellungen } from "@/lib/einstellungen";
 import { datumKurzText, zeit } from "@/lib/format";
@@ -25,40 +24,34 @@ export default async function Woche() {
   const tage = Array.from({ length: 7 }, (_, i) => plusTage(heute, i));
   return (
     <>
-      <MobilKopf titel="Deine Woche" />
-      <EigeneReiter zeiten={module.zeiterfassung && Boolean(b.zeiterfassung)} />
-      <div className="grid grid-cols-1 gap-px bg-linie">
+      <MobilKopf titel="Deine Woche" band={<EigeneReiter zeiten={module.zeiterfassung && Boolean(b.zeiterfassung)} />} />
+      <Inhalt className="gap-y-4">
         {tage.map((d) => {
           // Wochenplan mit Ausnahmen und genehmigten Abwesenheiten; beantragte stehen nur als Hinweis daneben
           const z = plan ? arbeitsfenster(plan, d) : [];
           const a = (abw ?? []).find((x) => x.von <= d && x.bis >= d && (!x.von_zeit || x.status === "beantragt"));
           const halb = (abw ?? []).find((x) => x.von <= d && x.bis >= d && x.von_zeit && x.status === "genehmigt");
           const t = (termine ?? []).filter((x) => berlinDatum(new Date(x.beginn)) === d) as unknown as { id: string; beginn: string; ende: string; leistung_name: string; fahrzeug: { kennzeichen: string } | null }[];
+          const art = (x: { art: string }) => (x.art === "krank" ? "krank" : x.art === "urlaub" ? "Urlaub" : "frei");
+          const weg = [a ? `${art(a)}${a.status === "beantragt" ? " (beantragt)" : ""}` : "", halb ? `${art(halb)} ${halb.von_zeit?.slice(0, 5)}–${halb.bis_zeit?.slice(0, 5)}` : ""].filter(Boolean).join(", ");
+          const arbeitszeit = z.map(([x, y]) => `${x}–${y}`).join(", ");
           return (
-            <Karte key={d} className={d === heute ? "border-l-4 border-rot" : ""}>
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="font-semibold">{datumKurzText(d)}</span>
-                <span className="zahlen text-sm">
-                  {a ? <span className="font-sans text-grau">{a.art === "krank" ? "krank" : a.art === "urlaub" ? "Urlaub" : "frei"}{a.status === "beantragt" ? " (beantragt)" : ""}</span> : z.length ? z.map(([x, y]) => `${x}–${y}`).join(", ") : <span className="font-sans text-grau">frei</span>}
-                </span>
+            // Links der Tag, rechts seine Einträge: jeder Eintrag eine Zeile, alle gleich hoch
+            <section key={d} aria-label={datumKurzText(d)} className="grid grid-cols-[3rem_minmax(0,1fr)] gap-3">
+              <div className={`grid h-14 content-center rounded-lg text-center ${d === heute ? "bg-rot text-hell" : ""}`}>
+                <span className={`text-sm leading-4 ${d === heute ? "" : "text-grau"}`}>{datumKurzText(d).slice(0, 2)}</span>
+                <span className="zahlen text-lg font-semibold leading-6">{Number(d.slice(8))}</span>
               </div>
-              {halb ? <p className="text-sm text-grau">{halb.art === "krank" ? "krank" : halb.art === "urlaub" ? "Urlaub" : "frei"} {halb.von_zeit?.slice(0, 5)}–{halb.bis_zeit?.slice(0, 5)} Uhr</p> : null}
-              {t.length ? (
-                <ul className="mt-2 space-y-1 text-sm">
-                  {t.map((x) => (
-                    <li key={x.id}>
-                      <Link href={`/team/auftrag/${x.id}`} className="flex gap-3 active:bg-papier">
-                        <span className="zahlen text-grau">{zeit(x.beginn)}</span>
-                        <span className="min-w-0">{x.leistung_name} {x.fahrzeug ? <span className="text-grau">· {x.fahrzeug.kennzeichen}</span> : null}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </Karte>
+              <ul className="liste">
+                {weg || !t.length ? <Zeile titel={weg || (arbeitszeit ? "Nichts eingeplant" : "Frei")} unter={arbeitszeit ? `${arbeitszeit} Uhr` : undefined} /> : null}
+                {t.map((x) => (
+                  <Zeile key={x.id} href={`/team/auftrag/${x.id}`} links={zeit(x.beginn)} titel={x.leistung_name} unter={[`bis ${zeit(x.ende)}`, x.fahrzeug?.kennzeichen].filter(Boolean).join(" · ")} pfeil nutzung="Auftrag der Woche" />
+                ))}
+              </ul>
+            </section>
           );
         })}
-      </div>
+      </Inhalt>
     </>
   );
 }

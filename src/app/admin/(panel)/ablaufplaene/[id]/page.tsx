@@ -1,7 +1,7 @@
 import Link from "@/components/ort-link";
 import { notFound } from "next/navigation";
 import { Abschliessen, Checkliste, KommentarFormular, PunkteErgaenzen } from "@/components/ablauf";
-import { Absenden, Formular, Senden } from "@/components/admin/formular";
+import { Formular, Senden } from "@/components/admin/formular";
 import { Abschnitt, Auswahl, Feld, Kopf, Marke, Textfeld } from "@/components/admin/ui";
 import { DateiKnopf } from "@/components/mobil/datei-knopf";
 import { kommentareLaden, personName, planLaden, planNummer, punktAnsicht, punkteLaden, scansLaden } from "@/lib/ablauf/daten";
@@ -34,23 +34,20 @@ export default async function AblaufDetail({ params }: { params: Promise<{ id: s
     <>
       <Kopf
         zurueck={t ? { href: `/admin/termine/${t.id}`, text: "Termin" } : { href: "/admin/ablaufplaene", text: "Ablaufpläne" }}
-        titel={p.titel}
-        unter={
-          <span className="flex flex-wrap items-center gap-2">
-            {p.erledigt_am ? <Marke ton="ok">abgeschlossen</Marke> : offen < punkte.length ? <Marke ton="warnung">in Arbeit</Marke> : <Marke ton="hell">offen</Marke>}
-            <span className="zahlen">
-              {planNummer(p)} · {punkte.length - offen} von {punkte.length} erledigt
-            </span>
-          </span>
+        titel={p.titel} marke={p.erledigt_am ? <Marke ton="ok">abgeschlossen</Marke> : offen < punkte.length ? <Marke ton="warnung">in Arbeit</Marke> : <Marke ton="hell">offen</Marke>}
+        mehr={
+          <Formular aktion={ablaufLoeschen.bind(null, p.id)} bestaetigen="Ablaufplan mit allen Haken, Fotos, Kommentaren und Scans löschen?">
+            <Senden art="gefahr">Ablaufplan löschen</Senden>
+          </Formular>
         }
       >
         <DateiKnopf art="datei" href={`/admin/ablaufplaene/${p.id}/pdf`} className="knopf knopf-rahmen">
           Drucken
         </DateiKnopf>
       </Kopf>
-      <div className="grid gap-x-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="spalten">
         <div>
-          <Abschnitt titel="Punkte">
+          <Abschnitt titel="Punkte" aktion={<span className="zahlen">{punkte.length - offen} von {punkte.length} erledigt · {planNummer(p)}</span>}>
             <Checkliste punkte={punkte.map((x) => punktAnsicht(x, b.id))} aendern buero kamera={false} />
             <div className="mt-4 border-t border-linie pt-4">
               <PunkteErgaenzen planId={p.id} buero />
@@ -155,10 +152,6 @@ export default async function AblaufDetail({ params }: { params: Promise<{ id: s
               <Abschliessen planId={p.id} offen={offen} />
             )}
           </Abschnitt>
-
-          <Formular aktion={ablaufLoeschen.bind(null, p.id)} bestaetigen="Ablaufplan mit allen Haken, Fotos, Kommentaren und Scans löschen?" className="px-1">
-            <Absenden className="min-h-8 text-sm text-grau underline hover:text-rot">Ablaufplan löschen</Absenden>
-          </Formular>
         </div>
       </div>
     </>

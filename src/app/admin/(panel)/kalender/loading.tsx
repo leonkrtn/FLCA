@@ -4,8 +4,8 @@ import { KopfSkelett, Laedt, S } from "@/components/skelett";
 export default function Laden() {
   return (
     <Laedt>
-      <KopfSkelett />
-      <div className="grid grid-cols-7 gap-px bg-linie">
+      <KopfSkelett band />
+      <div className="karte grid grid-cols-7 gap-px overflow-hidden bg-linie">
         {Array.from({ length: 7 }, (_, i) => (
           <div key={i} className="min-h-[28rem] bg-weiss p-2">
             <S className="mb-4 h-4 w-12" />

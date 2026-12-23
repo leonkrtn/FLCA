@@ -1,8 +1,10 @@
+import { Klappe } from "@/components/mobil/klappe";
+import { Hinweis, Leer } from "@/components/admin/ui";
 import Link from "@/components/ort-link";
 import { notFound } from "next/navigation";
 import { Abschliessen, Checkliste, KommentarFormular, PunkteErgaenzen } from "@/components/ablauf";
-import { Karte, MobilKopf } from "@/components/mobil/teile";
-import { darfPlan, kommentareLaden, planLaden, planNummer, punktAnsicht, punkteLaden } from "@/lib/ablauf/daten";
+import { Gruppe, Inhalt, Karte, MobilKopf, Zeile } from "@/components/mobil/teile";
+import { darfPlan, kommentareLaden, planLaden, punktAnsicht, punkteLaden } from "@/lib/ablauf/daten";
 import { benutzerMitRecht } from "@/lib/auth";
 import { datumKurzText, datumZeit, zeit } from "@/lib/format";
 import { darf } from "@/lib/rollen";
@@ -25,70 +27,78 @@ export default async function TeamAblauf({ params }: { params: Promise<{ id: str
 
   return (
     <>
-      <MobilKopf
-        titel={p.titel}
-        unter={`${planNummer(p)} · ${punkte.length - offen} von ${punkte.length} erledigt`}
-        zurueck={t ? `/team/auftrag/${t.id}` : "/team"}
-      />
-      <div className="grid gap-2 p-2">
-        {t ? (
-          <Karte href={["bestaetigt", "erledigt"].includes(t.status) && t.beginn ? `/team/auftrag/${t.id}` : undefined}>
-            <p className="zahlen font-semibold">{t.fahrzeug?.kennzeichen ?? "ohne Kennzeichen"}</p>
-            <p className="text-sm">{[t.fahrzeug?.marke_modell, t.leistung_name].filter(Boolean).join(" · ")}</p>
-            {t.beginn ? <p className="zahlen text-sm text-grau">{datumKurzText(t.beginn)}, {zeit(t.beginn)} Uhr</p> : null}
-          </Karte>
-        ) : null}
-        {p.hinweis ? (
-          <Karte>
-            <p className="text-sm text-grau">Hinweis vom Büro</p>
-            <p className="whitespace-pre-line">{p.hinweis}</p>
-          </Karte>
-        ) : null}
-        {p.erledigt_am ? (
-          <p className="bg-kreide px-4 py-3 font-semibold">
-            Abgeschlossen {datumZeit(p.erledigt_am)}
-            {p.abschluss?.name ? ` von ${p.abschluss.name}` : ""}
-          </p>
-        ) : null}
-
-        <Karte>
-          <h2 className="font-semibold">Zu tun</h2>
-          <Checkliste punkte={punkte.map((x) => punktAnsicht(x, b.id))} aendern={aendern} />
-        </Karte>
-        {aendern ? (
-          <Karte>
-            <PunkteErgaenzen planId={p.id} />
-          </Karte>
-        ) : null}
-
-        <h2 className="px-2 pt-4 font-semibold">Kommentare</h2>
-        {kommentare.map((k) => (
-          <Karte key={k.id}>
-            <p className="whitespace-pre-line">{k.text}</p>
-            <p className="text-xs text-grau">
-              {k.profil?.name ?? "?"} · {datumZeit(k.erstellt_am)}
-            </p>
-          </Karte>
-        ))}
-        {aendern ? (
-          <Karte>
-            <KommentarFormular planId={p.id} />
-          </Karte>
-        ) : !kommentare.length ? (
-          <p className="px-2 text-grau">Keine Kommentare.</p>
-        ) : null}
-
-        {!p.erledigt_am ? (
-          <div className="px-2 pt-4">
-            <Abschliessen planId={p.id} offen={offen} />
+      <MobilKopf titel={p.titel} zurueck={t ? `/team/auftrag/${t.id}` : "/team"} />
+      <Inhalt>
+        {t || p.hinweis || p.erledigt_am ? (
+          <div className="grid gap-2">
+            {p.erledigt_am ? (
+              <Hinweis ton="ok">
+                Abgeschlossen {datumZeit(p.erledigt_am)}
+                {p.abschluss?.name ? ` von ${p.abschluss.name}` : ""}
+              </Hinweis>
+            ) : null}
+            {p.hinweis ? (
+              <Hinweis>
+                <span className="font-semibold">Vom Büro:</span> <span className="whitespace-pre-line">{p.hinweis}</span>
+              </Hinweis>
+            ) : null}
+            {t ? (
+              <ul className="liste">
+                <Zeile
+                  href={["bestaetigt", "erledigt"].includes(t.status) && t.beginn ? `/team/auftrag/${t.id}` : undefined}
+                  titel={[t.fahrzeug?.kennzeichen ?? "ohne Kennzeichen", t.fahrzeug?.marke_modell].filter(Boolean).join(" · ")}
+                  unter={[t.beginn ? `${datumKurzText(t.beginn)}, ${zeit(t.beginn)} Uhr` : "", t.leistung_name].filter(Boolean).join(" · ")}
+                  pfeil
+                  nutzung="Auftrag zum Ablaufplan"
+                />
+              </ul>
+            ) : null}
           </div>
         ) : null}
+
+        <Gruppe titel="Zu tun" rechts={<span className="zahlen">{punkte.length - offen} von {punkte.length} erledigt</span>}>
+          <Karte>
+            <Checkliste punkte={punkte.map((x) => punktAnsicht(x, b.id))} aendern={aendern} />
+          </Karte>
+          <div className="mt-2 grid gap-2">
+            {!p.erledigt_am ? <Abschliessen planId={p.id} offen={offen} /> : null}
+            {aendern ? (
+              <Klappe id="punkte-neu" titel="Punkte hinzufügen">
+                <PunkteErgaenzen planId={p.id} />
+              </Klappe>
+            ) : null}
+          </div>
+        </Gruppe>
+
+        <Gruppe titel="Kommentare">
+          <Karte>
+            {kommentare.length ? (
+              <ul className="grid gap-3">
+                {kommentare.map((k) => (
+                  <li key={k.id}>
+                    <p className="whitespace-pre-line">{k.text}</p>
+                    <p className="text-sm text-grau">
+                      {k.profil?.name ?? "?"} · {datumZeit(k.erstellt_am)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {aendern ? (
+              <div className={kommentare.length ? "mt-4" : ""}>
+                <KommentarFormular planId={p.id} />
+              </div>
+            ) : !kommentare.length ? (
+              <Leer>Keine Kommentare.</Leer>
+            ) : null}
+          </Karte>
+        </Gruppe>
         {darf(b.rolle, "termine") ? (
-          <Link href={`/app/ablaufplaene/${p.id}`} className="px-2 py-3 text-sm text-grau underline">
-            In der Werkstatt-App öffnen (Drucken, Blatt einscannen)
+          <Link href={`/app/ablaufplaene/${p.id}`} className="knopf knopf-rahmen">
+            Drucken oder Blatt einscannen
           </Link>
         ) : null}
-      </div>
+      </Inhalt>
     </>
   );
 }

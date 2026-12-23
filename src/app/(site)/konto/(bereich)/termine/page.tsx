@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Marke } from "@/components/admin/ui";
 import { DateiKnopf } from "@/components/mobil/datei-knopf";
+import { Gruppe, Zeile } from "@/components/mobil/teile";
 import { TerminKnoepfe } from "@/components/site/konto-aktionen";
-import { DatumKachel, Karte, Leer, ListenLink, Marke } from "@/components/site/konto-ui";
+import { DatumKachel, KontoKarte, KontoLeer, TerminMarke } from "@/components/site/konto-ui";
 import { einstellungen } from "@/lib/einstellungen";
 import { datum, euro, zeit } from "@/lib/format";
 import { kontoKvs, kontoTermine, kundenFormulare } from "@/lib/konto/daten";
@@ -21,91 +23,92 @@ export default async function KontoTermine() {
   const frueher = termine.filter((t) => !kommend.includes(t));
 
   return (
-    <div className="grid gap-10">
-      <section className="grid gap-3">
-        <div className="flex items-baseline justify-between gap-4">
-          <h2 className="schmal text-3xl">Kommend</h2>
-          <Link href="/termin" className="knopf knopf-rot knopf-klein">
-            Termin anfragen
-          </Link>
-        </div>
+    <div className="grid gap-6">
+      <Gruppe titel="Kommend">
         {kommend.length ? (
-          <ul className="grid gap-3 lg:grid-cols-2">
+          <ul className="gleich-hoch gap-2 md:grid-cols-2">
             {kommend.map((t) => {
               const offenFuerAenderung = aenderbar(t, jetzt, e.buchung.stornoFristStd);
               return (
-                <li key={t.id} className="grid content-start gap-5 rounded-lg bg-flaeche p-5">
-                  <Link href={`/t/${t.token}`} className="flex items-center gap-4" aria-label={`Termin ${t.leistung_name} ansehen`}>
-                    <DatumKachel wert={t.beginn} />
-                    <div className="min-w-0">
-                      <Marke hell={t.status === "angefragt"}>{terminStand(t, jetzt)}</Marke>
-                      <p className="schmal mt-1 text-2xl">{t.beginn ? `${zeit(t.beginn)} Uhr` : "Wir melden uns"}</p>
-                      <p className="truncate">{t.leistung_name}</p>
-                      {t.fahrzeug ? <p className="text-sm text-grau">{t.fahrzeug.kennzeichen}</p> : null}
+                <li key={t.id}>
+                  <KontoKarte className="flex h-full flex-col gap-4">
+                    <Link href={`/t/${t.token}`} className="flex items-center gap-4" aria-label={`Termin ${t.leistung_name} ansehen`} data-nutzung="Termin ansehen">
+                      <DatumKachel wert={t.beginn} />
+                      <span className="grid min-w-0 flex-1 justify-items-start gap-1">
+                        <TerminMarke stand={terminStand(t, jetzt)} />
+                        <span className="zahlen schmal text-2xl">{t.beginn ? `${zeit(t.beginn)} Uhr` : "Wir melden uns"}</span>
+                        <span className="block max-w-full truncate">
+                          {t.leistung_name}
+                          {t.fahrzeug ? ` · ${t.fahrzeug.kennzeichen}` : ""}
+                        </span>
+                      </span>
+                    </Link>
+                    <div className="mt-auto grid gap-2">
+                      {!offenFuerAenderung && t.beginn && ["angefragt", "bestaetigt"].includes(t.status) ? (
+                        <p className="text-sm text-grau">Weniger als {e.buchung.stornoFristStd} Stunden vorher ändern Sie den Termin bitte telefonisch.</p>
+                      ) : null}
+                      <TerminKnoepfe terminId={t.id} href={`/t/${t.token}`} aenderbar={offenFuerAenderung} />
                     </div>
-                    <span className="ml-auto shrink-0 self-start text-sm font-semibold text-grau">Ansehen</span>
-                  </Link>
-                  <TerminKnoepfe terminId={t.id} href={`/t/${t.token}`} aenderbar={offenFuerAenderung} />
-                  {!offenFuerAenderung && t.beginn && ["angefragt", "bestaetigt"].includes(t.status) ? (
-                    <p className="text-sm text-grau">Weniger als {e.buchung.stornoFristStd} Stunden vorher ändern Sie den Termin bitte telefonisch.</p>
-                  ) : null}
+                  </KontoKarte>
                 </li>
               );
             })}
           </ul>
         ) : (
-          <Leer>Gerade ist kein Termin geplant.</Leer>
+          <KontoLeer>Gerade ist kein Termin geplant.</KontoLeer>
         )}
-      </section>
+        <div className="knopfreihe knopfreihe-frei mt-2">
+          <Link href="/termin" className="knopf knopf-rot">
+            Termin anfragen
+          </Link>
+        </div>
+      </Gruppe>
 
       {kvs.length ? (
-        <Karte titel="Kostenvoranschläge">
-          <ul className="grid gap-2">
+        <Gruppe titel="Kostenvoranschläge" anzahl={kvs.length}>
+          <ul className="liste">
             {kvs.map((x) => (
-              <li key={x.id}>
-                <ListenLink
-                  href={`/k/${x.token}`}
-                  titel={x.nummer}
-                  unter={`${euro(Number(x.summe_brutto_cent))}${x.datum ? ` · vom ${datum(x.datum)}` : ""}`}
-                  rechts={x.status === "offen" ? <Marke hell>Antwort fehlt</Marke> : "angenommen"}
-                />
-              </li>
+              <Zeile
+                key={x.id}
+                href={`/k/${x.token}`}
+                nutzung="Kostenvoranschlag"
+                titel={euro(Number(x.summe_brutto_cent))}
+                unter={`${x.nummer}${x.datum ? ` · ${datum(x.datum)}` : ""}`}
+                rechts={x.status === "offen" ? <Marke ton="warnung">Antwort fehlt</Marke> : <Marke ton="ok">angenommen</Marke>}
+                pfeil
+              />
             ))}
           </ul>
-        </Karte>
+        </Gruppe>
       ) : null}
 
       {frueher.length ? (
-        <Karte titel="Frühere Termine">
-          <ul className="grid gap-2">
+        <Gruppe titel="Frühere Termine">
+          <ul className="liste">
             {frueher.map((t) => {
               const eigene = formulare.filter((f) => f.termin_id === t.id);
-              return (
-                <li key={t.id} className="rounded-md bg-boden">
-                  <Link href={`/t/${t.token}`} className="flex min-h-14 items-center justify-between gap-4 px-4 py-3">
-                    <span className="min-w-0">
-                      <span className="block font-semibold">{t.leistung_name}</span>
-                      <span className="block text-sm text-grau">
-                        {t.beginn ? datum(t.beginn) : "ohne Termin"}
-                        {t.fahrzeug ? ` · ${t.fahrzeug.kennzeichen}` : ""}
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-sm font-semibold text-grau">{terminStand(t, jetzt)}</span>
-                  </Link>
-                  {eigene.length ? (
-                    <div className="flex flex-wrap gap-2 px-4 pb-3">
-                      {eigene.map((f) => (
-                        <DateiKnopf key={f.id} art="datei" href={`/konto/formular/${f.id}`} className="rounded-md bg-flaeche px-3 py-1.5 text-sm font-semibold">
-                          {f.art}
-                        </DateiKnopf>
-                      ))}
-                    </div>
-                  ) : null}
-                </li>
-              );
+              return [
+                <Zeile
+                  key={t.id}
+                  href={`/t/${t.token}`}
+                  nutzung="Früherer Termin"
+                  titel={t.leistung_name}
+                  unter={`${t.beginn ? datum(t.beginn) : "ohne Termin"}${t.fahrzeug ? ` · ${t.fahrzeug.kennzeichen}` : ""}`}
+                  rechts={<TerminMarke stand={terminStand(t, jetzt)} />}
+                  pfeil
+                />,
+                // Protokolle zum Termin (Übergabe, Prüfblatt) gleich darunter, eingerückt
+                ...eigene.map((f) => (
+                  <li key={f.id}>
+                    <DateiKnopf art="datei" href={`/konto/formular/${f.id}`} className="flex min-h-14 w-full items-center px-4 pl-8 text-left font-semibold hover:bg-papier">
+                      {f.art}
+                    </DateiKnopf>
+                  </li>
+                )),
+              ];
             })}
           </ul>
-        </Karte>
+        </Gruppe>
       ) : null}
     </div>
   );

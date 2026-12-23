@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { abmelden } from "@/app/login/actions";
 import { Logo } from "@/components/logo";
 import { KopfSuche } from "@/components/admin/kopf-suche";
-import { AdminNav, EinstellungenSymbol, KontoMenue } from "@/components/admin/nav";
+import { AdminNav, EinstellungenSymbol, KontoMenue, MenueSchublade } from "@/components/admin/nav";
 import { benutzerMitRecht } from "@/lib/auth";
 import { erinnerungenNachholen } from "@/lib/automatik";
 import { einstellungen } from "@/lib/einstellungen";
@@ -27,37 +27,40 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const seiten = eintraege.flatMap((x) => (x.kinder ? x.kinder.map((k) => ({ href: k.href, text: k.text, gruppe: x.text === k.text ? x.gruppe : x.text })) : [{ href: x.href, text: x.text, gruppe: x.gruppe }]));
   const einstellungenEintrag = eintraege.find((n) => n.href === "/admin/einstellungen");
 
-  return (
-    <div className="mit-kopf min-h-dvh bg-boden lg:pl-60">
-      {/* Reicht die Seite einmal unter die Statusleiste (Web-App mit viewport-fit=cover), hält der Kopf so viel
-          Abstand, wie die Statusleiste hoch ist; im Browser bleibt es beim normalen Abstand.
-          Am großen Bildschirm ist die Leiste fest (fixed, oben bis unten) statt sticky mit h-dvh: Sticky federte beim
-          Überscrollen mit und änderte mit der ein- und ausfahrenden Adressleiste (dvh) seine Höhe, dann stand der
-          dunkle Balken versetzt. Passt das Menü nicht in die Höhe, scrollt es in sich. */}
-      <aside className="sticky top-0 z-30 flex flex-col gap-3 bg-graphit pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-boden lg:fixed lg:inset-y-0 lg:left-0 lg:w-60 lg:overflow-y-auto lg:overscroll-contain lg:pb-5 lg:pt-[max(1.25rem,env(safe-area-inset-top))]">
-        <div className="flex items-center justify-between gap-3 px-6 lg:flex-col lg:items-start lg:px-5">
-          <Link href="/admin" aria-label="Übersicht" className="lg:px-1">
-            <Logo className="h-10 w-auto lg:h-14" />
-          </Link>
-          <Link href="/app" className="text-xs text-grau-hell underline lg:hidden">
-            Werkstatt-App
-          </Link>
-        </div>
+  const menue = (
+    <>
+      <Link href="/admin" aria-label="Übersicht" className="shrink-0 px-6 pb-4 pt-[max(1.25rem,env(safe-area-inset-top))]">
+        <Logo className="h-14 w-auto" />
+      </Link>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4">
         <AdminNav eintraege={eintraege} />
-        <div className="mx-3 mt-auto hidden border-t border-white/10 px-3 pt-4 text-sm lg:block">
-          <div className="flex items-start justify-between gap-2">
-            <KontoMenue name={b.name || b.email} rolle={rollenName(b.rolle)} abmelden={abmelden} />
-            {einstellungenEintrag ? <EinstellungenSymbol href={einstellungenEintrag.href} anzahl={einstellungenEintrag.anzahl} /> : null}
-          </div>
+      </div>
+      <div className="flex shrink-0 items-center gap-1 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2">
+        <KontoMenue name={b.name || b.email} rolle={rollenName(b.rolle)} abmelden={abmelden} />
+        {einstellungenEintrag ? <EinstellungenSymbol href={einstellungenEintrag.href} anzahl={einstellungenEintrag.anzahl} /> : null}
+      </div>
+    </>
+  );
+
+  return (
+    <div className="mit-kopf min-h-dvh bg-boden lg:pl-(--menue-b)">
+      {/* Am großen Bildschirm ist das Menü fest (fixed, oben bis unten) statt sticky mit h-dvh: Sticky federte beim
+          Überscrollen mit und änderte mit der ein- und ausfahrenden Adressleiste (dvh) seine Höhe, dann stand der
+          dunkle Balken versetzt. Passt es nicht in die Höhe, scrollt der mittlere Teil in sich, Logo und Konto bleiben. */}
+      <aside className="kopf-dunkel fixed inset-y-0 left-0 z-30 hidden w-(--menue-b) flex-col lg:flex">{menue}</aside>
+      {/* Kopfleiste mit der Suche: bleibt beim Scrollen stehen. Ihre Höhe steht als --kopf in globals.css, damit Klebendes
+          und bildschirmhohe Ansichten (Mail) darunter Platz lassen. Der Abstand für die Statusleiste gilt, falls die
+          Seite einmal darunter reicht (Web-App mit viewport-fit=cover). */}
+      <header className="kopf-dunkel sticky top-0 z-20 px-(--rand) pt-[env(safe-area-inset-top)]">
+        <div className="flex h-16 items-center gap-3">
+          <MenueSchublade>{menue}</MenueSchublade>
+          <KopfSuche seiten={seiten} />
         </div>
-      </aside>
-      {/* Flacher Kopf mit der Suche, nur am Rechner (Wunsch des Betreibers). Seine Höhe steht als --kopf in globals.css,
-          damit Klebendes und bildschirmhohe Ansichten (Mail) darunter Platz lassen. */}
-      <header className="sticky top-0 z-20 hidden h-(--kopf) items-center border-b border-linie bg-weiss px-10 lg:flex">
-        <KopfSuche seiten={seiten} />
+        {/* Bogen unter der Leiste: zu sehen, sobald der Seitenkopf weggescrollt ist */}
+        <div aria-hidden className="bogen top-full hidden lg:block" />
       </header>
-      <main className="min-w-0 px-4 py-6 md:px-8 lg:px-10 lg:py-10">
-        <div className="mx-auto max-w-[1200px] has-[.vollbreite]:max-w-none">{children}</div>
+      <main className="relative min-w-0 px-(--rand) pb-10">
+        <div className="mx-auto max-w-[1280px] has-[.vollbreite]:max-w-none">{children}</div>
         <Auffrischen />
         {e.nutzung.aktiv ? <NutzungErfassen /> : null}
       </main>

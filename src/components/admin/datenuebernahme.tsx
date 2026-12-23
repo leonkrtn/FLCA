@@ -19,7 +19,7 @@ export function Datenuebernahme() {
     <form action={ausfuehren} className="grid max-w-2xl gap-5">
       <label className="grid gap-1">
         <span className="label">CSV-Dateien</span>
-        <input type="file" name="dateien" accept=".csv,text/csv" multiple required className="feld min-h-12 py-2 file:mr-3 file:rounded-md file:border-0 file:bg-flaeche file:px-3 file:py-1.5 file:text-sm file:font-semibold" />
+        <input type="file" name="dateien" accept=".csv,text/csv" multiple required className="feld min-h-12 py-2 file:mr-3 file:rounded file:border-0 file:bg-flaeche file:px-3 file:py-1.5 file:text-sm file:font-semibold" />
         <span className="text-sm text-grau">kunden.csv, rechnungen.csv und positionen.csv zusammen auswählen. Die Art erkennt das System an den Spalten, der Dateiname ist egal.</span>
       </label>
       <Schalter label="Nur Probelauf" name="probelauf" an hilfe="Prüft und zählt, speichert aber nichts. Zum Übernehmen ausschalten und noch einmal einlesen." />

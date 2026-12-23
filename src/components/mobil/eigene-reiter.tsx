@@ -6,7 +6,7 @@ import { MobilReiter } from "./teile";
 
 /**
  * „Meine Arbeit“ in der Werkstatt-App: Die Seiten kommen aus der Team-App, deren Tab-Leiste es hier nicht gibt.
- * Diese Reiter ersetzen sie; in der Team-App selbst erscheinen sie nicht.
+ * Diese Reiter im Band des Kopfs ersetzen sie; in der Team-App selbst erscheinen sie nicht (leeres Band: keins).
  */
 export function EigeneReiter({ zeiten }: { zeiten: boolean }) {
   const { app } = useOrt();

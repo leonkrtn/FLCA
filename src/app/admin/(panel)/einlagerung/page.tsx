@@ -1,3 +1,4 @@
+import { Suchfeld } from "@/components/admin/suchfeld";
 import { PRO_SEITE, seiteVon, Seitennavigation } from "@/components/admin/seitennavigation";
 import Link from "@/components/ort-link";
 import { EinlagerungFelder } from "@/components/admin/einlagerung-felder";
@@ -28,8 +29,8 @@ export default async function Einlagerung({ searchParams }: { searchParams: Prom
   const liste = (data ?? []) as Z[];
   return (
     <>
-      <Kopf titel="Rädereinlagerung" unter={`${ansicht === "aktiv" ? count : ""}${ansicht === "aktiv" ? " Sätze im Lager" : ""}`}>
-        <Link href="/admin/einlagerung?neu=1" className="knopf knopf-dunkel">Räder einlagern</Link>
+      <Kopf titel="Rädereinlagerung">
+        <Link href="/admin/einlagerung?neu=1" className="knopf knopf-rot">Räder einlagern</Link>
       </Kopf>
       {neu ? (
         <Abschnitt titel="Räder einlagern">
@@ -41,17 +42,13 @@ export default async function Einlagerung({ searchParams }: { searchParams: Prom
             <Feld label="E-Mail" name="email" typ="email" />
             <EinlagerungFelder />
             <EinlagerungFotoFeld />
-            <div className="sm:col-span-2 lg:col-span-4"><Senden vorab="Eingelagert">Einlagern</Senden></div>
+            <div className="sm:col-span-2 lg:col-span-4"><Senden art="rot" vorab="Eingelagert">Einlagern</Senden></div>
           </Formular>
         </Abschnitt>
       ) : null}
-      <Reiter aktiv={`/admin/einlagerung?ansicht=${ansicht}`} eintraege={[{ href: "/admin/einlagerung?ansicht=aktiv", text: "Im Lager" }, { href: "/admin/einlagerung?ansicht=ausgelagert", text: "Ausgelagert" }]} />
-      <form className="mb-4 max-w-sm">
-        <input type="hidden" name="ansicht" value={ansicht} />
-        <input name="q" defaultValue={q} placeholder="Kennzeichen, Name oder Lagerplatz" className="feld" aria-label="Suche" />
-      </form>
+      <Reiter aktiv={`/admin/einlagerung?ansicht=${ansicht}`} eintraege={[{ href: "/admin/einlagerung?ansicht=aktiv", text: "Im Lager" }, { href: "/admin/einlagerung?ansicht=ausgelagert", text: "Ausgelagert" }]} rechts={<Suchfeld wert={q} text="Kennzeichen, Name oder Lagerplatz" versteckt={{ ansicht }} />} />
       {liste.length ? (
-        <div className="bg-weiss p-4 md:p-6">
+        <div className="kasten karte bg-weiss p-4 md:p-5">
           <Tabelle liste kopf={[{ text: "Platz", vor: "Platz" }, "Kennzeichen", "Kunde", "Räder", "Größe", { text: "min. Profil", zahl: true, vor: "min." }, { text: "Seit", vor: "seit" }]}>
             {liste.map((e) => {
               const p = min(e.profil_vl as number, e.profil_vr as number, e.profil_hl as number, e.profil_hr as number);

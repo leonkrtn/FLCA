@@ -1,36 +1,47 @@
 @import "tailwindcss";
 
 /*
- * Gestaltung „Auftragskarte“: warmes Hellgrau wie ein Hallenboden statt Reinweiß, Schwarz, und genau
- * eine Signalfarbe (RAL 3020 Verkehrsrot) für die eine Handlung, um die es geht: einen Termin anfragen.
- * Rot taucht deshalb nirgends als Dekoration auf.
+ * Gestaltung „Schwarzer Kopf“ (Verwaltung und Apps): schwarzer Kopf und schwarzes Menü, darunter ein heller Bogen in
+ * warmem Hellgrau mit weißen Karten, und genau eine Signalfarbe (RAL 3020 Verkehrsrot) für die eine Handlung der Seite,
+ * für heute, Zähler und Überfälliges. Rot taucht deshalb nirgends als Dekoration auf.
  *
- * Schriftgrößen folgen einer Reihe mit Faktor 1,25 ab 16 px, Abstände einem 4-px-Raster.
+ * Schriftgrößen folgen einer Reihe mit Faktor 1,25 ab 16 px, alle Maße einem 4-px-Raster. Höhen, Ränder und Rundungen
+ * stehen als Variablen unter „Raster“ und werden nirgends nachgebaut: Zwei Köpfe oder Knöpfe, die sich um ein paar Pixel
+ * unterscheiden, fallen beim Wechseln der Seite sofort auf (Wunsch des Betreibers).
  */
 /* „app:“ gilt nur in der Werkstatt-App. Die Seiten der Verwaltung laufen dort noch einmal (src/app/app/(verwaltung));
    was klebt oder fest steht, muss dort zum Beispiel über der Tab-Leiste enden. */
-@custom-variant app (.handy-app[data-leiste="dunkel"] &);
+@custom-variant app (.handy-app[data-app="werkstatt"] &);
 
 @theme {
   --font-display: var(--font-barlow-condensed), "Arial Narrow", sans-serif;
   --font-sans: var(--font-barlow), system-ui, sans-serif;
 
-  --color-boden: #ecebe7;
-  /* Grund der Handy-Apps und Farbe der hellen Tab-Leiste; die Team-App stellt beides auf Weiß (.grund-weiss) */
-  --color-grund: #ecebe7;
-  --color-leiste: #f6f5f2;
+  --color-boden: #efeeea;
+  /* Grund der Handy-Apps und Farbe der Tab-Leiste */
+  --color-grund: #efeeea;
+  --color-leiste: #ffffff;
   --color-papier: #f6f5f2;
   --color-weiss: #ffffff;
-  --color-tinte: #141414;
-  --color-graphit: #1f1e1c;
+  --color-tinte: #161616;
+  --color-graphit: #191817;
   --color-grau: #66635d;
   --color-grau-hell: #a19d95;
-  --color-linie: #d6d3cd;
+  --color-linie: #e4e1db;
   --color-rot: #cc0605;
   --color-rot-dunkel: #a40403;
   --color-ok: #2d6a3e;
   --color-warnung: #8a5a00;
-  --color-kreide: #e9c64b;
+  --color-kreide: #f0cf5a;
+  --color-kreide-hell: #f8e8a8;
+  --color-kreide-schrift: #4d3b00;
+  /* Flächen für Stände (<Marke>) und die Schrift darauf */
+  --color-ok-hell: #dcefe1;
+  --color-ok-schrift: #22582f;
+  --color-rot-hell: #fbe0de;
+  --color-rot-schrift: #a30b06;
+  /* Rahmen von Feldern: kräftiger als Trennlinien, damit man sieht, wo man tippen kann */
+  --color-feldrand: #d3cfc7;
   /* Erhöhte Fläche (Karten, Eingabefelder) und reines Weiß für Text auf Fotos und Video */
   --color-flaeche: #ffffff;
   --color-hell: #ffffff;
@@ -38,15 +49,6 @@
   --color-auf-rot: #ffffff;
   --color-fehler: #a40403;
   /* Logo beim Überfahren mit der Maus: echtes Verkehrsrot, auch auf der Website, wo „rot“ grau ist */
-  /* Mitarbeiter im Kalender der Verwaltung (nur hell): gedämpfte, unterscheidbare Töne, Schrift bleibt tinte */
-  --color-person-1: #9cc3e6;
-  --color-person-2: #f2c38b;
-  --color-person-3: #a8d5a2;
-  --color-person-4: #d9a7c7;
-  --color-person-5: #c9b8f0;
-  --color-person-6: #f0e08a;
-  --color-person-7: #8fd3cf;
-  --color-person-8: #e6a3a3;
 
   --text-xs: 0.8rem;
   --text-xs--line-height: 1.4;
@@ -69,11 +71,61 @@
   --text-6xl: 4.768rem;
   --text-6xl--line-height: 0.92;
 
-  --radius-sm: 2px;
-  --radius: 3px;
-  --radius-md: 4px;
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
 
   --ease-ruhig: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/*
+ * Mitarbeiter im Kalender (nur hell): gedämpfte, unterscheidbare Töne, Schrift bleibt tinte. „static“, weil der Code die
+ * Nummer erst zur Laufzeit einsetzt (farbeVon): Tailwind lässt Werte weg, deren Namen es nirgends ausgeschrieben findet.
+ */
+@theme static {
+  --color-person-1: #9cc3e6;
+  --color-person-2: #f2c38b;
+  --color-person-3: #a8d5a2;
+  --color-person-4: #d9a7c7;
+  --color-person-5: #c9b8f0;
+  --color-person-6: #f0e08a;
+  --color-person-7: #8fd3cf;
+  --color-person-8: #e6a3a3;
+}
+
+/*
+ * Raster der Verwaltung und der Apps. Jede Höhe gibt es genau einmal, alles andere rechnet damit.
+ * Kopf am Handy: eine flache Leiste (Titel und Knöpfe, bleibt beim Scrollen stehen). Eine zweite Höhe gibt es nur mit
+ * einem Band (Tage, Ansicht, Stempeluhr), das genauso hoch ist. Keine Erklärung unter dem Titel (Wunsch des Betreibers).
+ */
+:root {
+  --still: var(--color-weiss);
+  --knopf-h: 3rem;
+  --knopf-klein-h: 2.5rem;
+  --kopfleiste-h: 3.75rem;
+  --kopfband-h: 3.75rem;
+  --rand: 1rem;
+  --bogen: 1.5rem;
+  --leiste-h: 4rem;
+  /* Höhe der Suchleiste in der Verwaltung; außerhalb und schmaler null. Klebendes und Bildschirmhohes rechnet damit. */
+  --kopf: 0px;
+  /* Linke Kante des hellen Bogens (Breite des Menüs) */
+  --menue-b: 0px;
+}
+@media (min-width: 48rem) {
+  :root {
+    --rand: 2rem;
+  }
+}
+@media (min-width: 64rem) {
+  .mit-kopf {
+    --knopf-h: 2.75rem;
+    --knopf-klein-h: 2.25rem;
+    --kopf: 4rem;
+    --menue-b: 14.5rem;
+  }
 }
 
 /* Seitenrand: 16 px am Telefon, 32 px am Tablet, ab 1280 px zentrierte Spalte von 80 rem.
@@ -142,6 +194,69 @@
   textarea {
     font-size: max(16px, 1em);
   }
+  /* Häkchen in Verwaltung und Apps: überall dasselbe Kästchen; die Website behält ihres. */
+  input[type="checkbox"]:not(.dunkel *, .sr-only) {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 2px solid #bfbab1;
+    border-radius: 6px;
+    background: var(--color-weiss) center / 85% no-repeat;
+    cursor: pointer;
+  }
+  input[type="checkbox"]:not(.dunkel *, .sr-only):checked {
+    border-color: #161616;
+    background-color: #161616;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.500 4.500 4.500L19 7.500'/%3E%3C/svg%3E");
+  }
+  input[type="checkbox"]:not(.dunkel *, .sr-only):indeterminate {
+    border-color: #161616;
+    background-color: #161616;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E");
+  }
+  input[type="checkbox"]:not(.dunkel *, .sr-only):disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  /* Schalter (an/aus, <Schalter>): grün, wenn an */
+  input[type="checkbox"].schalter:not(.dunkel *) {
+    width: 2.75rem;
+    height: 1.75rem;
+    border: 0;
+    border-radius: 999px;
+    background: radial-gradient(circle at 0.875rem 50%, #fff 0.6875rem, transparent calc(0.6875rem + 0.5px)) #cdc9c1;
+    transition: background-color 120ms var(--ease-ruhig);
+  }
+  input[type="checkbox"].schalter:not(.dunkel *):checked {
+    background: radial-gradient(circle at calc(100% - 0.875rem) 50%, #fff 0.6875rem, transparent calc(0.6875rem + 0.5px)) var(--color-ok);
+  }
+  /* Aufklappen („Stammdaten bearbeiten“): überall derselbe Pfeil statt des Dreiecks vom Browser */
+  summary:not(.list-none, .dunkel *) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    list-style: none;
+    cursor: pointer;
+  }
+  summary:not(.list-none, .dunkel *)::-webkit-details-marker {
+    display: none;
+  }
+  summary:not(.list-none, .dunkel *)::before {
+    content: "";
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    background: currentColor;
+    opacity: 0.55;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+    transition: transform 120ms var(--ease-ruhig);
+  }
+  details[open] > summary:not(.list-none, .dunkel *)::before {
+    transform: rotate(90deg);
+  }
   :focus-visible {
     outline: 2px solid var(--color-tinte);
     outline-offset: 2px;
@@ -169,7 +284,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    min-height: 3rem;
+    min-height: var(--knopf-h);
     padding: 0.5rem 1.25rem;
     border-radius: var(--radius);
     font-weight: 600;
@@ -182,17 +297,6 @@
     -webkit-tap-highlight-color: transparent;
   }
   /* Auf der dunklen Website sind Knöpfe und Felder runder. In dieser Ebene, damit Utilities (px-0) gewinnen. */
-  :where(.dunkel) .knopf {
-    border-radius: 6px;
-    padding-inline: 1.5rem;
-  }
-  :where(.dunkel) .feld {
-    border-radius: 6px;
-  }
-  /* Rahmen gedämpft statt weiß, damit nichts hart absticht */
-  :where(.dunkel) .knopf-rahmen {
-    border-color: var(--color-grau-hell);
-  }
   .knopf:disabled {
     opacity: 0.45;
     cursor: not-allowed;
@@ -211,79 +315,405 @@
   .knopf-dunkel:hover:not(:disabled) {
     opacity: 0.88;
   }
+  /* Zweiter Knopf neben dem Hauptknopf: ruhige Fläche statt Rahmen. Weiß auf dem Grund, grau in einer Karte; welche
+     Fläche es ist, gibt der Kasten darum vor (--still), damit man es nirgends angeben muss. */
   .knopf-rahmen {
-    border: 1px solid currentColor;
+    background: var(--still, var(--color-weiss));
+    color: var(--color-tinte);
   }
   .knopf-rahmen:hover:not(:disabled) {
-    background: rgb(0 0 0 / 0.05);
+    background: color-mix(in srgb, var(--still, var(--color-weiss)), var(--color-tinte) 7%);
+  }
+  :where(.bg-weiss, .karte, .bg-flaeche) {
+    --still: var(--color-boden);
+  }
+  :where(.bg-boden, .bg-papier, .bg-grund) {
+    --still: var(--color-weiss);
+  }
+  /* Löschen und Absagen: nur rote Schrift, damit man es nicht mit dem roten Hauptknopf verwechselt */
+  .knopf-gefahr {
+    background: var(--still, var(--color-weiss));
+    color: var(--color-rot);
+  }
+  .knopf-gefahr:hover:not(:disabled) {
+    background: var(--color-rot-hell);
   }
   .knopf-klein {
-    min-height: 2.25rem;
-    padding: 0.375rem 0.875rem;
+    min-height: var(--knopf-klein-h);
+    /* Kurze Wörter („ansehen“, „öffnen“) untereinander in einer Liste: alle gleich breit */
+    min-width: 7rem;
+    padding: 0.25rem 0.75rem;
     font-size: var(--text-sm);
   }
-  /* Knopfgruppe statt fester Spalten: füllt die Breite, ein Knopf rutscht erst in die nächste Zeile, wenn er
-     daneben nicht mehr einzeilig passt. So bleiben alle Knöpfe einzeilig und gleich hoch; in festen Spalten brach
-     eine lange Beschriftung um und der Knopf wurde höher als die anderen. Formulare mit class="contents" zählen
-     durch. Mit .knopfreihe-frei ab Tablet-Breite in natürlicher Breite nebeneinander (wie eine Werkzeugleiste). */
-  .knopfreihe {
+  /* Ankreuzen als Fläche (Leistungen, Rollen, Geräte): immer so hoch wie ein Feld, im Raster alle gleich breit */
+  .wahl-feld {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
+    min-height: var(--knopf-h);
+    cursor: pointer;
+    align-items: center;
+    gap: 0.75rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--color-feldrand);
+    background: var(--color-flaeche);
+    padding: 0.375rem 0.75rem;
+    font-size: var(--text-sm);
+    line-height: 1.3;
   }
-  .knopfreihe > :not(.contents),
-  .knopfreihe > .contents > * {
-    flex: 1 1 auto;
+  .wahl-feld:has(:checked) {
+    border-color: var(--color-tinte);
+    font-weight: 600;
   }
-  @media (width >= 40rem) {
-    .knopfreihe-frei > :not(.contents),
-    .knopfreihe-frei > .contents > * {
-      flex: 0 1 auto;
-    }
+  /* Quadratischer Knopf nur mit Zeichen: zurück, vor, suchen, „•••“. Immer derselbe, so hoch wie jeder andere Knopf. */
+  .knopf-zeichen {
+    width: var(--knopf-h);
+    min-width: 0;
+    flex: none;
+    padding: 0;
   }
-  /* In den Handy-Apps am Telefon ein sauberes Raster: je zwei Knöpfe genau halb so breit. Passt eine Beschriftung
-     nicht in die Hälfte, bekommt der Knopf die ganze Zeile (fit-content), statt umzubrechen. */
-  @media (width < 40rem) {
-    .handy-app .knopfreihe > :not(.contents),
-    .handy-app .knopfreihe > .contents > * {
-      flex: 1 1 calc(50% - 0.25rem);
-      min-width: fit-content;
+  .knopf-zeichen.knopf-klein {
+    width: var(--knopf-klein-h);
+  }
+
+  /*
+   * Website (dunkel): Knöpfe und Felder wie bisher. Sie hat ihre eigene Gestaltung und gehört nicht zu diesem Raster.
+   */
+  :where(.dunkel) .knopf:where(:not(.konto-app *)) {
+    border-radius: 6px;
+    padding-inline: 1.5rem;
+  }
+  :where(.dunkel) .knopf-klein:where(:not(.konto-app *)) {
+    min-width: 0;
+    min-height: 2.25rem;
+    padding: 0.375rem 0.875rem;
+  }
+  :where(.dunkel) .knopf-rahmen:where(:not(.konto-app *)) {
+    border: 1px solid currentColor;
+    background: transparent;
+  }
+  :where(.dunkel) .knopf-rahmen:where(:not(.konto-app *)):hover:not(:disabled) {
+    background: rgb(0 0 0 / 0.05);
+  }
+
+  /* Detailseiten am Rechner: links der Inhalt, rechts eine Spalte in immer derselben Breite. .spalten-links: umgekehrt. */
+  .spalten {
+    display: grid;
+    align-items: start;
+    gap: 0 1.5rem;
+  }
+  .spalten > * {
+    min-width: 0;
+  }
+  @media (width >= 64rem) {
+    .spalten {
+      grid-template-columns: minmax(0, 1fr) 22rem;
     }
-    .handy-app .knopfreihe > form:not(.contents) {
-      display: grid;
-    }
-    /* Meldung eines durchgereichten Formulars: eigene Zeile unter den Knöpfen */
-    .handy-app .knopfreihe > .contents > p {
-      flex-basis: 100%;
-      min-width: 0;
+    .spalten-links {
+      grid-template-columns: 22rem minmax(0, 1fr);
     }
   }
 
-  /* Knopfzeile unter dem App-Kopf (<Aktionen>): eine Zeile, volle Breite, alle gleich hoch */
+  /* Karte: weiße Fläche mit Rundung, ohne Rahmen und Schatten. Als Zeile in einer Liste (.liste) ohne eigene Rundung. */
+  .karte {
+    border-radius: var(--radius-lg);
+  }
+  /*
+   * Was zu einer Gruppe gehört, ist gleich hoch, auch wenn ein Eintrag mehr Text hat als der andere (Wunsch des
+   * Betreibers): Alle Zeilen werden so hoch wie die höchste. Nur solange einer aufgeklappt ist oder bearbeitet wird,
+   * bekommt jeder die Höhe, die er braucht.
+   */
+  .liste,
+  .gleich-hoch,
+  .kasten > ul.divide-y {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: 1fr;
+  }
+  .liste:has(details[open], textarea, .ungleich),
+  .gleich-hoch:has(details[open], textarea, .ungleich),
+  .kasten > ul.divide-y:has(details[open], textarea, .ungleich) {
+    grid-auto-rows: auto;
+  }
+  .liste > li,
+  .kasten > ul.divide-y > li:not([class*="flex"], [class*="grid"]) {
+    display: grid;
+    /* Nie breiter als die Karte: Ein gekürzter Text zählt sonst mit voller Länge und schiebt den Stand über den Rand */
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+  }
+  .liste > li > * {
+    min-width: 0;
+    height: 100%;
+  }
+
+  /* Liste in einer Karte: Zeilen mit eingerückter Trennlinie. Jede Zeile bringt ihren Seitenrand (px-4) selbst mit. */
+  .liste {
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--color-weiss);
+    --still: var(--color-boden);
+  }
+  .liste > * {
+    position: relative;
+    border-radius: 0;
+  }
+  .liste > * + *::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 1rem;
+    right: 1rem;
+    height: 1px;
+    background: var(--color-linie);
+  }
+  .kasten ul.divide-y > li {
+    min-height: 3.5rem;
+  }
+  /* Hinweis über oder in einer Karte (<Hinweis>): gelb = bitte beachten, rot = etwas stimmt nicht, grün = passt */
+  .hinweis {
+    border-radius: var(--radius);
+    background: var(--color-kreide-hell);
+    color: var(--color-kreide-schrift);
+    padding: 0.625rem 1rem;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    --still: rgb(255 255 255 / 0.65);
+  }
+  .hinweis-rot {
+    background: var(--color-rot-hell);
+    color: var(--color-rot-schrift);
+  }
+  .hinweis-ok {
+    background: var(--color-ok-hell);
+    color: var(--color-ok-schrift);
+  }
+  .hinweis-ruhig {
+    background: var(--still, var(--color-weiss));
+    color: var(--color-tinte);
+  }
+  /*
+   * Die eine Handlung der Seite: In dieser Hülle („Als Nächstes“, ein Formular zum Anlegen) wird der schwarze Knopf rot,
+   * damit geteilte Bausteine nicht wissen müssen, wo sie stehen.
+   */
+  .hauptsache .knopf-dunkel {
+    background: var(--color-rot);
+    color: var(--color-auf-rot);
+  }
+  .hauptsache .knopf-dunkel:hover:not(:disabled) {
+    background: var(--color-rot-dunkel);
+    opacity: 1;
+  }
+  /* Neben Feldern ist jeder Knopf so hoch wie das Feld */
+  form:has(.feld) .knopf-klein:not(.dunkel *) {
+    min-height: var(--knopf-h);
+  }
+  /* Kasten (<Abschnitt>): Beginnt oder endet er mit einer Liste oder Tabelle, tragen deren Zeilen den Abstand schon */
+  .kasten > :is(ul, ol, dl).divide-y:first-child,
+  .kasten > .tabelle:first-child {
+    margin-top: -0.75rem;
+  }
+  .kasten > :is(ul, ol, dl).divide-y:last-child,
+  .kasten > .tabelle:last-child {
+    margin-bottom: -0.75rem;
+  }
+
+  /*
+   * Schwarzer Kopf und schwarzes Menü: Darin drehen sich die Farbwerte um, Knöpfe, Felder und Marken passen sich an.
+   */
+  .kopf-dunkel {
+    --color-tinte: #ffffff;
+    --color-grau: #a6a39c;
+    --color-grau-hell: #8f8c86;
+    --color-boden: #32302e;
+    --color-papier: #3d3b38;
+    --color-flaeche: #32302e;
+    --color-linie: #3d3b38;
+    --color-feldrand: transparent;
+    --still: #32302e;
+    background: var(--color-graphit);
+    color: var(--color-tinte);
+    color-scheme: dark;
+  }
+  /* Helle Insel im schwarzen Kopf (Liste hinter „•••“, Treffer der Suche): Farben wie auf der Seite */
+  .hell {
+    --color-tinte: #161616;
+    --color-grau: #66635d;
+    --color-grau-hell: #a19d95;
+    --color-boden: #efeeea;
+    --color-papier: #f6f5f2;
+    --color-flaeche: #ffffff;
+    --color-linie: #e4e1db;
+    --color-feldrand: #d3cfc7;
+    color: var(--color-tinte);
+    color-scheme: light;
+  }
+  /* Reicht über die ganze Fensterbreite, auch wenn die Seite selbst nur eine schmale Spalte ist (iPad) */
+  .voll-breit {
+    margin-inline: calc(50% - 50vw);
+    padding-inline: calc(50vw - 50% + var(--kopf-rand));
+  }
+  /* Der Kopf beginnt an derselben Kante wie der Inhalt. Eigene App-Seiten rücken den Inhalt selbst ein (<Inhalt>), bei
+     Seiten der Verwaltung tut es schon ihr Layout (.app-breit). */
+  .handy-app {
+    --kopf-rand: 1rem;
+  }
+  @media (width >= 48rem) {
+    .handy-app {
+      --kopf-rand: 2rem;
+    }
+  }
+  .app-breit {
+    --kopf-rand: 0px;
+  }
+  .kopfleiste {
+    height: calc(var(--kopfleiste-h) + env(safe-area-inset-top, 0px));
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  /* Der Fokusring läge sonst unter der klebenden Leiste */
+  .kopfband .feld:focus-visible {
+    outline-offset: -2px;
+  }
+  .kopfband {
+    height: var(--kopfband-h);
+  }
+  /* Knöpfe in der Leiste: zurück, suchen, blättern und Text alle gleich hoch, mit Luft nach oben und unten */
+  .kopfleiste,
+  .kopfband {
+    --knopf-h: 2.75rem;
+    --knopf-klein-h: 2.75rem;
+  }
+  /* Bogen: Die helle Fläche beginnt links oben mit einer Rundung. Gemalt wird das schwarze Stück außerhalb davon. */
+  .bogen {
+    position: absolute;
+    left: 0;
+    width: var(--bogen);
+    height: var(--bogen);
+    pointer-events: none;
+    background: radial-gradient(circle at 100% 100%, transparent calc(var(--bogen) - 0.5px), var(--color-graphit) var(--bogen));
+  }
+  /*
+   * Knopfgruppen: Alle Knöpfe einer Gruppe sind genau gleich breit, egal wie lang ihre Wörter sind (Wunsch des
+   * Betreibers), und gleich hoch. Formulare mit class="contents" zählen durch.
+   * .knopfreihe füllt die Breite. .knopfreihe-frei (Werkzeugleiste) hält sich ab Tablet-Breite an eine feste Spalte und
+   * steht links. .gleich ist für zwei, drei Knöpfe am Rand einer Zeile oder im Kopf: so breit wie der längste.
+   */
+  .knopfreihe {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--knopf-b, 9rem)), 1fr));
+    gap: 0.5rem;
+  }
+  .knopfreihe > form:not(.contents) {
+    display: grid;
+  }
+  /* Bricht eine Beschriftung um, werden alle Reihen so hoch wie diese */
+  .knopfreihe:not(:has(p)) {
+    grid-auto-rows: 1fr;
+  }
+  /* Meldung eines durchgereichten Formulars: eigene Zeile unter den Knöpfen */
+  .knopfreihe > .contents > p {
+    grid-column: 1 / -1;
+  }
+  @media (width >= 40rem) {
+    .knopfreihe-frei {
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--knopf-b, 14rem)), 14rem));
+    }
+  }
+  .gleich {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+  .gleich > form:not(.contents) {
+    display: grid;
+  }
+  .gleich-unter {
+    display: inline-grid;
+    gap: 0.5rem;
+  }
+  /* In den Handy-Apps immer zwei Spalten, jeder Knopf genau halb so breit; einer allein bekommt die ganze Zeile. Eine
+     lange Beschriftung bricht im Knopf um, dafür reicht die Höhe. */
+  @media (width < 40rem) {
+    .handy-app .knopfreihe {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .handy-app .knopfreihe > :only-child:not(.contents),
+    .handy-app .knopfreihe > .contents:only-child > .knopf:only-of-type {
+      grid-column: 1 / -1;
+    }
+    .handy-app .knopfreihe .knopf {
+      padding-inline: 0.5rem;
+    }
+  }
+  /* Knopf zum Absenden, der allein in seiner Zeile steht: am Handy so breit wie die Felder darüber */
+  @media (width < 48rem) {
+    .handy-app form > .knopf[type="submit"]:not(.contents > *),
+    .handy-app form > div:not([class*="flex"]) > .knopf[type="submit"]:only-child {
+      width: 100%;
+    }
+  }
+  /* Zahlen einer Seite (<Kacheln>): am Handy je zwei, am Rechner alle in einer Reihe */
+  .kacheln {
+    display: grid;
+    grid-auto-rows: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .kacheln + * {
+    margin-top: 1.5rem;
+  }
+  .inhalt > .kacheln + * {
+    margin-top: 0;
+  }
+  /* In einer Karte stehen die Zahlen auf dem Grundton, sonst Weiß auf Weiß */
+  .kasten .kacheln > * {
+    background: var(--color-boden);
+  }
+  .kacheln > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  @media (width >= 64rem) {
+    .mit-kopf .kacheln {
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      grid-template-columns: none;
+      gap: 1rem;
+    }
+    .mit-kopf .kacheln > :last-child:nth-child(odd) {
+      grid-column: auto;
+    }
+    /* Ab fünf Zahlen drei je Reihe, sonst sind Titel und Erklärung abgeschnitten */
+    .mit-kopf .kacheln:has(> :nth-child(5)) {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  /* Knopfzeile unter dem App-Kopf (<Aktionen>): eine Zeile, volle Breite, alle gleich breit und gleich hoch. Eine lange
+     Beschriftung bricht im Knopf um, dafür reicht die Höhe. „•••“ bleibt quadratisch. */
   .aktionszeile {
     display: flex;
     gap: 0.5rem;
   }
   .aktionszeile > * {
-    flex: 1 1 auto;
+    flex: 1 1 0;
+    min-width: 0;
   }
   .aktionszeile > form {
     display: grid;
   }
   .aktionszeile > .knopf,
   .aktionszeile > form > .knopf {
-    min-height: 2.75rem;
-    padding-inline: 0.75rem;
-    font-size: var(--text-sm);
+    padding: 0.25rem 0.5rem;
   }
   .aktionszeile > .aktionen-mehr {
-    flex: 0 0 2.75rem;
-    padding-inline: 0;
+    flex: none;
+    padding: 0;
   }
   /* Auf dem iPad nicht über den ganzen Bildschirm gezogen */
   @media (width >= 48rem) {
-    .aktionszeile > * {
-      flex: 0 0 auto;
+    .aktionszeile > :not(.aktionen-mehr) {
+      flex: 0 0 13rem;
     }
   }
   /* Blatt mit den weiteren Aktionen: dieselben Knöpfe als Zeilen. Knöpfe in einem Dialog darin (Kunde löschen) nicht. */
@@ -295,17 +725,28 @@
     border: 0;
     border-bottom: 1px solid var(--color-linie);
     border-radius: 0;
+    background: none;
     font-size: 1rem;
     text-align: left;
+  }
+  .aktionsblatt > form {
+    display: grid;
+  }
+  .aktionsblatt > :last-child,
+  .aktionsblatt > form:last-child > .knopf:last-child {
+    border-bottom: 0 !important;
+  }
+  .aktionsblatt .knopf:not(dialog *):hover {
+    background: var(--color-boden);
   }
 
   .feld {
     display: block;
     width: 100%;
-    min-height: 3rem;
+    min-height: var(--knopf-h);
     line-height: 1.5;
-    padding: 0.625rem 0.875rem;
-    border: 1px solid var(--color-linie);
+    padding: var(--feld-innen, 0.5rem) 0.875rem;
+    border: 1px solid var(--color-feldrand);
     border-radius: var(--radius);
     background: var(--color-flaeche);
     color: var(--color-tinte);
@@ -335,7 +776,7 @@
     text-overflow: ellipsis;
     cursor: pointer;
   }
-  :where(.dunkel) select.feld {
+  :where(.dunkel) select.feld:where(:not(.konto-app *)) {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239a968f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
   /* Datum und Uhrzeit auf dem iPhone: sonst schrumpft das Feld, wenn es leer ist. */
@@ -409,6 +850,16 @@
   --color-rot-dunkel: #bab7b0;
   --color-auf-rot: #17171a;
   --color-fehler: #cf9f98;
+  --color-kreide: #e9c64b;
+  --color-feldrand: #2c2c31;
+  /* Die Website behält ihre eigenen, kleineren Rundungen und Höhen */
+  --feld-innen: 0.625rem;
+  --radius-sm: 2px;
+  --radius: 3px;
+  --radius-md: 4px;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --knopf-h: 3rem;
   color-scheme: dark;
   background: var(--color-boden);
   color: var(--color-tinte);
@@ -423,12 +874,12 @@ body:has(.dunkel) {
 }
 
 /*
- * Handy-Apps auf dem Home-Bildschirm: Grundfarbe ist die Farbe der Tab-Leiste, die Seite selbst bleibt hell
+ * Handy-Apps auf dem Home-Bildschirm: Grundfarbe ist die Farbe der Tab-Leiste (weiß), die Seite selbst bleibt grau
  * (Hülle mit min-h-dvh). Ohne Nachfedern, sonst käme oben beim Ziehen die Leistenfarbe zum Vorschein.
  */
 html:has(.handy-app) {
   overscroll-behavior-y: none;
-  background: var(--color-papier);
+  background: var(--color-leiste);
 }
 /*
  * iOS 26 macht das Fenster einer Web-App auf dem Home-Bildschirm um die Höhe der Statusleiste zu kurz,
@@ -443,34 +894,52 @@ html:has(.handy-app) {
     min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px)));
   }
 }
-html:has(.handy-app[data-leiste="dunkel"]) {
-  background: var(--color-graphit);
-}
 /* Kundenkonto: Teil der dunklen Website, auch als App auf dem Home-Bildschirm */
 html:has(.handy-app.konto-app) {
   background: #121214;
 }
-
 /*
- * Team-App auf Weiß statt Hallengrau (Wunsch des Betreibers). Karten heben sich dann nicht mehr über die Farbe
- * ab, sondern über einen feinen Rahmen. Die Werkstatt-App bleibt beim grauen Grund.
+ * Das Konto hat Form und Raster der Apps (Rundungen, Knöpfe, Listen), nur in den dunklen Farben der Website und ohne Rot.
+ * „weiss“ ist hier die Karte: So passen die geteilten Bausteine (Gruppe, Zeile, Angaben), ohne dass sie es wissen müssen.
  */
-.grund-weiss {
-  --color-grund: var(--color-weiss);
-  --color-leiste: var(--color-weiss);
+.konto-app {
+  --feld-innen: 0.5rem;
+  --color-weiss: #211f1e;
+  --color-flaeche: #2b2927;
+  --color-boden: #33312f;
+  --color-papier: #2b2927;
+  --color-graphit: #262423;
+  --color-leiste: #1d1b1a;
+  --color-tinte: #f1f0ed;
+  --color-grau: #a6a39c;
+  --color-grau-hell: #7d7a74;
+  --color-linie: #33312f;
+  --color-feldrand: #45423f;
+  --color-rot: #f1f0ed;
+  --color-rot-dunkel: #dcdad5;
+  --color-auf-rot: #161616;
+  --color-ok-hell: #1e3b27;
+  --color-ok-schrift: #97dba9;
+  --color-kreide: #4a3a10;
+  --color-kreide-hell: #4a3a10;
+  --color-kreide-schrift: #f3d66b;
+  --color-rot-hell: #4a211e;
+  --color-rot-schrift: #f2b3ab;
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --still: var(--color-weiss);
 }
-html:has(.handy-app.grund-weiss) {
-  background: var(--color-weiss);
+.konto-app .kopf-dunkel {
+  background: var(--color-graphit);
 }
-/* Als innerer Schatten statt border: Karten mit farbigem linken Rand (border-l-4) behalten ihn. In Listen mit
-   Trennlinien (gap-px auf linie) trennen schon die Linien, dort kein zweiter Rahmen. */
-.grund-weiss .karte {
-  box-shadow: inset 0 0 0 1px var(--color-linie);
-  border-radius: 0.5rem;
-}
-.grund-weiss .gap-px > .karte {
-  box-shadow: none;
-  border-radius: 0;
+/* Am Telefon ersetzt der Kopf des Kontos den der Website; zwei übereinander nähmen den halben Bildschirm */
+@media (max-width: 47.99rem) {
+  .dunkel:has(.konto-bereich) > :is(.site-kopf, .site-fuss) {
+    display: none;
+  }
 }
 
 /*
@@ -498,48 +967,82 @@ html:has(.handy-app.grund-weiss) {
  * müsste man für Status und Betrag seitlich schieben. Der erste Link deckt die ganze Zeile ab, weitere bleiben oben.
  */
 @media (max-width: 47.99rem) {
-  .handy-app[data-leiste="dunkel"] .zeilenliste {
+  .handy-app[data-app="werkstatt"] .zeilenliste {
     overflow: visible;
   }
-  .handy-app[data-leiste="dunkel"] .zeilenliste table {
+  .handy-app[data-app="werkstatt"] .zeilenliste table {
     display: block;
     min-width: 0;
   }
-  .handy-app[data-leiste="dunkel"] .zeilenliste tbody {
-    display: block;
+  .handy-app[data-app="werkstatt"] .zeilenliste tbody {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: 1fr;
   }
-  .handy-app[data-leiste="dunkel"] .zeilenliste tbody tr {
+  .handy-app[data-app="werkstatt"] .zeilenliste tbody tr {
     position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    align-content: center;
     gap: 0.125rem 0.75rem;
     padding: 0.75rem 1rem;
     border-bottom: 1px solid var(--color-linie);
   }
-  .handy-app[data-leiste="dunkel"] .zeilenliste tbody tr:last-child {
+  .handy-app[data-app="werkstatt"] .zeilenliste tbody tr:last-child {
     border-bottom: 0;
   }
-  .handy-app[data-leiste="dunkel"] .zeilenliste tbody td {
+  .handy-app[data-app="werkstatt"] .zeilenliste tbody td {
     max-width: 100%;
+    height: auto;
+    min-height: 1.5rem;
+    color: var(--color-grau);
+    font-size: 0.875rem;
     padding: 0 !important;
     border: 0;
     overflow-wrap: anywhere;
     white-space: normal;
   }
-  .handy-app[data-leiste="dunkel"] .zeilenliste tbody td:empty {
+  .handy-app[data-app="werkstatt"] .zeilenliste tbody td:empty {
     display: none;
   }
-  .handy-app[data-leiste="dunkel"] .zeilenliste:not(.mit-haken) tbody td:first-child,
-  .handy-app[data-leiste="dunkel"] .zeilenliste.mit-haken tbody tr:not(.summe) td:nth-child(2) {
+  .handy-app[data-app="werkstatt"] .zeilenliste:not(.mit-haken) tbody td:first-child,
+  .handy-app[data-app="werkstatt"] .zeilenliste.mit-haken tbody tr:not(.summe) td:nth-child(2) {
     flex: 1 0 100%;
+    color: var(--color-tinte);
     font-size: 1rem;
   }
+  /*
+   * Betrag am Zeilenende: am Handy immer rechts neben dem Titel. Feste Breite, damit er in jeder Zeile an derselben
+   * Stelle steht und nicht mal neben, mal unter dem Stand landet.
+   */
+  .handy-app[data-app="werkstatt"] .zeilenliste tbody tr:has(> td.zahl:last-child:not(:empty, :first-child)) > td {
+    order: 2;
+  }
+  .handy-app[data-app="werkstatt"] .zeilenliste:not(.mit-haken) tbody tr:has(> td.zahl:last-child:not(:empty)) > td:first-child,
+  .handy-app[data-app="werkstatt"] .zeilenliste.mit-haken tbody tr:not(.summe):has(> td.zahl:last-child:not(:empty)) > td:nth-child(2) {
+    order: 0;
+    flex: 1 1 calc(100% - 6.75rem);
+  }
+  .handy-app[data-app="werkstatt"] .zeilenliste tbody tr:not(.summe):has(> td.zahl:last-child:not(:empty, :first-child)) > td.zahl:last-child {
+    order: 1;
+    flex: 0 0 6rem;
+    font-weight: 600;
+  }
+  /* Rechnungsliste: Datum, Name und Kennzeichen in einer Zeile, der Name wird gekürzt; der Stand steht immer darunter */
+  .handy-app[data-app="werkstatt"] .zeilenliste.mit-haken tbody tr:not(.summe) > td:nth-child(4) {
+    flex: 1 1 4rem;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .handy-app[data-app="werkstatt"] .zeilenliste.mit-haken tbody tr:not(.summe) > td:nth-child(6) {
+    flex: 1 0 100%;
+  }
   /* Rechnungsliste: Der Haken steht links neben Nummer und Rest */
-  .handy-app[data-leiste="dunkel"] .zeilenliste.mit-haken tbody tr:not(.summe) {
+  .handy-app[data-app="werkstatt"] .zeilenliste.mit-haken tbody tr:not(.summe) {
     padding-left: 3.25rem;
   }
-  .handy-app[data-leiste="dunkel"] .zeilenliste.mit-haken tbody tr:not(.summe) td:first-child {
+  .handy-app[data-app="werkstatt"] .zeilenliste.mit-haken tbody tr:not(.summe) td:first-child {
     position: absolute;
     /* Der Abstand steckt schon in der Zelle (pl-4!) */
     left: 0;
@@ -547,66 +1050,69 @@ html:has(.handy-app.grund-weiss) {
     z-index: 1;
     translate: 0 -50%;
   }
-  .handy-app[data-leiste="dunkel"] .zeilenliste tbody td:is(.zahl, .text-right):last-child {
+  .handy-app[data-app="werkstatt"] .zeilenliste tbody td:is(.zahl, .text-right):last-child {
     margin-left: auto;
+    color: var(--color-tinte);
   }
-  .handy-app[data-leiste="dunkel"] .zeilenliste.mit-haken tbody td:last-child {
+  .handy-app[data-app="werkstatt"] .zeilenliste.mit-haken tbody td:last-child {
     margin-right: -1rem;
   }
-  .handy-app[data-leiste="dunkel"] .zeilenliste :is(a, button, input) {
+  .handy-app[data-app="werkstatt"] .zeilenliste :is(a, button, input) {
     position: relative;
     z-index: 1;
   }
-  .handy-app[data-leiste="dunkel"] .zeilenliste:not(.mit-haken) tbody td:first-child a:first-child,
-  .handy-app[data-leiste="dunkel"] .zeilenliste.mit-haken tbody td:nth-child(2) a:first-child {
+  .handy-app[data-app="werkstatt"] .zeilenliste:not(.mit-haken) tbody td:first-child a:first-child,
+  .handy-app[data-app="werkstatt"] .zeilenliste.mit-haken tbody td:nth-child(2) a:first-child {
     position: static;
   }
-  .handy-app[data-leiste="dunkel"] .zeilenliste:not(.mit-haken) tbody td:first-child a:first-child::after,
-  .handy-app[data-leiste="dunkel"] .zeilenliste.mit-haken tbody td:nth-child(2) a:first-child::after {
+  .handy-app[data-app="werkstatt"] .zeilenliste:not(.mit-haken) tbody td:first-child a:first-child::after,
+  .handy-app[data-app="werkstatt"] .zeilenliste.mit-haken tbody td:nth-child(2) a:first-child::after {
     content: "";
     position: absolute;
     inset: 0;
   }
-  .handy-app[data-leiste="dunkel"] .zeilenliste:not(.mit-haken) thead {
+  .handy-app[data-app="werkstatt"] .zeilenliste:not(.mit-haken) thead {
     display: none;
   }
   /* Vom Kopf der Rechnungsliste bleibt nur „alle auswählen“ */
-  .handy-app[data-leiste="dunkel"] .zeilenliste.mit-haken thead,
-  .handy-app[data-leiste="dunkel"] .zeilenliste.mit-haken thead tr {
-    display: block;
+  .handy-app[data-app="werkstatt"] .zeilenliste.mit-haken thead,
+  .handy-app[data-app="werkstatt"] .zeilenliste.mit-haken thead tr {
+    display: flex;
+    width: 100%;
+    align-items: center;
   }
-  .handy-app[data-leiste="dunkel"] .zeilenliste.mit-haken thead th:first-child {
+  .handy-app[data-app="werkstatt"] .zeilenliste.mit-haken thead th:first-child {
     display: flex;
     align-items: center;
     width: auto;
   }
-  .handy-app[data-leiste="dunkel"] .zeilenliste.mit-haken thead th:first-child::after {
+  .handy-app[data-app="werkstatt"] .zeilenliste.mit-haken thead th:first-child::after {
     content: "Alle auswählen";
     margin-left: 0.75rem;
     font-weight: 600;
   }
-  .handy-app[data-leiste="dunkel"] .zeilenliste.mit-haken thead th:not(:first-child) {
+  .handy-app[data-app="werkstatt"] .zeilenliste.mit-haken thead th:not(:first-child) {
     display: none;
   }
-  .handy-app[data-leiste="dunkel"] .zeilenliste td:nth-child(1)::before {
+  .handy-app[data-app="werkstatt"] .zeilenliste td:nth-child(1)::before {
     content: var(--vor-1, none);
   }
-  .handy-app[data-leiste="dunkel"] .zeilenliste td:nth-child(2)::before {
+  .handy-app[data-app="werkstatt"] .zeilenliste td:nth-child(2)::before {
     content: var(--vor-2, none);
   }
-  .handy-app[data-leiste="dunkel"] .zeilenliste td:nth-child(3)::before {
+  .handy-app[data-app="werkstatt"] .zeilenliste td:nth-child(3)::before {
     content: var(--vor-3, none);
   }
-  .handy-app[data-leiste="dunkel"] .zeilenliste td:nth-child(4)::before {
+  .handy-app[data-app="werkstatt"] .zeilenliste td:nth-child(4)::before {
     content: var(--vor-4, none);
   }
-  .handy-app[data-leiste="dunkel"] .zeilenliste td:nth-child(5)::before {
+  .handy-app[data-app="werkstatt"] .zeilenliste td:nth-child(5)::before {
     content: var(--vor-5, none);
   }
-  .handy-app[data-leiste="dunkel"] .zeilenliste td:nth-child(6)::before {
+  .handy-app[data-app="werkstatt"] .zeilenliste td:nth-child(6)::before {
     content: var(--vor-6, none);
   }
-  .handy-app[data-leiste="dunkel"] .zeilenliste td:nth-child(7)::before {
+  .handy-app[data-app="werkstatt"] .zeilenliste td:nth-child(7)::before {
     content: var(--vor-7, none);
   }
 }
@@ -670,21 +1176,13 @@ html:has(.handy-app.grund-weiss) {
   }
 }
 
-/* Verwaltung: Höhe des flachen Kopfs mit der Suche. Schmaler gibt es ihn nicht, dann ist sie null. Klebendes und
-   bildschirmhohe Ansichten rechnen damit; außerhalb der Verwaltung gilt der Wert aus :root. */
-:root {
-  --kopf: 0px;
+:where(.kopf-dunkel, .dunkel) {
+  --skelett: #32302e;
 }
-@media (min-width: 64rem) {
-  .mit-kopf {
-    --kopf: 3rem;
-  }
-}
-
 /* Platzhalter beim Laden: ruhiges Pulsieren in der Linienfarbe, passt hell wie dunkel. */
 .skelett {
-  background: var(--color-linie);
-  border-radius: 4px;
+  background: var(--skelett, #dedbd5);
+  border-radius: 8px;
   animation: skelett 1.4s ease-in-out infinite;
 }
 @keyframes skelett {

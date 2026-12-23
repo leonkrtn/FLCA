@@ -136,12 +136,12 @@ export function UnterschriftFeld({
         onPointerCancel={ende}
         onPointerLeave={ende}
         // touch-none: Beim Unterschreiben darf die Seite nicht mitscrollen.
-        className={`block w-full touch-none rounded-md border border-linie bg-flaeche ${hoch ? "h-56 cursor-crosshair" : "h-44"}`}
+        className={`block w-full touch-none rounded border border-feldrand bg-flaeche ${hoch ? "h-56 cursor-crosshair" : "h-44"}`}
         aria-label={label}
       />
       <div className="mt-1 flex items-center justify-between text-sm text-grau">
         <span>{hilfe}</span>
-        <button type="button" onClick={loeschen} className="underline">{neuText}</button>
+        <button type="button" onClick={loeschen} className="py-2 font-semibold text-tinte underline">{neuText}</button>
       </div>
     </div>
   );

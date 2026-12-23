@@ -42,9 +42,9 @@ export function FormulareAmAuftrag({ terminId, formulare, arten }: { terminId: s
   return (
     <div className="grid gap-4">
       {formulare.length ? (
-        <ul className="divide-y divide-linie border-y border-linie">
+        <ul className="divide-y divide-linie">
           {formulare.map((f) => (
-            <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2">
+            <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 first:pt-0">
               <DateiKnopf art="datei" href={`/admin/termine/formular/${f.id}`} className="min-w-0 flex-1 font-semibold underline">
                 {f.art}
               </DateiKnopf>
@@ -52,7 +52,7 @@ export function FormulareAmAuftrag({ terminId, formulare, arten }: { terminId: s
                 {datum.format(new Date(f.erstellt_am))}
                 {f.profil?.name ? ` · ${f.profil.name}` : ""}
               </span>
-              <div className="knopfreihe">
+              <div className="knopfreihe w-full">
                 <Formular aktion={formularSichtbar.bind(null, f.id, !f.fuer_kunde)}>
                   <Senden art="rahmen" klein vorab={f.fuer_kunde ? "Nur intern" : "Für den Kunden"}>
                     {f.fuer_kunde ? "Kunde sieht es" : "Nur intern"}
@@ -60,7 +60,7 @@ export function FormulareAmAuftrag({ terminId, formulare, arten }: { terminId: s
                 </Formular>
                 {f.fuer_kunde ? null : (
                   <Formular aktion={formularEntfernen.bind(null, f.id)} bestaetigen={`${f.art} löschen?`}>
-                    <Senden art="rahmen" klein>
+                    <Senden art="gefahr" klein>
                       Löschen
                     </Senden>
                   </Formular>
@@ -114,7 +114,7 @@ export function FormulareAmAuftrag({ terminId, formulare, arten }: { terminId: s
         {stand ? <p className="text-sm text-grau">{stand}</p> : null}
         {datei ? <p className="text-sm">Bereit: {datei.name}</p> : null}
         <label className="flex min-h-10 cursor-pointer items-center gap-3">
-          <input type="checkbox" name="fuer_kunde" checked={fuerKunde} onChange={(e) => setFuerKunde(e.target.checked)} className="size-5 accent-tinte" />
+          <input type="checkbox" name="fuer_kunde" checked={fuerKunde} onChange={(e) => setFuerKunde(e.target.checked)} className="size-5 shrink-0" />
           <span>Für den Kunden sichtbar (Terminseite und Kundenkonto)</span>
         </label>
         {datei ? <Senden vorab="Gespeichert">Formular speichern</Senden> : null}
