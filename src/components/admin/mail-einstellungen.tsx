@@ -69,7 +69,7 @@ export async function MailEinstellungen({ b }: { b: Benutzer }) {
                 <span className="shrink-0 text-grau">@{domain}</span>
               </span>
             </label>
-            <p className="mt-1 text-sm text-grau">Von hier gehen Terminmails, Rechnungen und neue Mails aus dem Firmenpostfach raus. Jetzt: {std.adresse}</p>
+            <p className="mt-1 text-sm text-grau">Steht auf der Website und auf Belegen, von hier gehen Terminmails, Rechnungen und neue Mails raus. Jetzt: {std.adresse}</p>
           </div>
           <Textfeld
             label="Adressen des Firmenpostfachs"

@@ -30,6 +30,8 @@ export async function firmaSpeichern(_v: Ergebnis, fd: FormData): Promise<Ergebn
     await benutzerMitRecht("einstellungen");
     const { firma } = await einstellungen();
     const neu = Object.fromEntries(Object.keys(firma).map((k) => [k, text(fd, k, 300)])) as Einstellungen["firma"];
+    // Kommt aus Einstellungen → E-Mail, das Formular zeigt sie nur an
+    neu.email = firma.email;
     neu.whatsapp = neu.whatsapp.replace(/\D/g, "");
     neu.iban = neu.iban.replace(/\s/g, "").toUpperCase().replace(/(.{4})/g, "$1 ").trim();
     // Stand der Google-Bewertungen steht auf der Startseite (veraltete Zahlen wären irreführend, § 5 UWG): neu, sobald

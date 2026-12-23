@@ -1,8 +1,9 @@
 import "server-only";
 import { cache } from "react";
-import { KONFIGURIERT } from "./env";
+import { ENV, KONFIGURIERT } from "./env";
 import { db, DbFehler, dbRoh } from "./supabase/admin";
 import { fehlerMelden } from "./fehler";
+import { firmenAdresse } from "./mail/adressen";
 import type { MailTexteEinstellung } from "./email/texte";
 import { WHATSAPP_STANDARD, type WhatsappVorlage } from "./whatsapp";
 import { type Stufe, STUFEN_STANDARD } from "./treue/regeln";
@@ -410,7 +411,10 @@ export const einstellungen = cache(async (): Promise<Einstellungen> => {
     await fehlerMelden(new DbFehler(error, { tabelle: "einstellungen" }), "Einstellungen laden");
     return STANDARD;
   }
-  return zusammenfuehren(STANDARD, (data?.daten ?? {}) as Tief<Einstellungen>);
+  const e = zusammenfuehren(STANDARD, (data?.daten ?? {}) as Tief<Einstellungen>);
+  // Eine Adresse für alles: Website, Belege und Antworten nennen das Firmenpostfach. Als eigenes Feld unter „Firma“
+  // lief sie auseinander, die Website zeigte eine Adresse, die es nicht gab (Fehlerbuch).
+  return { ...e, firma: { ...e.firma, email: firmenAdresse(e.mail.standardAdresse, ENV.mailFrom) || e.firma.email } };
 });
 
 /** Speichert einen Bereich der Einstellungen (z. B. „buchung“). */

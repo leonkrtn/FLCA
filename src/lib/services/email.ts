@@ -3,7 +3,7 @@ import { Resend } from "resend";
 import { einstellungen } from "../einstellungen";
 import { ENV, KONFIGURIERT } from "../env";
 import { fehlerMelden, fehlerText, weich } from "../fehler";
-import { absender, adresseZerlegen, MAIL_NAME_MUSTER } from "../mail/adressen";
+import { absender, adresseZerlegen, firmenAdresse } from "../mail/adressen";
 import { mailPruefen, Warnung } from "../systemcheck/regeln";
 import { testmodus } from "./testmodus";
 
@@ -68,11 +68,9 @@ const resend: Mailer = {
 export async function standardAbsender(): Promise<{ name: string; adresse: string }> {
   const { mail, firma } = await einstellungen();
   const von = adresseZerlegen(ENV.mailFrom);
-  const domain = von.adresse.split("@")[1] ?? "";
-  const lokal = mail.standardAdresse.trim().toLowerCase();
   return {
     name: mail.absenderName.trim() || firma.name || von.name,
-    adresse: lokal && MAIL_NAME_MUSTER.test(lokal) && domain ? `${lokal}@${domain}` : von.adresse,
+    adresse: firmenAdresse(mail.standardAdresse, ENV.mailFrom),
   };
 }
 

@@ -108,7 +108,6 @@ export function einstellungenVerzeichnis({ e, whatsapp }: Quelle): SuchEintrag[]
     { titel: "Ort", abschnitt: "Name und Anschrift", ziel: "ort", wert: e.firma.ort, woerter: [...adresse, "stadt"] },
     { titel: "Telefon", abschnitt: "Kontakt", ziel: "telefon", wert: e.firma.telefon, woerter: ["telefonnummer", "rufnummer", "nummer", "handy", "mobil", "festnetz", "anrufen", "kontakt"] },
     { titel: "WhatsApp-Nummer", abschnitt: "Kontakt", ziel: "whatsapp", wert: e.firma.whatsapp, woerter: ["whatsapp", "messenger", "handy", "nummer", "kontakt"] },
-    { titel: "E-Mail", abschnitt: "Kontakt", ziel: "email", wert: e.firma.email, woerter: ["mail", "emailadresse", "mailadresse", "kontakt", "absender"] },
     { titel: "Instagram-Name", abschnitt: "Kontakt", ziel: "instagram", wert: e.firma.instagram, woerter: ["insta", "social", "media"] },
     { titel: "Steuernummer", abschnitt: "Rechtliches und Steuern", ziel: "steuernummer", wert: e.firma.steuernummer, woerter: ["steuer", "finanzamt", "stnr", "rechnung"] },
     { titel: "USt-IdNr.", abschnitt: "Rechtliches und Steuern", ziel: "ustId", wert: e.firma.ustId, woerter: ["umsatzsteuer", "ust", "ustid", "mwst", "mehrwertsteuer", "identifikationsnummer", "vat"] },
@@ -236,7 +235,7 @@ export function einstellungenVerzeichnis({ e, whatsapp }: Quelle): SuchEintrag[]
   add("mail", [
     { titel: "Einrichtung prüfen und Testmail", ziel: "#einrichtung", woerter: [...mail, "resend", "webhook", "mx", "dns", "empfang", "test", "funktioniert"] },
     { titel: "Name im Absender", ziel: "absenderName", wert: e.mail.absenderName, woerter: [...mail, "absender", "von", "name"] },
-    { titel: "Standardadresse", ziel: "standardAdresse", wert: e.mail.standardAdresse, woerter: [...mail, "absender", "adresse", "service", "info", "von"] },
+    { titel: "Standardadresse", ziel: "standardAdresse", wert: e.firma.email, woerter: [...mail, "absender", "adresse", "service", "info", "von", "emailadresse", "mailadresse", "firmenmail", "kontakt", "impressum", "website"] },
     { titel: "Adressen des Firmenpostfachs", ziel: "firmenAdressen", wert: e.mail.firmenAdressen.join(", "), woerter: [...mail, "info", "service", "termine", "sonstige", "weiterleitung", "alias"] },
     { titel: "Wer sieht das Firmenpostfach, Push bei neuer Mail", ziel: "#zugriff", woerter: [...mail, "zugriff", "rechte", "push", "benachrichtigung", "firmenpostfach"] },
     { titel: "Signatur", ziel: "#signatur", wert: e.mail.signatur.gruss, woerter: [...mail, "signatur", "grußformel", "logo", "fußzeile", "unterschrift"] },
