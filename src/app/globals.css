@@ -564,6 +564,20 @@
   .app-breit {
     --kopf-rand: 0px;
   }
+  /* Breite der mittigen Spalte in der Verwaltung, für Suche, Kopf und Inhalt dieselbe; die Mail nutzt alles */
+  .mit-kopf {
+    --inhalt-b: 80rem;
+    --suche-rand: var(--rand);
+  }
+  .mit-kopf:has(.vollbreite) {
+    --inhalt-b: none;
+  }
+  @media (width >= 64rem) {
+    /* Bündig mit „Neue Mail“: Die Ordnerspalte rückt weniger ein als andere Seiten */
+    .mit-kopf:has(.vollbreite) {
+      --suche-rand: 0.75rem;
+    }
+  }
   .kopfleiste {
     height: calc(var(--kopfleiste-h) + env(safe-area-inset-top, 0px));
     padding-top: env(safe-area-inset-top, 0px);

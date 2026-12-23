@@ -51,8 +51,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       {/* Kopfleiste mit der Suche: bleibt beim Scrollen stehen. Ihre Höhe steht als --kopf in globals.css, damit Klebendes
           und bildschirmhohe Ansichten (Mail) darunter Platz lassen. Der Abstand für die Statusleiste gilt, falls die
           Seite einmal darunter reicht (Web-App mit viewport-fit=cover). */}
-      <header className="kopf-dunkel sticky top-0 z-20 px-(--rand) pt-[env(safe-area-inset-top)]">
-        <div className="flex h-16 items-center gap-3">
+      <header className="kopf-dunkel sticky top-0 z-20 px-(--suche-rand) pt-[env(safe-area-inset-top)]">
+        {/* Dieselbe mittige Spalte wie der Inhalt, damit die Suche auch auf breiten Bildschirmen bündig über dem Titel steht */}
+        <div className="mx-auto flex h-16 max-w-(--inhalt-b) items-center gap-3">
           <MenueSchublade>{menue}</MenueSchublade>
           <KopfSuche seiten={seiten} />
         </div>
@@ -60,7 +61,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <div aria-hidden className="bogen top-full hidden lg:block" />
       </header>
       <main className="relative min-w-0 px-(--rand) pb-10">
-        <div className="mx-auto max-w-[1280px] has-[.vollbreite]:max-w-none">{children}</div>
+        <div className="mx-auto max-w-(--inhalt-b)">{children}</div>
         <Auffrischen />
         {e.nutzung.aktiv ? <NutzungErfassen /> : null}
       </main>
