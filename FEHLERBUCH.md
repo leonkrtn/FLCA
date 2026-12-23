@@ -18,6 +18,19 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-23 · Verwaltung auf breitem Bildschirm: Suche nicht bündig mit der Überschrift
+
+- **Stand:** behoben
+- **Wo:** `src/app/admin/(panel)/layout.tsx` (Kopfleiste mit der Suche)
+- **Was man sah:** (vom Nutzer gemeldet, Screenshot) Das Suchfeld begann weit links von der Überschrift darunter.
+- **Ursache:** Ab etwa 1580 px Fensterbreite steht der Inhalt als Spalte von 1280 px mittig, die Suchleiste nahm weiter die
+  ganze Breite. Geprüft worden war nur bis 1440 px, dort fallen beide Kanten zusammen.
+- **Behebung:** Eine gemeinsame Breite `--inhalt-b` für Suchleiste und Inhalt (`none` bei Seiten mit `.vollbreite`).
+- **Muster:** Ein klebendes oder festes Element außerhalb der mittigen Spalte ohne deren `max-w-*`. Gestaltung auch bei
+  1920 px und breiter ansehen.
+- **Weitere Stellen:** Übersicht, Kalender, Rechnungen, Kundenakte, Einstellungen, Mitarbeiter bei 1100 bis 2560 px
+  nachgemessen, bündig. In der Mail stand die Suche 20 px neben „Neue Mail“, mitbehoben (`--suche-rand`).
+
 ### 2026-12-23 · Werkstatt-App: Suche fühlt sich wie eine eigene Seite an, Rahmen des Felds oben abgeschnitten
 
 - **Stand:** behoben
