@@ -3,7 +3,8 @@ import { Hinweis, type Kachel, Kacheln, Leer, Marke, Menge } from "@/components/
 import { Unten } from "@/components/icons";
 import { PushHinweis } from "@/components/mobil/push-abgleich";
 import { TageBand } from "@/components/mobil/tage-band";
-import { Gruppe, Inhalt, Karte, MobilKopf, SuchKnopf, Zeile, ZeilenPfeil } from "@/components/mobil/teile";
+import { SuchKnopf } from "@/components/mobil/app-suche";
+import { Gruppe, Inhalt, Karte, MobilKopf, Zeile, ZeilenPfeil } from "@/components/mobil/teile";
 import { benutzerMitRecht } from "@/lib/auth";
 import { einstellungen } from "@/lib/einstellungen";
 import { weich } from "@/lib/fehler";

@@ -1,6 +1,7 @@
 import { Ausblenden, Formular, Senden } from "@/components/admin/formular";
 import { Leer, Marke } from "@/components/admin/ui";
-import { Gruppe, Inhalt, Karte, MobilKopf, SuchKnopf, Vorgang, Zeile } from "@/components/mobil/teile";
+import { SuchKnopf } from "@/components/mobil/app-suche";
+import { Gruppe, Inhalt, Karte, MobilKopf, Vorgang, Zeile } from "@/components/mobil/teile";
 import { bestaetigenAktion } from "@/lib/aktionen/termine";
 import { benutzerMitRecht } from "@/lib/auth";
 import { datumKurzText, telHref, zeit } from "@/lib/format";

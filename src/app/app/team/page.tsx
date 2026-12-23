@@ -1,7 +1,8 @@
 import Link from "@/components/ort-link";
 import { Kuerzel, Leer, Marke } from "@/components/admin/ui";
 import { Telefon } from "@/components/icons";
-import { Gruppe, Inhalt, Karte, MobilKopf, SuchKnopf, Vorgang, Zeile } from "@/components/mobil/teile";
+import { SuchKnopf } from "@/components/mobil/app-suche";
+import { Gruppe, Inhalt, Karte, MobilKopf, Vorgang, Zeile } from "@/components/mobil/teile";
 import { Zuteilen } from "@/components/mobil/zuteilen";
 import { zeitraumText } from "@/lib/antrag";
 import { benutzerMitRecht } from "@/lib/auth";

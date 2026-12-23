@@ -569,11 +569,12 @@
     padding-top: env(safe-area-inset-top, 0px);
   }
   /* Der Fokusring läge sonst unter der klebenden Leiste */
-  .kopfband .feld:focus-visible {
-    outline-offset: -2px;
+  .kopfband .feld:focus {
+    box-shadow: inset 0 0 0 1px var(--color-tinte);
   }
   .kopfband {
     height: var(--kopfband-h);
+    padding-top: 1px;
   }
   /* Knöpfe in der Leiste: zurück, suchen, blättern und Text alle gleich hoch, mit Luft nach oben und unten */
   .kopfleiste,
@@ -1173,6 +1174,16 @@ html:has(.handy-app.konto-app) {
   from {
     opacity: 0;
     transform: translateY(12px) scale(0.98);
+  }
+}
+/* Suche der App: Das Feld wächst von der Lupe aus über den Titel */
+.suche-auf {
+  animation: suche-auf 170ms var(--ease-ruhig) both;
+}
+@keyframes suche-auf {
+  from {
+    clip-path: inset(0 0 0 70%);
+    opacity: 0.4;
   }
 }
 .abdunkeln {

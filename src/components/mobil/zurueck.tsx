@@ -14,6 +14,11 @@ const SCHLUESSEL = "app-verlauf";
 const hoerer = new Set<() => void>();
 /** Zuletzt angetippter Link: Ob man über ihn ankam oder durch eine Weiterleitung, sieht man der neuen Seite nicht an. */
 let getippt: { pfad: string; art: "link" | "zurueck" } | null = null;
+/** Wie man auf die Seite kam, die gerade offen ist */
+let zuletzt: "link" | "zurueck" | null = null;
+
+/** Über einen Link oder Tab hierher, nicht über „zurück“ oder die Wischgeste? Gilt schon beim ersten Zeichnen der Seite. */
+export const ueberLinkGekommen = () => (getippt?.art ?? zuletzt) === "link";
 
 function lesen(): string | null {
   try {
@@ -48,7 +53,8 @@ export function VerlaufMerken() {
   const pfad = usePathname();
   const suche = useSearchParams().toString();
   useEffect(() => {
-    schreiben(verlaufWeiter(verlaufLesen(lesen()), suche ? `${pfad}?${suche}` : pfad, getippt?.pfad === pfad ? getippt.art : null));
+    zuletzt = getippt?.pfad === pfad ? getippt.art : null;
+    schreiben(verlaufWeiter(verlaufLesen(lesen()), suche ? `${pfad}?${suche}` : pfad, zuletzt));
     getippt = null;
   }, [pfad, suche]);
   useEffect(() => {
@@ -64,11 +70,6 @@ export function VerlaufMerken() {
     return () => document.removeEventListener("click", beimKlick, true);
   }, []);
   return null;
-}
-
-/** Schiebt eine Seite ein, auf der man nicht war: Treffer der Suche auf „Heute“ führen zurück zur Suche. */
-export function zwischenhalt(adresse: string) {
-  schreiben(verlaufWeiter(verlaufLesen(lesen()), adresse, null));
 }
 
 export function ZurueckLink({ standard }: { standard: string }) {

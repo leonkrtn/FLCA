@@ -66,6 +66,8 @@ const nextConfig: NextConfig = {
       { source: "/admin/website/leistung/:id", destination: "/admin/preisliste/:id", permanent: true },
       // „Team“ heißt in der Verwaltung jetzt „Mitarbeiter“ (die Team-App unter /team bleibt).
       { source: "/admin/team", destination: "/admin/mitarbeiter", permanent: true },
+      // Die Suche der Werkstatt-App öffnet sich im Kopf; die frühere Seite steht noch in gemerkten Wegen („zurück“).
+      { source: "/app/suche", destination: "/app", permanent: false },
       { source: "/admin/team/:id", destination: "/admin/mitarbeiter/:id", permanent: true },
     ];
   },

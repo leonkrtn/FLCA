@@ -18,6 +18,22 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-23 · Werkstatt-App: Suche fühlt sich wie eine eigene Seite an, Rahmen des Felds oben abgeschnitten
+
+- **Stand:** behoben
+- **Wo:** `src/components/mobil/app-suche.tsx`, früher `/app/suche`; `.kopfband` in `src/app/globals.css`
+- **Was man sah:** (vom Nutzer gemeldet, Screenshot iPhone) Die Lupe wechselte auf eine fast leere Seite „Suche“ mit
+  „zurück“ und Erklärtext. Der weiße Rahmen des Felds war oben abgeschnitten.
+- **Ursache:** Die Suche war eine Route statt eines Fensters über der Seite. Der Rahmen lag außerhalb des Felds und damit
+  unter der klebenden Kopfleiste, die 1 px überlappt.
+- **Behebung:** Die Lupe öffnet das Feld im Kopf, die Seite bleibt dahinter stehen, Treffer klappen darunter auf. Der
+  Cursor wird noch im Tipp gesetzt (`flushSync`), sonst öffnet das iPhone die Tastatur nicht. `/app/suche` leitet auf
+  „Heute“ um. Felder im Kopfband haben den Rahmen innen.
+- **Muster:** Eine eigene Seite für etwas, das man nur kurz aufmacht; Fokusrahmen als Schatten nach außen direkt an einem
+  klebenden Element; Fokus erst nach einem Seitenwechsel oder `useEffect`.
+- **Weitere Stellen:** „+“ und „•••“ sind schon Fenster über der Seite. Im Kopfband steht
+  zurzeit kein weiteres Feld, die Regel in globals.css gilt auch für neue.
+
 ### 2026-12-23 · Dieselbe Rechnung: in der Liste „Überfällig“, in der Kundenakte „Offen“
 
 - **Stand:** behoben
