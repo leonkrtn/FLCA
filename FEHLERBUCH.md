@@ -18,6 +18,46 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-23 · Werkstatt-App: Im Kalender (Tag) verschiebt Wischen Termine, statt zu scrollen
+
+- **Stand:** behoben
+- **Wo:** `KalenderTag` (`src/components/admin/kalender-tag.tsx`), Tagesansicht im Kalender (App und Verwaltung mit Touch)
+- **Was man sah:** (gemeldet nur als „Fehler beim Scrollen“ in der App, beim Nachstellen gefunden) Begann der Wisch auf einem Termin,
+  blieb die Seite stehen, senkrecht wie seitlich zu den anderen Personen. Stattdessen wanderte der Termin mit und beim
+  Loslassen kam „Termin auf 08:00 Uhr verschieben? Der Kunde bekommt eine Mail …“; unbestätigte Anfragen wurden ohne
+  Rückfrage verschoben.
+- **Ursache:** Die Termine trugen `touch-none` und das Ziehen startete bei jedem Zeiger, auch beim Finger. Gedacht war es
+  laut Kommentar nur für die Maus.
+- **Behebung:** Gezogen wird nur noch mit der Maus (`pointerType`), `touch-none` ist weg. Antippen öffnet wie vorgesehen
+  die Auswahl für Person und Uhrzeit.
+- **Muster:** `touch-none` oder `onPointerDown` zum Ziehen auf etwas, das den größten Teil einer scrollbaren Fläche füllt.
+- **Weitere Stellen:** Unterschrift und Bild-Zoom haben `touch-none` zu Recht (eigene kleine Fläche). Wischen in der
+  Mailliste lässt senkrechtes Scrollen durch.
+
+### 2026-12-23 · Mail: Leiste mit „Antworten“ und „Archivieren“ verschwindet beim Scrollen hinter dem Kopf
+
+- **Stand:** behoben
+- **Wo:** `src/components/mail/lesen.tsx`, `liste.tsx` (Leiste „n gewählt“), in den Apps und in der Verwaltung unter `lg`
+- **Was man sah:** (bei der Suche nach dem Fehler oben gefunden) Die Leiste soll beim Lesen stehen bleiben, war nach dem
+  Scrollen aber weg.
+- **Ursache:** `sticky top-0`, genau wie der schwarze Kopf darüber (`z-30`), der sie verdeckt. Unter `lg` klebte sie in der
+  Verwaltung gar nicht, weil ihre Spalte `overflow-y-auto` hatte, ohne selbst zu scrollen.
+- **Behebung:** `unterKopf` (`src/components/mail/ansicht.ts`) lässt sie unter dem Kopf stehen; die Spalte scrollt erst ab `lg`.
+- **Muster:** `sticky top-0` auf einer Seite, deren Kopf selbst klebt; `overflow-y-auto` ohne feste Höhe um etwas Klebendes.
+- **Weitere Stellen:** Tabellenkopf in `faehigkeiten.tsx` steht in `quer-scrollen` und klebt deshalb nie (harmlos, offen gelassen).
+
+### 2026-12-23 · Handy-Apps: Sprung mitten im Schwung kurz nach einem Seitenwechsel
+
+- **Stand:** behoben (Zeitpunkt im Browser gemessen, Wirkung am iPhone nicht nachgestellt)
+- **Wo:** `src/components/nach-tastatur.tsx`
+- **Was man sah:** (bei derselben Suche gefunden) 350 ms nach jedem Seitenwechsel und nach jedem Wachsen des Fensters springt
+  die Seite einen Pixel hin und zurück, auch während man scrollt. WebKit beendet dabei den Schwung.
+- **Ursache:** Das Gegenmittel für die iPhone-Tastatur prüfte nicht, ob gerade gescrollt wird. Seit Seiten vorgeladen sind,
+  scrollt man schon innerhalb dieser Zeit; in Safari ändert auch die Adressleiste die Fensterhöhe.
+- **Behebung:** Der Sprung wartet, bis die Seite 200 ms stillsteht.
+- **Muster:** `scrollTo`/`scrollIntoView` aus einem Timer, ohne auf laufendes Scrollen zu achten.
+- **Weitere Stellen:** Übrige Aufrufe folgen direkt auf einen Tipp oder eine Meldung, in Ordnung.
+
 ### 2026-12-23 · Falsche E-Mail-Adresse auf der ganzen Website
 
 - **Stand:** behoben
@@ -1432,7 +1472,14 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 - **Behebung:** `NachTastatur` (`src/components/nach-tastatur.tsx`) in den Layouts von Werkstatt-App, Team-App und
   Website: Beim Absenden verlässt das Feld den Fokus (Tastatur zu vor dem Seitenwechsel). Nach dem Schließen der
   Tastatur und nach jedem Seitenwechsel springt die Seite einen Pixel und zurück, das lässt WebKit neu vermessen.
-- **Muster:** Ein neuer Bereich mit eigenem Layout und `fixed bottom-0`-Leiste ohne `<NachTastatur>`.
+- **Nachtrag 2026-12-23:** (vom Betreiber gemeldet) In `/app` scrollte die Leiste unten mit. Im Testbrowser steht sie auf
+  allen Seiten fest; gefunden wurde eine Lücke im Gegenmittel: Am Seitenende und auf kurzen Seiten bewegte „ein Pixel nach
+  unten“ nichts, WebKit vermaß also nicht neu, und gerade dort stehen die Speichern-Knöpfe. Jetzt geht der Sprung dort nach
+  oben bzw. macht die Seite kurz höher, liegt auf zwei Bildern und kommt sofort, wenn das Fenster messbar verrutscht ist
+  (`verrutscht`), sowie beim Zurückkehren in die App. Am iPhone noch zu bestätigen. Hilft auch das nicht, bleibt der
+  Umbau: Inhalt in einem eigenen Scrollbereich, die Leiste darunter statt `fixed`.
+- **Muster:** Ein neuer Bereich mit eigenem Layout und `fixed bottom-0`-Leiste ohne `<NachTastatur>`. `scrollTo(y + 1)`,
+  ohne an das Seitenende zu denken.
 - **Weitere Stellen:** Website (`src/components/site/mobil-leiste.tsx`, Leiste in `src/components/site/buchung.tsx`)
   über das Layout von `(site)` mit abgedeckt. Die Verwaltung (`/admin`) hat keine unten feste Leiste.
 

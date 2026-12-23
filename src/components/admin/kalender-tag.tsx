@@ -36,7 +36,8 @@ type Ziel = { spalte: number; min: number };
 
 /**
  * Tagesansicht mit einer Spalte je Mitarbeiter. Termine lassen sich mit der Maus in eine andere Spalte (Person)
- * und an eine andere Uhrzeit ziehen; ein Klick öffnet eine kleine Auswahl (auch für Tastatur und Touch).
+ * und an eine andere Uhrzeit ziehen; ein Klick öffnet eine kleine Auswahl (auch für Tastatur und Touch). Mit dem Finger
+ * wird nicht gezogen: Der Tag besteht fast nur aus Terminen, jeder Wisch darauf muss die Seite scrollen (Fehlerbuch).
  * Gespeichert wird über umplanenAktion: Passt die Person nicht, kommt eine Warnung zum Bestätigen.
  */
 export function KalenderTag({
@@ -60,6 +61,8 @@ export function KalenderTag({
 }) {
   const router = useRouter();
   const raster = useRef<HTMLDivElement>(null);
+  /** Begann der laufende Klick mit einem Griff der Maus? Dann entscheidet onPointerUp, sonst das click-Ereignis. */
+  const gegriffen = useRef(false);
   const [ziehen, setZiehen] = useState<{ id: string; dy: number; ziel: Ziel; bewegt: boolean; x0: number; y0: number } | null>(null);
   const [wartend, setWartend] = useState<{ id: string; ziel: Ziel } | null>(null);
   const [auswahl, setAuswahl] = useState<string | null>(null);
@@ -186,7 +189,7 @@ export function KalenderTag({
                 <button
                   key={t.id}
                   type="button"
-                  className={`absolute z-10 touch-none overflow-hidden rounded-sm border border-l-[6px] border-linie px-1.5 py-1 text-left text-xs leading-tight shadow-sm focus-visible:ring-2 focus-visible:ring-tinte ${
+                  className={`absolute z-10 overflow-hidden rounded-sm border border-l-[6px] border-linie px-1.5 py-1 text-left text-xs leading-tight shadow-sm focus-visible:ring-2 focus-visible:ring-tinte ${
                     t.art === "angefragt" ? "bg-kreide/60" : t.art === "erledigt" ? "bg-boden text-grau" : "text-tinte"
                   } ${t.beweglich ? "cursor-grab" : "cursor-pointer"} ${ziel ? "z-20 opacity-80 shadow-lg ring-2 ring-tinte" : t.warnung ? "ring-2 ring-rot" : ""} ${wartend?.id === t.id && laeuft ? "cursor-progress" : ""}`}
                   style={{
@@ -198,14 +201,15 @@ export function KalenderTag({
                     ...(t.art === "bestaetigt" && { background: spalten[spalte]?.id ? spalten[spalte].farbe : "var(--color-weiss)" }),
                   }}
                   onPointerDown={(e) => {
-                    if (!t.beweglich || e.button !== 0) return;
+                    gegriffen.current = t.beweglich && e.button === 0 && e.pointerType === "mouse";
+                    if (!gegriffen.current) return;
                     const r = e.currentTarget.getBoundingClientRect();
                     raster.current?.setPointerCapture(e.pointerId);
                     setZiehen({ id: t.id, dy: e.clientY - r.top, ziel: { spalte: spalteIndex(t.profil), min: t.beginnMin }, bewegt: false, x0: e.clientX, y0: e.clientY });
                   }}
                   onClick={(e) => {
-                    // Maus: das erledigt onPointerUp. Tastatur (Enter/Leertaste) löst nur click aus.
-                    if (e.detail === 0 || !t.beweglich) setAuswahl(t.id);
+                    // Maus: das erledigt onPointerUp. Finger, Stift und Tastatur (Enter/Leertaste, detail 0) hier.
+                    if (e.detail === 0 || !gegriffen.current) setAuswahl(t.id);
                   }}
                   aria-label={`${uhrzeit(t.beginnMin)} ${t.titel}, ${t.unter}`}
                   // Fester Name für die App-Nutzung: aria-label nennt den Kunden

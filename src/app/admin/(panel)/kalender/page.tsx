@@ -456,7 +456,7 @@ function spalteVon(p: PlanPerson, datum: string): TagSpalte {
 function Legende({ personen }: { personen: PlanPerson[] }) {
   return (
     <p className="mt-3 flex flex-wrap gap-4 text-sm text-grau">
-      <span>Termin ziehen = andere Person oder Uhrzeit, Klick = Auswahl. Grau schraffiert: Person arbeitet nicht.</span>
+      <span>Termin antippen = andere Person oder Uhrzeit, mit der Maus auch ziehen. Grau schraffiert: Person arbeitet nicht.</span>
       {!personen.length ? <span>Noch wird niemand eingeplant (Mitarbeiter sind es von selbst, Inhaber und Büro auf ihrer Seite zuschalten).</span> : null}
     </p>
   );
