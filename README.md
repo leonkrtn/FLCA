@@ -95,7 +95,7 @@ Website, Terminvergabe, Werkstatt-Verwaltung, Rechnungen, Team und Karriere für
 
 ### 1. Supabase
 
-1. Projekt anlegen, Region **Frankfurt (eu-central-1)**.
+1. Projekt anlegen, Region in der EU. Das bestehende Projekt steht in Irland (eu-west-1); wer eine andere wählt, stellt `vercel.json` auf die passende Region um (siehe Vercel).
 2. Im SQL-Editor nacheinander ausführen:
    - `supabase/migrations/20261108100000_grundsystem.sql`
    - `supabase/migrations/20261109100000_angebot.sql` (Leistungen und Rechnungspositionen in einer Liste)
@@ -166,7 +166,7 @@ Einmal lokal `npx web-push generate-vapid-keys` ausführen und die beiden Schlü
 
 ### 4. Vercel
 
-Projekt aus dem Repo anlegen, Region ist über `vercel.json` Frankfurt. Umgebungsvariablen aus `.env.example`:
+Projekt aus dem Repo anlegen, Region ist über `vercel.json` Dublin (`dub1`), weil die Datenbank in Irland steht: Eine Seite stellt mehrere Abfragen, der Server gehört deshalb neben die Datenbank. Liegt sie woanders (etwa Frankfurt), hier `fra1` eintragen. Umgebungsvariablen aus `.env.example`:
 
 | Variable | Woher |
 | --- | --- |

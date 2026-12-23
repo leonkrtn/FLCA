@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { benutzerMitRecht } from "../auth";
 import { alsBelegFahrzeug, alsEmpfaenger, kundeLaden, kundenSuchen, type KundenTreffer } from "../kunden";
@@ -41,5 +42,7 @@ export async function belegAnlegen(art: BelegArt, ort: Ort, kundeId: string | nu
     positionen: [],
   };
   const id = art === "rechnung" ? await entwurfAnlegen({ ...inhalt, leistungsdatum: berlinDatum() }, b.id) : await kvAnlegen(inhalt, b.id);
+  // Sonst zeigen vorgeladene Listen den neuen Entwurf noch nicht
+  revalidatePath(`/${ort}`, "layout");
   redirect(await amOrt(`/${ort}/${PFAD[art]}/${id}`));
 }

@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { benutzerMitRecht } from "../auth";
 import type { Ergebnis } from "../forms";
 import { PUSH_THEMEN, type PushThema, themaSetzen } from "../push-themen";
@@ -28,6 +29,8 @@ export async function pushThemaSchalten(thema: PushThema, an: boolean): Promise<
   const { error } = await dbRoh().from("profile").update({ push_aus: themaSetzen(data?.push_aus, thema, an === true) }).eq("id", b.id);
   if (error && ["42703", "PGRST204"].includes(error.code)) return { ok: false, meldung: "Dafür fehlt in der Datenbank noch die Migration 20261225100000_push_themen.sql." };
   if (error) throw new DbFehler(error, { tabelle: "profile" });
+  // Sonst steht der Schalter nach „zurück“ kurz wieder auf dem alten Stand
+  revalidatePath("/app/mehr");
   return { ok: true };
 }
 

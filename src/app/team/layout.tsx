@@ -6,6 +6,7 @@ import type { Metadata, Viewport } from "next";
 import { Brief, Kalender, Liste, Mehr, Uhr, Person } from "@/components/icons";
 import { TabLeiste } from "@/components/mobil/leiste";
 import { PushAbgleich } from "@/components/mobil/push-abgleich";
+import { Vorladen } from "@/components/mobil/vorladen";
 import { VerlaufMerken } from "@/components/mobil/zurueck";
 import { benutzerMitRecht } from "@/lib/auth";
 import { erinnerungenNachholen } from "@/lib/automatik";
@@ -28,10 +29,12 @@ export default async function TeamLayout({ children }: { children: React.ReactNo
   const b = await benutzerMitRecht("werkstatt");
   // Fällige Erinnerungen nachholen, falls die Zeitsteuerung nicht anruft (nach der Antwort, bremst nichts)
   after(() => weich(erinnerungenNachholen(), undefined, "Erinnerungen nachholen"));
-  const { module, nutzung } = await einstellungen();
+  const [{ module, nutzung }, post] = await Promise.all([
+    einstellungen(),
+    // Eigenes Postfach, mir Zugewiesenes und (wenn in den Einstellungen freigegeben) das Firmenpostfach
+    weich(zugang(b).then(ungelesen), { eigene: 0, firma: 0, zugewiesen: 0, gesamt: 0 }, "Zähler Mail (Team)"),
+  ]);
   const zeiten = module.zeiterfassung && b.zeiterfassung;
-  // Eigenes Postfach, mir Zugewiesenes und (wenn in den Einstellungen freigegeben) das Firmenpostfach
-  const post = await weich(zugang(b).then(ungelesen), { eigene: 0, firma: 0, zugewiesen: 0, gesamt: 0 }, "Zähler Mail (Team)");
   return (
     <div className="handy-app min-h-dvh bg-grund pb-[calc(var(--leiste-h)+env(safe-area-inset-bottom))]" data-app="team">
       <div className="mx-auto max-w-240">{children}</div>
@@ -39,6 +42,7 @@ export default async function TeamLayout({ children }: { children: React.ReactNo
       {nutzung.aktiv ? <NutzungErfassen /> : null}
       <NachTastatur />
       <VerlaufMerken />
+      <Vorladen />
       <PushAbgleich />
       <TabLeiste
         tabs={[

@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { benutzerMitRecht } from "../auth";
 import { einstellungen } from "../einstellungen";
@@ -111,6 +112,8 @@ export async function spracheUebernehmen(_v: Ergebnis, fd: FormData): Promise<Er
     }
     return { status: "ok" };
   });
+  // Sonst zeigen vorgeladene Listen den neuen Entwurf noch nicht
+  if (/^\/app\/(?:rechnungen|kostenvoranschlaege)\//.test(ziel)) revalidatePath("/app", "layout");
   if (ziel) redirect(ziel);
   return e;
 }

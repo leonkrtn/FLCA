@@ -2,6 +2,7 @@ import "server-only";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { einstellungen } from "./einstellungen";
 import { KONFIGURIERT } from "./env";
 import { type Bereich, darf, type Rolle, startseite } from "./rollen";
 import { db } from "./supabase/admin";
@@ -36,18 +37,35 @@ export function mussPasswortWechseln(user: { app_metadata?: Record<string, unkno
   return user?.app_metadata?.[PASSWORT_WECHSELN] === true;
 }
 
+async function profilLaden(id: string) {
+  return (await db().from("profile").select("name, rolle, aktiv, zeiterfassung").eq("id", id).maybeSingle()).data;
+}
+
+/** Konto-ID aus dem Token, ohne die Unterschrift zu prüfen: nie als Nachweis nehmen, wer da ist. */
+export function kennungAusToken(token: string | undefined): string | null {
+  try {
+    const { sub } = JSON.parse(Buffer.from(token?.split(".")[1] ?? "", "base64url").toString("utf8")) as { sub?: unknown };
+    return typeof sub === "string" && /^[0-9a-f-]{36}$/.test(sub) ? sub : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Der angemeldete Benutzer mit Rolle, oder null. */
 export const aktuellerBenutzer = cache(async (): Promise<Benutzer | null> => {
   if (!KONFIGURIERT.supabase) return null;
-  const {
-    data: { user },
-  } = await (await sitzung()).auth.getUser();
+  const { auth } = await sitzung();
+  // Prüfung und Profil gleichzeitig, das spart jedem Seitenwechsel einen Weg zur Datenbank. Die Kennung aus dem Cookie
+  // ist noch ungeprüft: Sie sagt nur, welches Profil wahrscheinlich gebraucht wird. Verwendet wird es erst, wenn der
+  // Auth-Server dieselbe Person bestätigt.
+  const vermutet = kennungAusToken((await auth.getSession()).data.session?.access_token);
+  const [{ data: { user } }, vorab] = await Promise.all([
+    auth.getUser(),
+    vermutet ? profilLaden(vermutet).then((profil) => ({ profil }), (fehler: unknown) => ({ fehler })) : null,
+  ]);
   if (!user) return null;
-  const { data: profil } = await db()
-    .from("profile")
-    .select("name, rolle, aktiv, zeiterfassung")
-    .eq("id", user.id)
-    .maybeSingle();
+  if (vorab && "fehler" in vorab) throw vorab.fehler;
+  const profil = vorab && vermutet === user.id ? vorab.profil : await profilLaden(user.id);
   return {
     id: user.id,
     email: user.email ?? "",
@@ -66,8 +84,11 @@ export const aktuellerBenutzer = cache(async (): Promise<Benutzer | null> => {
  * Formular seine Eingaben behält und einen Hinweis zeigt.
  */
 export async function benutzerMitRecht(bereich?: Bereich): Promise<Benutzer> {
-  const benutzer = await aktuellerBenutzer();
   const aktion = (await headers()).has("next-action");
+  // Fast jede Seite braucht danach die Einstellungen: gleich mit anstoßen, `cache` gibt der Seite dieselbe Abfrage. In
+  // Server Actions gibt es diesen Speicher nicht, dort wäre sie nur doppelt.
+  if (!aktion) void einstellungen().catch(() => undefined);
+  const benutzer = await aktuellerBenutzer();
   if (!benutzer) {
     if (aktion) throw new Error("Sie sind nicht mehr angemeldet. Bitte melden Sie sich neu an.");
     redirect("/login");

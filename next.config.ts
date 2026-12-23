@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { HALTBAR_SEKUNDEN } from "./src/lib/vorladen";
 
 const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin : "";
 const entwicklung = process.env.NODE_ENV === "development";
@@ -42,7 +43,9 @@ const nextConfig: NextConfig = {
     // Besuchte Seiten 30 s im Router-Cache halten (Standard seit Next 15: 0). Wer zwischen den Tabs der Handy-Apps
     // oder Liste und Detail hin- und herspringt, sieht die Seite sofort statt erst das Ladegerüst. Jede Aktion mit
     // revalidatePath leert den Cache ohnehin; was andere ändern, holt <Auffrischen> beim Zurückkommen in die App.
-    staleTimes: { dynamic: 30 },
+    // `static` gilt für Vorgeladenes (Standard 5 min), sonst zeigte <Vorladen> in den Handy-Apps so lange alte Daten. Gilt
+    // überall: Auch Website, Verwaltung und Kundenkonto laden Gerüste und feste Seiten nach 30 s neu vor.
+    staleTimes: { dynamic: HALTBAR_SEKUNDEN, static: HALTBAR_SEKUNDEN },
   },
   images: {
     // Ohne Vercels Bildoptimierung: Deren Kontingent im kostenlosen Tarif war erschöpft, Vercel lieferte jede noch nicht

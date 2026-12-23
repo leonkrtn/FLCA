@@ -6,6 +6,7 @@ import type { Metadata, Viewport } from "next";
 import { Kalender, Leute, Liste, Mehr, Plus, Dokument } from "@/components/icons";
 import { TabLeiste } from "@/components/mobil/leiste";
 import { PushAbgleich } from "@/components/mobil/push-abgleich";
+import { Vorladen } from "@/components/mobil/vorladen";
 import { VerlaufMerken } from "@/components/mobil/zurueck";
 import { benutzerMitRecht } from "@/lib/auth";
 import { erinnerungenNachholen } from "@/lib/automatik";
@@ -56,6 +57,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {/* Auf dem iPad haben alle Seiten dieselbe Breite, sonst springt der Titel beim Wechseln */}
       <div className="mx-auto max-w-240">{children}</div>
       <VerlaufMerken />
+      <Vorladen />
       <PushAbgleich />
       <Auffrischen />
       {e.nutzung.aktiv ? <NutzungErfassen /> : null}
