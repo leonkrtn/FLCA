@@ -5,6 +5,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { kvTerminAnfragen } from "@/app/(site)/k/[token]/actions";
 import { useAntwortInsBild } from "@/components/site/ins-bild";
 import { LEER } from "@/lib/forms";
+import { abgesichert } from "@/lib/verbindung";
 
 /** slots: frei; anfragbar: belegt, aber anfragbar (Zusage oder Gegenvorschlag vom Betrieb) */
 type Tag = { datum: string; slots: string[]; anfragbar?: string[] };
@@ -30,7 +31,7 @@ export function KvTerminWahl({ token }: { token: string }) {
   const [ladeFehler, setLadeFehler] = useState("");
   const [datum, setDatum] = useState<string | null>(null);
   const [uhrzeit, setUhrzeit] = useState<string | null>(null);
-  const [zustand, aktion, sendet] = useActionState(kvTerminAnfragen.bind(null, token), LEER);
+  const [zustand, aktion, sendet] = useActionState(abgesichert(kvTerminAnfragen.bind(null, token)), LEER);
   useAntwortInsBild(zustand.status === "ok", sendet, "stand");
   const anfrage = useRef(0);
 

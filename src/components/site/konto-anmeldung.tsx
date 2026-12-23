@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { codeAnfordern, codePruefen } from "@/lib/aktionen/konto";
 import { type Ergebnis, LEER } from "@/lib/forms";
+import { abgesichert } from "@/lib/verbindung";
 
 /** Anmeldung in zwei Schritten: Adresse, dann der Code aus der Mail. */
 export function KontoAnmeldung({ weiter }: { weiter: string }) {
-  const [anfrage, anfordern, sendet] = useActionState(codeAnfordern, LEER);
-  const [pruefung, pruefen, prueft] = useActionState(codePruefen.bind(null, weiter), LEER);
+  const [anfrage, anfordern, sendet] = useActionState(abgesichert(codeAnfordern), LEER);
+  const [pruefung, pruefen, prueft] = useActionState(abgesichert(codePruefen.bind(null, weiter)), LEER);
   // „Andere Adresse“ verwirft genau diese Antwort; die nächste Anforderung ist ein neues Ergebnis
   const [verworfen, setVerworfen] = useState<Ergebnis | null>(null);
   const email = (anfrage.status === "ok" && anfrage !== verworfen ? (anfrage.daten?.email as string | undefined) : undefined) ?? "";

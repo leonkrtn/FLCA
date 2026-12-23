@@ -6,6 +6,7 @@ import { kundeAntwortet } from "@/app/(site)/k/[token]/actions";
 import { LEER } from "@/lib/forms";
 import { useAntwortInsBild } from "@/components/site/ins-bild";
 import { ScheinUpload } from "@/components/site/schein-upload";
+import { abgesichert } from "@/lib/verbindung";
 
 /**
  * Annehmen mit Rückfrage, damit ein versehentlicher Tipp auf dem Handy nichts auslöst. Annehmen ist hier eine
@@ -15,8 +16,8 @@ import { ScheinUpload } from "@/components/site/schein-upload";
  */
 export function KvAntwort({ token, scheinNoetig = false }: { token: string; scheinNoetig?: boolean }) {
   const [frage, setFrage] = useState<"angenommen" | "abgelehnt" | null>(null);
-  const [annahme, annehmen, laeuftA] = useActionState(kundeAntwortet.bind(null, token, "angenommen"), LEER);
-  const [ablehnung, ablehnen, laeuftB] = useActionState(kundeAntwortet.bind(null, token, "abgelehnt"), LEER);
+  const [annahme, annehmen, laeuftA] = useActionState(abgesichert(kundeAntwortet.bind(null, token, "angenommen")), LEER);
+  const [ablehnung, ablehnen, laeuftB] = useActionState(abgesichert(kundeAntwortet.bind(null, token, "abgelehnt")), LEER);
   const fertig = [annahme, ablehnung].find((z) => z.status === "ok");
   const fehler = [annahme, ablehnung].find((z) => z.status === "fehler");
   const laeuft = laeuftA || laeuftB;

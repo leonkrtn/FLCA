@@ -4,6 +4,7 @@ import { createContext, use, useActionState, useCallback, useEffect, useOptimist
 import { useFormStatus } from "react-dom";
 import { Haken } from "@/components/icons";
 import { type Ergebnis, LEER } from "@/lib/forms";
+import { abgesichert } from "@/lib/verbindung";
 
 type Aktion = (vorher: Ergebnis, formData: FormData) => Promise<Ergebnis>;
 
@@ -14,7 +15,8 @@ const AusblendenKontext = createContext<(() => void) | null>(null);
 const SofortKontext = createContext(false);
 
 /**
- * Formular für Server Actions mit Rückmeldung. Fehler lassen das Formular mit allen Eingaben stehen.
+ * Formular für Server Actions mit Rückmeldung. Fehler lassen das Formular mit allen Eingaben stehen, auch wenn der
+ * Server gar nicht antwortet (`abgesichert`), und die Meldung rückt ins Bild.
  * `zuruecksetzen` leert es nach Erfolg (z. B. „Position hinzufügen“).
  *
  * Optimistisch, damit ein Tipp sofort wirkt und nicht erst, wenn der Server geantwortet hat:
@@ -45,18 +47,33 @@ export function Formular({
   // Die letzte Eingabe merken: Meldet die Aktion nur eine Warnung (z. B. „Max hat da schon einen Termin“),
   // speichert „Trotzdem speichern“ genau diese Eingabe mit ueberbuchen=on, ohne alles neu auszufüllen.
   const letzte = useRef<FormData | null>(null);
+  // React setzt ein Formular nach jeder Aktion auf seine Startwerte zurück, auch nach einem Fehler: Datum und Uhrzeit
+  // eines abgelehnten Termins sprangen auf heute, und der zweite Versuch speicherte ihn am falschen Tag (Fehlerbuch).
+  const behalten = useRef(false);
   const [zustand, ausfuehren] = useActionState(async (vorher: Ergebnis, fd: FormData) => {
     letzte.current = fd;
     // Läuft schon im Übergang der Aktion: Nur dann hält React den vorab gezeigten Stand, bis sie fertig ist.
     sofort?.(fd);
     if (ausblenden) weg?.();
-    return aktion(vorher, fd);
+    const ergebnis = await abgesichert(aktion)(vorher, fd);
+    behalten.current = ergebnis.status === "fehler";
+    return ergebnis;
   }, LEER);
   const [trotzdemLaeuft, starten] = useTransition();
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (zustand.status === "ok" && zuruecksetzen) ref.current?.reset();
   }, [zustand, zuruecksetzen]);
+  useEffect(() => {
+    const form = ref.current;
+    if (!form) return;
+    // Direkt am Formular: React setzt mitten im Aktualisieren der Seite zurück, dann schweigt `onReset`
+    const zurueck = (e: Event) => {
+      if (e.target === form && behalten.current) e.preventDefault();
+    };
+    form.addEventListener("reset", zurueck);
+    return () => form.removeEventListener("reset", zurueck);
+  }, []);
   return (
     <form
       ref={ref}
@@ -230,9 +247,16 @@ export function AutoFormular({ aktion, children, className = "" }: { aktion: Akt
 
 function Meldung({ zustand }: { zustand: Ergebnis }) {
   const { pending } = useFormStatus();
+  const ref = useRef<HTMLParagraphElement>(null);
+  // Am Handy steht das Ende eines langen Formulars unter der Leiste: Ein Fehler, den man nicht sieht, wirkt wie gespeichert
+  useEffect(() => {
+    if (pending || zustand.status !== "fehler") return;
+    ref.current?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [zustand, pending]);
   if (pending || zustand.status === "leer" || !zustand.meldung) return null;
   return (
-    <p role="status" className={`mt-3 text-sm font-semibold ${zustand.status === "fehler" ? "text-rot" : zustand.warnung ? "text-warnung" : "text-ok"}`}>
+    // Unten Platz für „Trotzdem speichern“ und die Leiste der App
+    <p ref={ref} role="status" className={`mt-3 scroll-mt-24 scroll-mb-16 app:scroll-mb-[calc(var(--leiste-h)+4rem+env(safe-area-inset-bottom))] text-sm font-semibold ${zustand.status === "fehler" ? "text-rot" : zustand.warnung ? "text-warnung" : "text-ok"}`}>
       {zustand.meldung}
     </p>
   );

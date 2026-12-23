@@ -6,9 +6,10 @@ import { bewerben, uploadVorbereiten } from "@/app/(site)/karriere/actions";
 import { Haken } from "@/components/icons";
 import { useAntwortInsBild } from "@/components/site/ins-bild";
 import { FALLE, LEER } from "@/lib/forms";
+import { abgesichert } from "@/lib/verbindung";
 
 export function BewerbungsFormular({ stelle }: { stelle: string }) {
-  const [zustand, aktion, sendet] = useActionState(bewerben, LEER);
+  const [zustand, aktion, sendet] = useActionState(abgesichert(bewerben), LEER);
   useAntwortInsBild(zustand.status === "ok", sendet, "bewerbung-da");
   const [datei, setDatei] = useState<{ pfad: string; name: string } | null>(null);
   const [upload, setUpload] = useState<"" | "laeuft" | string>("");

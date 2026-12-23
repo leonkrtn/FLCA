@@ -17,6 +17,7 @@ import { zahlAusText } from "@/lib/format";
 import { alsNetto, ausEk, berechne, centGenau, nettoAusBruttoPreis, type Position, rohertrag, runden } from "@/lib/rechnung/berechnung";
 import type { EditorDaten } from "@/lib/rechnung/editor-daten";
 import type { Gemerkt, Paket } from "@/lib/rechnung/preisgedaechtnis";
+import { abgesichert } from "@/lib/verbindung";
 import { KundenSuche } from "./kunden-suche";
 import { MarkeModell } from "./marke-modell";
 
@@ -151,7 +152,7 @@ export function BelegEditor({
   const [suche, setSuche] = useState(!start.empfaenger?.name);
   const [stellenOffen, setStellenOffen] = useState(false);
   const [paketWuensche, setPaketWuensche] = useState<{ name: string; indizes: number[] }[]>([]);
-  const [zustand, aktion, laeuft] = useActionState(SPEICHERN[art].bind(null, id), LEER);
+  const [zustand, aktion, laeuft] = useActionState(abgesichert(SPEICHERN[art].bind(null, id)), LEER);
   // Stellen bzw. Abschließen ohne Kunden aus der Kartei: erst fragen, ob der Empfänger als Kunde übernommen wird
   const kartei = useRef<HTMLInputElement>(null);
   const karteiFrage = useKarteiFrage();

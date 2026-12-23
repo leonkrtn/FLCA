@@ -18,6 +18,46 @@ Betrieb. Hier stehen Fehler im Code und in der Gestaltung.
 
 ## Einträge
 
+### 2026-12-23 · Falsche E-Mail-Adresse auf der ganzen Website
+
+- **Stand:** behoben
+- **Wo:** Fuß der Website, Impressum, Datenschutz, AGB, Widerruf, Belege und „Antworten an“ der automatischen Mails
+- **Was man sah:** (vom Betreiber gemeldet) Überall stand `info@flc-automotive.de`, eine Adresse auf einer fremden Domain.
+  Das Firmenpostfach ist `service@flcautomotive.de`.
+- **Ursache:** Die Adresse gab es zweimal: als Textfeld unter Einstellungen → Firma und als Absender unter Einstellungen →
+  E-Mail. Nur die zweite war gepflegt.
+- **Behebung:** Es gibt nur noch die zweite. `einstellungen()` setzt `firma.email` aus `firmenAdresse`
+  (`src/lib/mail/adressen.ts`, getestet), das Feld unter Firma ist weg und zeigt stattdessen den Weg dorthin.
+- **Muster:** Dieselbe Angabe steht in zwei Einstellungen. Eine davon veraltet unbemerkt.
+- **Weitere Stellen:** Telefon steht bei Person und Firma absichtlich getrennt (Signatur). Ersatztexte unter
+  Rechtstexte sind freier Text; steht dort eine Adresse, ändert sie sich nicht mit.
+
+### 2026-12-23 · Am Handy eingetragener Termin fehlte oder stand am falschen Tag
+
+- **Stand:** behoben
+- **Wo:** `Formular` (`src/components/admin/formular.tsx`), also „Termin eintragen“ und alle Formulare der Verwaltung und
+  der Apps, die einen Fehler melden können; `terminEintragen` (`src/lib/termine.ts`); Terminanfrage der Website
+- **Was man sah:** (vom Betreiber gemeldet) Am Handy trägt man einen Termin ein, und er ist nachher nicht da. Nachgestellt:
+  1. Ist der Mitarbeiter belegt oder die Werkstatt voll, lehnt der Server ab. Dabei sprang das Datum still auf heute,
+     Leistung, Dauer, Notiz und Mitarbeiter waren leer. Wer dann „auch eintragen, wenn …“ ankreuzte, speicherte den
+     Termin unter dem falschen Tag. 2. Die Meldung stand am Handy unterhalb des Bilds: Es sah aus wie gespeichert.
+  3. Ohne Empfang ersetzte die Fehlerseite das Formular, alles Eingetragene war weg.
+- **Ursache:** React setzt ein `<form action>` nach jeder Aktion auf die Startwerte zurück, auch nach einem Fehler.
+  Der Kommentar an `Formular` versprach das Gegenteil, geprüft hatte es niemand. Und eine Server Action ohne Antwort
+  wirft; das fing niemand ab.
+- **Behebung:** `Formular` hält nach einem Fehler das Zurücksetzen auf (`reset`-Ereignis) und holt die Meldung ins Bild.
+  `abgesichert` (`src/lib/verbindung.ts`, getestet) macht aus einer fehlenden Antwort eine Meldung und behält die
+  Eingaben. Kam der erste Versuch doch an, führt der zweite zum vorhandenen Termin (`ebenEingetragen`). „Werkstatt
+  voll“ und „Mitarbeiter belegt“ bieten beim Eintragen jetzt auch „Trotzdem speichern“ an.
+- **Muster:** (1) `<form action={…}>` mit `defaultValue`, das nach einem Fehler weder `zustand.werte` einsetzt noch das
+  Zurücksetzen aufhält. (2) Eine Meldung am Ende eines langen Formulars, ohne sie ins Bild zu holen. (3) Eine Server
+  Action aus dem Browser ohne Abfangen, wenn keine Antwort kommt. (4) Eine Absendung still verwerfen.
+- **Weitere Stellen:** mitbehoben: alle `useActionState` auf der Website, im Kundenkonto, Beleg-Editor, „Kunde anlegen“ und
+  Unterschrift laufen über `abgesichert`, ebenso Ziehen im Tageskalender und „anderen Kunden wählen“. Die
+  Terminanfrage verwarf eine Anfrage mit gefülltem Spamschutz-Feld ohne jede Meldung; jetzt bittet sie um einen zweiten
+  Tipp. Bewusst gelassen: Bewerbung und Widerruf (Spam bekommt dort dieselbe Antwort), Anmeldung, Kundenbildschirm und
+  Nummernkreis, Datenübernahme, Kunde löschen (kurze Dialoge, nichts Getipptes geht verloren).
+
 ### 2026-12-23 · Hochgeladener Fahrzeugschein war nach einem Eingabefehler weg
 
 - **Stand:** behoben

@@ -19,6 +19,7 @@ import {
 } from "@/lib/aktionen/konto";
 import { KRAFTSTOFFE } from "@/lib/fahrzeug-daten";
 import { type Ergebnis, LEER } from "@/lib/forms";
+import { abgesichert } from "@/lib/verbindung";
 
 /** Knöpfe und Formulare des Kundenkontos (Website-Stil, ohne die Formularhelfer der Verwaltung). */
 
@@ -50,10 +51,7 @@ export function TerminKnoepfe({
   aenderbar: boolean;
 }) {
   const [modus, setModus] = useState<"" | "verschieben" | "absagen">("");
-  const [absage, absagen, sagtAb] = useActionState(
-    kontoTerminAbsagen.bind(null, terminId),
-    LEER,
-  );
+  const [absage, absagen, sagtAb] = useActionState(abgesichert(kontoTerminAbsagen.bind(null, terminId)), LEER);
   if (absage.status === "ok") return <Meldung e={absage} />;
   if (modus === "verschieben")
     return <Verschieben terminId={terminId} schliessen={() => setModus("")} />;
@@ -133,10 +131,7 @@ function Verschieben({
   const [ladeFehler, setLadeFehler] = useState("");
   const [datum, setDatum] = useState("");
   const [uhrzeit, setUhrzeit] = useState("");
-  const [zustand, aktion, laeuft] = useActionState(
-    kontoTerminVerschieben.bind(null, terminId),
-    LEER,
-  );
+  const [zustand, aktion, laeuft] = useActionState(abgesichert(kontoTerminVerschieben.bind(null, terminId)), LEER);
   useAntwortInsBild(zustand.status === "ok", laeuft, `verschoben-${terminId}`);
   const geladen = useRef(false);
 
@@ -299,7 +294,7 @@ const SCHEIN_FELDER = [
  */
 export function FahrzeugAnlegen() {
   const [offen, setOffen] = useState(false);
-  const [zustand, aktion, laeuft] = useActionState(kontoFahrzeugAnlegen, LEER);
+  const [zustand, aktion, laeuft] = useActionState(abgesichert(kontoFahrzeugAnlegen), LEER);
   const formular = useRef<HTMLFormElement>(null);
   useAntwortInsBild(zustand.status === "ok", laeuft, "fahrzeug-da");
   // Das Formular ist lang: Ohne Sprung stünde der Knopf im Bild und das falsche Feld weit darüber
@@ -501,14 +496,11 @@ export function FahrzeugAngaben({
   children: React.ReactNode;
 }) {
   const [offen, setOffen] = useState(false);
-  const [zustand, aktion, laeuft] = useActionState(
-    async (v: Ergebnis, fd: FormData) => {
+  const [zustand, aktion, laeuft] = useActionState(abgesichert(async (v: Ergebnis, fd: FormData) => {
       const e = await kontoFahrzeugSpeichern(fahrzeugId, v, fd);
       if (e.status === "ok") setOffen(false);
       return e;
-    },
-    LEER,
-  );
+    }), LEER);
   if (!offen) {
     return (
       <>
@@ -590,10 +582,7 @@ export function FahrzeugAngaben({
 }
 
 export function ScheinNachreichen({ fahrzeugId }: { fahrzeugId: string }) {
-  const [zustand, aktion, laeuft] = useActionState(
-    kontoScheinHochladen.bind(null, fahrzeugId),
-    LEER,
-  );
+  const [zustand, aktion, laeuft] = useActionState(abgesichert(kontoScheinHochladen.bind(null, fahrzeugId)), LEER);
   if (zustand.status === "ok") return <Meldung e={zustand} />;
   return (
     <form action={aktion} className="grid gap-3">
@@ -622,10 +611,7 @@ export function PraemieEinloesen({
   stand: number;
 }) {
   const [frage, setFrage] = useState(false);
-  const [zustand, aktion, laeuft] = useActionState(
-    kontoPraemieEinloesen.bind(null, praemieId),
-    LEER,
-  );
+  const [zustand, aktion, laeuft] = useActionState(abgesichert(kontoPraemieEinloesen.bind(null, praemieId)), LEER);
   if (zustand.status === "ok") return <Meldung e={zustand} />;
   if (stand < punkte)
     return (
@@ -683,7 +669,7 @@ export function DatenFormular({
   daten: Daten;
   email: string;
 }) {
-  const [zustand, aktion, laeuft] = useActionState(kontoDatenSpeichern, LEER);
+  const [zustand, aktion, laeuft] = useActionState(abgesichert(kontoDatenSpeichern), LEER);
   const w = (k: keyof Daten) =>
     (zustand.werte?.[k] as string | undefined) ?? daten[k];
   const feld = (

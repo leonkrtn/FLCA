@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { benutzerMitRecht } from "../auth";
 import { melden, verlauf } from "../ereignisse";
-import { type Ergebnis, ja, text, werteAus, zahl } from "../forms";
+import { type Ergebnis, ja, text, werteAus, zahl, WIEDERHOLUNG } from "../forms";
 import { amOrt } from "../ort";
 import { sicher } from "../sicher";
 import { auftragAnlegen, nachFertig } from "../auftrag";
@@ -18,6 +18,7 @@ import {
   abholungSenden,
   ablehnen,
   bestaetigen,
+  ebenEingetragen,
   einplanen,
   erledigen,
   gegenvorschlag,
@@ -269,6 +270,12 @@ export async function eintragenAktion(basis: "/admin/termine" | "/app/termine", 
     const dauer = zahl(fd, "dauer");
     // Sonst scheitert es erst an der Prüfung in der Datenbank (ende > beginn), mit deren Fehlertext
     if (dauer !== null && Math.round(dauer) < 1) return { status: "fehler", meldung: "Die Dauer muss mindestens eine Minute sein." };
+    const schonDa = ja(fd, WIEDERHOLUNG) ? await ebenEingetragen({ datum, uhrzeit, name }) : null;
+    if (schonDa) {
+      neuLaden();
+      ziel = `${basis}/${schonDa}`;
+      return { status: "ok" };
+    }
     const t = await terminEintragen(
       {
         leistungIds: fd.getAll("leistung").filter((x): x is string => typeof x === "string").map((x) => x.slice(0, 40)),

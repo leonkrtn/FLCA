@@ -11,6 +11,8 @@ export type Ergebnis = {
   werte?: Record<string, string>;
   /** Wechselt bei jedem Absenden, damit Formulare neu aufbauen können */
   versuch?: number;
+  /** Der Server hat nicht geantwortet (siehe `abgesichert`); ob gespeichert wurde, ist offen */
+  ohneAntwort?: boolean;
   daten?: Record<string, unknown>;
 };
 
@@ -36,6 +38,9 @@ export function ja(formData: FormData, name: string): boolean {
   const wert = formData.get(name);
   return wert === "on" || wert === "true" || wert === "1";
 }
+
+/** Feld, das nach einem Absenden ohne Antwort mitgeht: Vielleicht kam der erste Versuch doch an (`abgesichert`). */
+export const WIEDERHOLUNG = "wiederholung";
 
 export function istEmail(wert: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(wert);

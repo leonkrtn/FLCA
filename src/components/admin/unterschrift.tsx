@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { unterschriftAktion } from "@/lib/aktionen/auftrag";
 import { LEER } from "@/lib/forms";
+import { abgesichert } from "@/lib/verbindung";
 
 /**
  * Der Kunde unterschreibt den Auftrag mit dem Finger oder Stift auf dem Gerät (Tablet am Tresen, Handy in der
@@ -10,7 +11,7 @@ import { LEER } from "@/lib/forms";
  */
 export function Unterschrift({ terminId, name: vorgabe }: { terminId: string; name: string }) {
   const [bild, setBild] = useState("");
-  const [zustand, aktion, laeuft] = useActionState(unterschriftAktion.bind(null, terminId), LEER);
+  const [zustand, aktion, laeuft] = useActionState(abgesichert(unterschriftAktion.bind(null, terminId)), LEER);
   const leer = !bild;
 
   if (zustand.status === "ok") return <p className="font-semibold text-ok" role="status">{zustand.meldung}</p>;

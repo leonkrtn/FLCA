@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { umplanenAktion } from "@/lib/aktionen/termine";
 import type { Fenster } from "@/lib/einstellungen";
+import { type Ergebnis, LEER } from "@/lib/forms";
+import { abgesichert } from "@/lib/verbindung";
 import { minuten, uhrzeit } from "@/lib/zeit";
 
 export type TagSpalte = {
@@ -87,15 +89,17 @@ export function KalenderTag({
     setMeldung("");
     starten(async () => {
       const ziel2 = { ...(zeitNeu && { datum, uhrzeit: uhrzeit(ziel.min) }), ...(personNeu && { mitarbeiter: spalte.id }) };
-      let e = await umplanenAktion(t.id, ziel2);
+      // Ohne Antwort vom Server steht der Termin wieder am alten Platz, mit Meldung, statt dass der Kalender verschwindet
+      const planen = (trotzdem: boolean): Promise<Ergebnis> => abgesichert(() => umplanenAktion(t.id, ziel2, trotzdem))(LEER, new FormData());
+      let e = await planen(false);
       const warnungen = e.daten?.warnungen;
       if (e.status === "fehler" && Array.isArray(warnungen)) {
-        if (window.confirm(`${warnungen.join("\n")}\n\nTrotzdem so speichern?`)) e = await umplanenAktion(t.id, ziel2, true);
+        if (window.confirm(`${warnungen.join("\n")}\n\nTrotzdem so speichern?`)) e = await planen(true);
         else e = { status: "leer" };
       }
       if (e.status === "fehler") setMeldung(e.meldung ?? "Das hat nicht geklappt.");
       setWartend(null);
-      router.refresh();
+      if (!e.ohneAntwort) router.refresh();
     });
   }
 

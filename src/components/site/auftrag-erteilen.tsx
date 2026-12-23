@@ -6,6 +6,7 @@ import { auftragOnlineErteilen } from "@/app/(site)/t/[token]/actions";
 import { LEER } from "@/lib/forms";
 import { useAntwortInsBild } from "@/components/site/ins-bild";
 import { ScheinUpload } from "@/components/site/schein-upload";
+import { abgesichert } from "@/lib/verbindung";
 
 /**
  * Auftrag online erteilen. Online beauftragt ein Verbraucher im Fernabsatz, deshalb gilt:
@@ -17,7 +18,7 @@ import { ScheinUpload } from "@/components/site/schein-upload";
  * Die Bestätigung mit Belehrung kommt danach per Mail (auftrag.ts, kundeBestaetigen).
  */
 export function AuftragErteilen({ token, name, scheinNoetig = false }: { token: string; name: string; scheinNoetig?: boolean }) {
-  const [zustand, aktion, laeuft] = useActionState(auftragOnlineErteilen.bind(null, token), LEER);
+  const [zustand, aktion, laeuft] = useActionState(abgesichert(auftragOnlineErteilen.bind(null, token)), LEER);
   useAntwortInsBild(zustand.status === "ok", laeuft, "auftrag");
   if (zustand.status === "ok") return <p className="text-lg font-semibold" role="status">{zustand.meldung}</p>;
   return (

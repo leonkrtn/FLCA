@@ -43,7 +43,9 @@ export async function anfrageSenden(_vorher: Ergebnis, formData: FormData): Prom
     }
     if (Object.keys(fehler).length) return { status: "fehler", fehler, werte: werteAus(formData), versuch: Date.now() };
 
-    if (istSpam(formData)) return { status: "ok", daten: { spam: true } };
+    // Nie still verwerfen: Hat ein Passwort-Manager die Falle gefüllt, glaubte ein echter Kunde sonst, er habe einen
+    // Termin. Das Formular baut sich neu auf, die Falle ist dann leer und das nächste Absenden geht durch.
+    if (istSpam(formData)) return { status: "fehler", meldung: "Ihre Anfrage ist noch nicht abgeschickt. Bitte tippen Sie noch einmal auf „Termin anfragen“.", werte: werteAus(formData), versuch: Date.now() };
     const limit = await imLimit("termin");
     if (limit !== "ok") {
       return {
