@@ -54,3 +54,10 @@ export function ansichtHref(basis: string, a: MailAnsicht, aenderung: Partial<Ma
   const s = q.toString();
   return s ? `${basis}?${s}` : basis;
 }
+
+/**
+ * Wo eine klebende Leiste im Postfach stehen bleibt: unter dem schwarzen Kopf der Seite, sonst verschwindet sie beim
+ * Scrollen dahinter. Ab lg scrollt in der Verwaltung jede Spalte für sich, dort klebt sie an deren oberem Rand.
+ */
+export const unterKopf = (mobil: boolean) =>
+  mobil ? "top-[calc(var(--kopfleiste-h)+env(safe-area-inset-top,0px))]" : "top-[calc(4rem+env(safe-area-inset-top,0px))] lg:top-0";

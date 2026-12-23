@@ -146,7 +146,7 @@ export async function PostfachSeite({ ort, sp, neu }: { ort: Ort; sp: Such; neu?
           <ListenKopf ansicht={ansicht} basis={basis} mobil={false} />
           {listeEl}
         </section>
-        <section className={`${ansicht.g ? "block" : "hidden lg:block"} min-h-0 overflow-y-auto bg-papier`}>
+        <section className={`${ansicht.g ? "block" : "hidden lg:block"} min-h-0 bg-papier lg:overflow-y-auto`}>
           {ansicht.g ? (
             <>
               <Link href={ansichtHref(basis, ansicht, { g: "" })} className="block px-4 pt-3 text-sm text-grau lg:hidden">← {titel}</Link>

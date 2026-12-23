@@ -7,7 +7,7 @@ import { Archiv, Etikett, Fahne as FahneIcon, Gelesen, Kreuz, Nadel, Papierkorb,
 import { mailOrdnen } from "@/lib/aktionen/mail";
 import { KATEGORIE_FARBEN } from "@/lib/mail/inhalt";
 import type { Aktion, ListenEintrag } from "@/lib/mail/postfach";
-import { ansichtHref, type MailAnsicht, ORDNER_TEXT } from "./ansicht";
+import { ansichtHref, type MailAnsicht, ORDNER_TEXT, unterKopf } from "./ansicht";
 import { useSchreiben } from "./schreiben";
 
 export type Kategorie = { id: string; name: string; farbe: string };
@@ -106,7 +106,7 @@ export function MailListe({
   return (
     <div className="flex min-h-0 flex-col">
       {auswahl.length ? (
-        <div className="sticky top-0 z-10 flex items-center gap-0.5 border-b border-linie bg-weiss px-2 py-1.5 text-sm">
+        <div className={`sticky ${unterKopf(mobil)} z-10 flex items-center gap-0.5 border-b border-linie bg-weiss px-2 py-1.5 text-sm`}>
           <span className="mr-1 whitespace-nowrap px-1 font-semibold">{auswahl.length} gewählt</span>
           <IconKnopf klein text="Als gelesen markieren" onClick={() => ausfuehren(auswahl, { art: "gelesen" })}>
             <Gelesen />
