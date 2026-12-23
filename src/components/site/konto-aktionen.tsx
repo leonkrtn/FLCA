@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Absenden } from "@/components/admin/formular";
+import { AuswahlFeld } from "@/components/auswahl-feld";
 import { useAntwortInsBild } from "@/components/site/ins-bild";
 import { ScheinUpload } from "@/components/site/schein-upload";
 import {
@@ -15,6 +16,7 @@ import {
   kontoTerminAbsagen,
   kontoTerminVerschieben,
 } from "@/lib/aktionen/konto";
+import { KRAFTSTOFFE } from "@/lib/fahrzeug-daten";
 import { type Ergebnis, LEER } from "@/lib/forms";
 
 /** Knöpfe und Formulare des Kundenkontos (Website-Stil, ohne die Formularhelfer der Verwaltung). */
@@ -241,10 +243,55 @@ function Verschieben({
   );
 }
 
+/** Feld eines Fahrzeugformulars mit Fehlermeldung darunter, für „Auto hinzufügen“ und „Bearbeiten“. */
+function AngabenFeld({
+  id,
+  label,
+  fehler,
+  className = "",
+  ...rest
+}: {
+  id: string;
+  label: string;
+  fehler?: string;
+} & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <div>
+      <label htmlFor={id} className="label">
+        {label}
+      </label>
+      <input
+        id={id}
+        aria-invalid={fehler ? true : undefined}
+        aria-describedby={fehler ? `${id}-fehler` : undefined}
+        className={`feld ${className}`}
+        {...rest}
+      />
+      {fehler ? (
+        <p id={`${id}-fehler`} className="mt-1 text-sm text-fehler">
+          {fehler}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Neues Auto mit allen Angaben vom Fahrzeugschein (Wunsch des Betreibers), beschriftet mit den Feldnummern, die auf dem
+ * Schein stehen. Nur das Kennzeichen ist Pflicht; wer nicht tippen will, schickt ein Foto und das Büro trägt es ein.
+ */
 export function FahrzeugAnlegen() {
   const [offen, setOffen] = useState(false);
   const [zustand, aktion, laeuft] = useActionState(kontoFahrzeugAnlegen, LEER);
+  const formular = useRef<HTMLFormElement>(null);
   useAntwortInsBild(zustand.status === "ok", laeuft, "fahrzeug-da");
+  // Das Formular ist lang: Ohne Sprung stünde der Knopf im Bild und das falsche Feld weit darüber
+  useEffect(() => {
+    if (zustand.status === "fehler")
+      formular.current
+        ?.querySelector<HTMLElement>("[aria-invalid=true]")
+        ?.focus();
+  }, [zustand]);
   if (!offen) {
     return (
       <div className="knopfreihe knopfreihe-frei">
@@ -266,54 +313,118 @@ export function FahrzeugAnlegen() {
       </div>
     );
   }
+  const feld = (
+    k: string,
+    label: string,
+    extra: React.InputHTMLAttributes<HTMLInputElement> = {},
+  ) => (
+    <AngabenFeld
+      id={`neu-${k}`}
+      name={k}
+      label={label}
+      fehler={zustand.fehler?.[k]}
+      defaultValue={zustand.werte?.[k]}
+      {...extra}
+    />
+  );
+  // Schlüsselnummern sind keine Wörter: Autokorrektur würde sie verändern
+  const nummer = {
+    autoCapitalize: "characters",
+    autoCorrect: "off",
+    spellCheck: false,
+    autoComplete: "off",
+    className: "uppercase placeholder:normal-case",
+  };
   return (
     <form
+      ref={formular}
       action={aktion}
-      className="karte grid gap-4 bg-weiss p-4"
+      className="karte grid gap-6 bg-weiss p-4"
       key={zustand.versuch}
     >
-      <div>
-        <label htmlFor="kennzeichen" className="label">
-          Kennzeichen
-        </label>
-        <input
-          id="kennzeichen"
-          name="kennzeichen"
-          required
-          autoCapitalize="characters"
-          defaultValue={zustand.werte?.kennzeichen}
-          className="feld uppercase"
-        />
-        {zustand.fehler?.kennzeichen ? (
-          <p className="mt-1 text-sm text-fehler">
-            {zustand.fehler.kennzeichen}
-          </p>
-        ) : null}
+      <div className="grid gap-4">
+        {feld("kennzeichen", "Kennzeichen", { ...nummer, required: true })}
+        <div className="grid grid-cols-2 gap-3">
+          {feld("marke", "Marke (D.1)", { placeholder: "z. B. VW" })}
+          {feld("modell", "Modell (D.3)", { placeholder: "z. B. Golf 7" })}
+        </div>
       </div>
-      <div>
-        <label htmlFor="fahrzeug" className="label">
-          Marke und Modell
-        </label>
-        <input
-          id="fahrzeug"
-          name="fahrzeug"
-          defaultValue={zustand.werte?.fahrzeug}
-          placeholder="z. B. VW Golf 7"
-          className="feld"
-        />
-      </div>
-      <div>
-        <p className="label">Fahrzeugschein (Teil I)</p>
-        <p className="mb-2 text-sm text-grau">
-          Wir übernehmen FIN, Schlüsselnummern und Motorkennbuchstaben und
-          löschen das Foto danach.
+      <fieldset className="grid gap-4">
+        <legend className="schmal mb-1 text-xl">
+          Angaben vom Fahrzeugschein
+        </legend>
+        <p className="text-sm text-grau">
+          Freiwillig. In Klammern steht das Feld auf dem Schein (Teil I). Was
+          Sie nicht finden, lassen Sie einfach frei.
         </p>
+        <div className="grid grid-cols-2 gap-3">
+          {feld("hsn", "HSN (2.1)", {
+            ...nummer,
+            inputMode: "numeric",
+            placeholder: "z. B. 0603",
+          })}
+          {feld("tsn", "TSN (2.2)", { ...nummer, placeholder: "z. B. BGU" })}
+        </div>
+        {feld("fin", "FIN (E)", { ...nummer, placeholder: "17 Zeichen" })}
+        <div className="grid grid-cols-2 gap-3">
+          {feld("erstzulassung", "Erstzulassung (B)", {
+            placeholder: "TT.MM.JJJJ",
+          })}
+          {feld("hu_faellig", "Nächste HU", { placeholder: "MM/JJJJ" })}
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          {feld("leistung_kw", "Leistung in kW (P.2)", {
+            inputMode: "numeric",
+            placeholder: "z. B. 110",
+          })}
+          {feld("hubraum_ccm", "Hubraum in cm³ (P.1)", {
+            inputMode: "numeric",
+            placeholder: "z. B. 1968",
+          })}
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label htmlFor="neu-kraftstoff" className="label">
+              Kraftstoff (P.3)
+            </label>
+            <AuswahlFeld
+              id="neu-kraftstoff"
+              name="kraftstoff"
+              defaultValue={zustand.werte?.kraftstoff ?? ""}
+              className="feld"
+            >
+              {KRAFTSTOFFE.map(([w, t]) => (
+                <option key={w} value={w}>
+                  {t}
+                </option>
+              ))}
+            </AuswahlFeld>
+          </div>
+          {feld("motorcode", "Motorkennung", {
+            ...nummer,
+            maxLength: 12,
+            placeholder: "z. B. CAYC",
+          })}
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          {feld("reifengroesse", "Reifen (15.1)", {
+            placeholder: "205/55 R16 91V",
+          })}
+          {feld("km_stand", "Kilometerstand", {
+            inputMode: "numeric",
+            placeholder: "z. B. 85000",
+          })}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="schmal mb-1 text-xl">Oder ein Foto schicken</legend>
         <ScheinUpload
           pflicht={false}
           fehler={zustand.fehler?.schein}
+          vorher={zustand.werte?.schein}
           id="schein-neu"
         />
-      </div>
+      </fieldset>
       <div className="knopfreihe">
         <button type="submit" disabled={laeuft} className="knopf knopf-rot">
           {laeuft ? "Wird gespeichert …" : "Auto speichern"}
@@ -343,8 +454,8 @@ export type FahrzeugWerte = {
 
 /**
  * Angaben am Fahrzeug: zeigt die Liste (vom Server gezeichnet, `children`) mit „Bearbeiten“ darunter und klappt
- * an derselben Stelle das Formular auf. FIN, Schlüsselnummern und Motor stehen nicht darin, die trägt das Büro vom
- * Fahrzeugschein ab.
+ * an derselben Stelle das Formular auf. FIN, Schlüsselnummern und Motor stehen nicht darin: Die trägt der Kunde nur beim
+ * Anlegen ein, danach ändert sie das Büro.
  */
 export function FahrzeugAngaben({
   fahrzeugId,
@@ -393,29 +504,21 @@ export function FahrzeugAngaben({
     label: string,
     extra: React.InputHTMLAttributes<HTMLInputElement> = {},
   ) => (
-    <div>
-      <label htmlFor={`${k}-${fahrzeugId}`} className="label">
-        {label}
-      </label>
-      <input
-        id={`${k}-${fahrzeugId}`}
-        name={k}
-        defaultValue={w(k)}
-        aria-invalid={zustand.fehler?.[k] ? true : undefined}
-        className="feld"
-        {...extra}
-      />
-      {zustand.fehler?.[k] ? (
-        <p className="mt-1 text-sm text-fehler">{zustand.fehler[k]}</p>
-      ) : null}
-    </div>
+    <AngabenFeld
+      id={`${k}-${fahrzeugId}`}
+      name={k}
+      label={label}
+      fehler={zustand.fehler?.[k]}
+      defaultValue={w(k)}
+      {...extra}
+    />
   );
   return (
     <form action={aktion} className="grid gap-4" key={zustand.versuch}>
       {feld("kennzeichen", "Kennzeichen", {
         required: true,
         autoCapitalize: "characters",
-        className: "feld uppercase",
+        className: "uppercase",
       })}
       <div className="grid grid-cols-2 gap-3">
         {feld("marke", "Marke", { placeholder: "z. B. VW" })}
@@ -432,8 +535,8 @@ export function FahrzeugAngaben({
         {feld("km_stand", "Kilometerstand", { inputMode: "numeric" })}
       </div>
       <p className="text-sm text-grau">
-        FIN, Schlüsselnummern und Motorkennbuchstaben übernehmen wir aus dem
-        Fahrzeugschein. Stimmt dort etwas nicht, rufen Sie uns kurz an.
+        FIN, Schlüsselnummern und Motorkennung ändern nur wir, weil wir danach
+        Teile bestellen. Stimmt dort etwas nicht, rufen Sie uns kurz an.
       </p>
       <div className="knopfreihe">
         <button type="submit" disabled={laeuft} className="knopf knopf-rot">

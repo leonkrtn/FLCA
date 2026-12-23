@@ -499,7 +499,7 @@ export function Buchung({
             ) : null}
             {scheinNoetig ? (
               <div className="sm:col-span-2">
-                <ScheinUpload fehler={fehler.schein} />
+                <ScheinUpload fehler={fehler.schein} vorher={wert("schein")} />
               </div>
             ) : null}
             <div className="sm:col-span-2">

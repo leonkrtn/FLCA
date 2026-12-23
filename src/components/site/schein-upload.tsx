@@ -7,9 +7,11 @@ import { Haken } from "@/components/icons";
 /**
  * Fahrzeugschein hochladen (Foto oder PDF). Die Datei geht direkt in den privaten Speicher; das Formular
  * schickt nur den Pfad im Feld `name` mit. Auf dem Handy öffnet „Foto aufnehmen“ gleich die Kamera.
+ * `vorher`: der Pfad aus dem letzten Absenden. Nach einem Eingabefehler baut sich das Formular neu auf, das Foto liegt aber
+ * schon im Speicher und muss nicht noch einmal hochgeladen werden.
  */
-export function ScheinUpload({ name = "schein", fehler, pflicht = true, id = "schein" }: { name?: string; fehler?: string; pflicht?: boolean; id?: string }) {
-  const [datei, setDatei] = useState<{ pfad: string; name: string } | null>(null);
+export function ScheinUpload({ name = "schein", fehler, pflicht = true, id = "schein", vorher }: { name?: string; fehler?: string; pflicht?: boolean; id?: string; vorher?: string }) {
+  const [datei, setDatei] = useState<{ pfad: string; name: string } | null>(vorher && !fehler ? { pfad: vorher, name: "Fahrzeugschein ist hochgeladen" } : null);
   const [zustand, setZustand] = useState<"" | "laeuft" | string>("");
 
   async function hochladen(f: File | undefined) {

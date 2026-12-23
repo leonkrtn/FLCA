@@ -65,6 +65,9 @@ export type KontoFahrzeug = {
   tsn: string;
   motorcode: string;
   erstzulassung: string;
+  leistung_kw: number | null;
+  hubraum_ccm: number | null;
+  kraftstoff: string;
   hu_faellig: string;
   reifengroesse: string;
   km_stand: number | null;
